@@ -3,11 +3,20 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Menu, UtensilsCrossed } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Menu, User, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 import { getDashboardPath, useAuth } from "@/context/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
@@ -24,6 +33,45 @@ const NAV_LINKS = [
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
+
+function getInitials(name, email) {
+  const source = (name || email || "U").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
+function UserAvatar({ user, sizeClass = "size-8 text-xs" }) {
+  const [failedSrc, setFailedSrc] = useState("");
+  const src = user?.image && user.image !== failedSrc ? user.image : "";
+
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={user?.name || "User avatar"}
+        onError={() => setFailedSrc(user.image)}
+        className={cn(
+          "shrink-0 rounded-full border border-border object-cover",
+          sizeClass
+        )}
+      />
+    );
+  }
+
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full bg-primary/15 font-semibold text-primary",
+        sizeClass
+      )}
+    >
+      {getInitials(user?.name, user?.email)}
+    </span>
+  );
+}
 
 export function Navbar() {
   const pathname = usePathname();
@@ -90,28 +138,59 @@ export function Navbar() {
 
         <div className="hidden items-center gap-2.5 md:flex">
           {loading ? (
-            <Skeleton className="h-8 w-28 rounded-full" />
+            <Skeleton className="h-9 w-32 rounded-full" />
           ) : isAuthenticated && user ? (
-            <>
-              <Link
-                href={getDashboardPath(user.role)}
-                className={buttonVariants({ variant: "outline", size: "sm" })}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    className="h-10 gap-2.5 rounded-full border border-border/70 bg-background/80 pr-3 pl-1.5 hover:bg-muted/70"
+                  />
+                }
               >
-                Dashboard
-              </Link>
-              <Badge variant="secondary" className="capitalize">
-                {user.role}
-              </Badge>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleSignOut}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <LogOut className="size-4" />
-                Sign Out
-              </Button>
-            </>
+                <UserAvatar user={user} sizeClass="size-7 text-xs" />
+                <span className="max-w-28 truncate text-sm font-medium text-foreground">
+                  {user.name || user.email}
+                </span>
+                <Badge variant="secondary" className="capitalize">
+                  {user.role}
+                </Badge>
+                <ChevronDown className="size-3.5 text-muted-foreground" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="flex flex-col gap-0.5 px-2 py-1.5">
+                    <span className="truncate text-sm font-medium text-foreground">
+                      {user.name || "DineDeck User"}
+                    </span>
+                    <span className="truncate text-xs font-normal text-muted-foreground">
+                      {user.email}
+                    </span>
+                  </DropdownMenuLabel>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => router.push(getDashboardPath(user.role))}
+                >
+                  <LayoutDashboard className="size-4" />
+                  Dashboard
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() =>
+                    router.push(`${getDashboardPath(user.role)}/profile`)
+                  }
+                >
+                  <User className="size-4" />
+                  Profile
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
+                  <LogOut className="size-4" />
+                  Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             <>
               <Link
@@ -173,11 +252,14 @@ export function Navbar() {
                   <Skeleton className="h-9 w-full rounded-lg" />
                 ) : isAuthenticated && user ? (
                   <div className="flex flex-col gap-2.5">
-                    <div className="flex items-center justify-between px-1">
-                      <span className="truncate text-sm font-medium text-foreground">
-                        {user.name || user.email}
-                      </span>
-                      <Badge variant="secondary" className="capitalize">
+                    <div className="flex items-center justify-between gap-2 px-1">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <UserAvatar user={user} sizeClass="size-8 text-xs" />
+                        <span className="truncate text-sm font-medium text-foreground">
+                          {user.name || user.email}
+                        </span>
+                      </div>
+                      <Badge variant="secondary" className="shrink-0 capitalize">
                         {user.role}
                       </Badge>
                     </div>
@@ -191,6 +273,17 @@ export function Navbar() {
                       })}
                     >
                       Dashboard
+                    </Link>
+                    <Link
+                      href={`${getDashboardPath(user.role)}/profile`}
+                      onClick={() => setMobileOpen(false)}
+                      className={buttonVariants({
+                        variant: "outline",
+                        size: "default",
+                        className: "w-full",
+                      })}
+                    >
+                      Profile
                     </Link>
                     <Button
                       variant="outline"
