@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Building2, Users, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, Building2, Star, Users, UtensilsCrossed } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 
 export function PackageCard({ pkg }) {
-  const [imgError, setImgError] = useState(false);
+  const [failedSrc, setFailedSrc] = useState("");
 
   const categoryName = pkg?.category?.name;
   const businessName =
@@ -16,15 +16,18 @@ export function PackageCard({ pkg }) {
   const pricePerPerson = Number(pkg?.pricePerPerson || 0);
   const minGuests = Number(pkg?.minGuests || 1);
   const menuCount = Array.isArray(pkg?.menuItems) ? pkg.menuItems.length : 0;
+  const reviewCount = Number(pkg?.ratingSummary?.reviewCount || 0);
+  const averageRating = Number(pkg?.ratingSummary?.averageRating || 0);
+  const imageSrc = pkg?.image && pkg.image !== failedSrc ? pkg.image : "";
 
   return (
     <Card className="group/card flex h-full flex-col overflow-hidden border-border/80 pt-0 transition-shadow duration-300 hover:shadow-md">
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
-        {pkg?.image && !imgError ? (
+        {imageSrc ? (
           <img
-            src={pkg.image}
-            alt={pkg.name || "Catering package"}
-            onError={() => setImgError(true)}
+            src={imageSrc}
+            alt={pkg?.name || "Catering package"}
+            onError={() => setFailedSrc(pkg.image)}
             className="h-full w-full object-cover transition-transform duration-500 group-hover/card:scale-105"
           />
         ) : (
@@ -44,11 +47,23 @@ export function PackageCard({ pkg }) {
           ) : (
             <span />
           )}
-          {pkg?.isFeatured ? (
-            <Badge className="bg-primary text-primary-foreground shadow-xs">
-              Featured
-            </Badge>
-          ) : null}
+          <div className="flex items-center gap-1.5">
+            {reviewCount > 0 ? (
+              <Badge
+                variant="secondary"
+                className="gap-1 bg-background/90 text-foreground backdrop-blur-sm"
+              >
+                <Star className="size-3 fill-amber-400 text-amber-500" />
+                <span>{averageRating.toFixed(1)}</span>
+                <span className="text-muted-foreground">({reviewCount})</span>
+              </Badge>
+            ) : null}
+            {pkg?.isFeatured ? (
+              <Badge className="bg-primary text-primary-foreground shadow-xs">
+                Featured
+              </Badge>
+            ) : null}
+          </div>
         </div>
       </div>
 
