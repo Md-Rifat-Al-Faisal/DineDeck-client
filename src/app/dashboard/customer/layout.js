@@ -6,6 +6,7 @@ import {
   CreditCard,
   LayoutDashboard,
   User,
+  UtensilsCrossed,
 } from "lucide-react";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
@@ -16,6 +17,11 @@ const CUSTOMER_NAV_ITEMS = [
     label: "Overview",
     href: "/dashboard/customer",
     icon: LayoutDashboard,
+  },
+  {
+    label: "Explore Packages",
+    href: "/dashboard/customer/packages",
+    icon: UtensilsCrossed,
   },
   {
     label: "My Bookings",
