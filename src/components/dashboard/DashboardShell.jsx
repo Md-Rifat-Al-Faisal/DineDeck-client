@@ -27,6 +27,37 @@ function isRootDashboardHref(href) {
   return /^\/dashboard\/[^/]+\/?$/.test(href) || href === "/";
 }
 
+function getInitials(name, email) {
+  const source = (name || email || "U").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
+function SidebarUserAvatar({ user }) {
+  const [failedSrc, setFailedSrc] = useState("");
+  const src = user?.image && user.image !== failedSrc ? user.image : "";
+
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={user?.name || "User avatar"}
+        onError={() => setFailedSrc(user.image)}
+        className="size-9 shrink-0 rounded-full border border-sidebar-border object-cover"
+      />
+    );
+  }
+
+  return (
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
+      {getInitials(user?.name, user?.email)}
+    </span>
+  );
+}
+
 export function DashboardShell({ title, roleLabel, navItems = [], children }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -99,13 +130,16 @@ export function DashboardShell({ title, roleLabel, navItems = [], children }) {
 
       <div className="mt-auto space-y-3 border-t border-sidebar-border p-4">
         {user ? (
-          <div className="rounded-lg border border-sidebar-border/80 bg-background/60 px-3 py-2.5">
-            <p className="truncate text-sm font-medium text-foreground">
-              {user.name || "DineDeck User"}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {user.email}
-            </p>
+          <div className="flex items-center gap-3 rounded-lg border border-sidebar-border/80 bg-background/60 px-3 py-2.5">
+            <SidebarUserAvatar user={user} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-foreground">
+                {user.name || "DineDeck User"}
+              </p>
+              <p className="truncate text-xs text-muted-foreground">
+                {user.email}
+              </p>
+            </div>
           </div>
         ) : null}
 
@@ -170,28 +204,20 @@ export function DashboardShell({ title, roleLabel, navItems = [], children }) {
               </Sheet>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              <h1 className="font-serif text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <h1 className="truncate font-serif text-lg font-semibold tracking-tight text-foreground sm:text-xl">
                 {title || "Dashboard"}
               </h1>
-              {roleLabel ? (
-                <Badge
-                  variant="secondary"
-                  className="hidden capitalize sm:inline-flex lg:hidden"
-                >
-                  {roleLabel}
-                </Badge>
-              ) : null}
             </div>
           </div>
 
           {user ? (
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2.5">
               <span className="hidden max-w-48 truncate text-sm text-muted-foreground sm:inline">
                 {user.name || user.email}
               </span>
               {roleLabel ? (
-                <Badge variant="outline" className="capitalize">
+                <Badge variant="outline" className="shrink-0 capitalize">
                   {roleLabel}
                 </Badge>
               ) : null}
