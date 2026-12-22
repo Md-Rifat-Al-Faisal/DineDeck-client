@@ -27,7 +27,7 @@ const MANAGER_NAV_ITEMS = [
   },
   {
     label: "Booking Requests",
-    href: "/dashboard/manager/requests",
+    href: "/dashboard/manager/bookings",
     icon: ClipboardList,
   },
   {
