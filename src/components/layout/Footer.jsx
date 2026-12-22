@@ -1,8 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Mail, MapPin, Phone, UtensilsCrossed } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const QUICK_LINKS = [
   { href: "/", label: "Home" },
@@ -18,10 +22,22 @@ const ACCOUNT_LINKS = [
 
 export function Footer() {
   const pathname = usePathname();
+  const [newsletterEmail, setNewsletterEmail] = useState("");
 
   if (pathname?.startsWith("/dashboard")) {
     return null;
   }
+
+  const handleSubscribe = (e) => {
+    e.preventDefault();
+    const trimmed = newsletterEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      toast.error("Please enter a valid email address.");
+      return;
+    }
+    toast.success("Subscribed to DineDeck seasonal menus & event offers!");
+    setNewsletterEmail("");
+  };
 
   return (
     <footer className="border-t border-border bg-secondary/40 text-foreground">
@@ -158,7 +174,38 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row">
+        <div className="mt-10 rounded-xl border border-border/80 bg-background/70 p-5 sm:p-6">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-1">
+              <h3 className="font-serif text-base font-semibold text-foreground">
+                Subscribe to DineDeck Updates
+              </h3>
+              <p className="text-xs text-muted-foreground sm:text-sm">
+                Receive seasonal catering menus, tasting invites, and exclusive
+                event packages.
+              </p>
+            </div>
+            <form
+              onSubmit={handleSubscribe}
+              noValidate
+              className="flex w-full max-w-md flex-col gap-2 sm:flex-row"
+            >
+              <Input
+                type="email"
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
+                placeholder="you@example.com"
+                aria-label="Newsletter email address"
+                className="bg-background"
+              />
+              <Button type="submit" className="shrink-0">
+                Subscribe
+              </Button>
+            </form>
+          </div>
+        </div>
+
+        <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row">
           <p>&copy; 2026 DineDeck. All rights reserved.</p>
           <p>Crafted for memorable gatherings in Dhaka.</p>
         </div>
