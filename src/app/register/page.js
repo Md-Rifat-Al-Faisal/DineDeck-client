@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
@@ -19,9 +19,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { register, loginWithGoogle } = useAuth();
+
+  const rawNext = searchParams.get("next");
+  const nextPath =
+    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
+      ? rawNext
+      : null;
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -58,7 +65,7 @@ export default function RegisterPage() {
         password,
       });
       toast.success("Account created! Welcome to DineDeck.");
-      router.replace("/dashboard/customer");
+      router.replace(nextPath || "/dashboard/customer");
     } catch (err) {
       const msg = err?.message || "Could not create account.";
       setError(msg);
@@ -72,7 +79,7 @@ export default function RegisterPage() {
     setError("");
     setGooglePending(true);
     try {
-      await loginWithGoogle("/dashboard/customer");
+      await loginWithGoogle(nextPath || "/dashboard/customer");
     } catch (err) {
       const msg = err?.message || "Google sign-in failed.";
       setError(msg);
@@ -115,7 +122,7 @@ export default function RegisterPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                disabled={submitting}
+                disabled={submitting || googlePending}
               />
             </div>
 
@@ -129,7 +136,7 @@ export default function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                disabled={submitting}
+                disabled={submitting || googlePending}
               />
             </div>
 
@@ -145,12 +152,13 @@ export default function RegisterPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={8}
-                  disabled={submitting}
+                  disabled={submitting || googlePending}
                   className="pr-9"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
+                  disabled={submitting || googlePending}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
                 >
@@ -176,7 +184,7 @@ export default function RegisterPage() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
                 minLength={8}
-                disabled={submitting}
+                disabled={submitting || googlePending}
               />
             </div>
 
@@ -213,12 +221,16 @@ export default function RegisterPage() {
             onClick={handleGoogleSignIn}
             disabled={submitting || googlePending}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4">
-              <path
-                fill="#EA4335"
-                d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"
-              />
-            </svg>
+            {googlePending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4">
+                <path
+                  fill="#EA4335"
+                  d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"
+                />
+              </svg>
+            )}
             {googlePending ? "Redirecting..." : "Continue with Google"}
           </Button>
         </CardContent>
@@ -247,5 +259,19 @@ export default function RegisterPage() {
         for Catering Manager onboarding.
       </p>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
+          <Loader2 className="size-6 animate-spin text-primary" />
+        </div>
+      }
+    >
+      <RegisterForm />
+    </Suspense>
   );
 }

@@ -33,7 +33,11 @@ function LoginForm() {
   const [error, setError] = useState("");
   const [showDemo, setShowDemo] = useState(false);
 
-  const nextPath = searchParams.get("next");
+  const rawNext = searchParams.get("next");
+  const nextPath =
+    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
+      ? rawNext
+      : null;
 
   useEffect(() => {
     if (!authLoading && isAuthenticated && user) {
@@ -112,7 +116,7 @@ function LoginForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                disabled={submitting}
+                disabled={submitting || googlePending}
               />
             </div>
 
@@ -127,12 +131,13 @@ function LoginForm() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  disabled={submitting}
+                  disabled={submitting || googlePending}
                   className="pr-9"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
+                  disabled={submitting || googlePending}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
                 >
@@ -178,12 +183,16 @@ function LoginForm() {
             onClick={handleGoogleSignIn}
             disabled={submitting || googlePending}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4">
-              <path
-                fill="#EA4335"
-                d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"
-              />
-            </svg>
+            {googlePending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4">
+                <path
+                  fill="#EA4335"
+                  d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"
+                />
+              </svg>
+            )}
             {googlePending ? "Redirecting..." : "Continue with Google"}
           </Button>
 
@@ -191,7 +200,8 @@ function LoginForm() {
             <button
               type="button"
               onClick={() => setShowDemo((prev) => !prev)}
-              className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              disabled={submitting || googlePending}
+              className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
             >
               <span>Demo Credentials</span>
               <ChevronDown
@@ -206,6 +216,7 @@ function LoginForm() {
                   type="button"
                   variant="secondary"
                   size="sm"
+                  disabled={submitting || googlePending}
                   onClick={() => fillDemo("admin@dinedeck.com", "ChangeMe123!")}
                 >
                   Fill Admin
@@ -214,6 +225,7 @@ function LoginForm() {
                   type="button"
                   variant="secondary"
                   size="sm"
+                  disabled={submitting || googlePending}
                   onClick={() =>
                     fillDemo("manager@dinedeck.com", "Manager123!")
                   }
