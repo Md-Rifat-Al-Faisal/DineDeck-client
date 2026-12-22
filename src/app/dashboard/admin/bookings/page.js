@@ -1,0 +1,417 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  CalendarCheck,
+  Loader2,
+  MessageSquarePlus,
+  Search,
+  XCircle,
+} from "lucide-react";
+import { toast } from "sonner";
+import { apiGet, apiPatch } from "@/lib/api-client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+
+const BOOKING_STATUS_OPTIONS = [
+  { value: "all", label: "All Booking Statuses" },
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "preparation", label: "Preparation" },
+  { value: "in_progress", label: "In Progress" },
+  { value: "completed", label: "Completed" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "rejected", label: "Rejected" },
+];
+
+const PAYMENT_STATUS_OPTIONS = [
+  { value: "all", label: "All Payment Statuses" },
+  { value: "unpaid", label: "Unpaid" },
+  { value: "paid", label: "Paid" },
+  { value: "refunded", label: "Refunded" },
+];
+
+function formatDate(value) {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return parsed.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function getStatusBadgeClass(status) {
+  switch (status) {
+    case "completed":
+      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
+    case "cancelled":
+    case "rejected":
+      return "border-destructive/30 bg-destructive/10 text-destructive";
+    case "confirmed":
+    case "preparation":
+    case "in_progress":
+      return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400";
+    default:
+      return "";
+  }
+}
+
+export default function AdminBookingsPage() {
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [paymentFilter, setPaymentFilter] = useState("all");
+  const [eventDate, setEventDate] = useState("");
+
+  const [moderateTarget, setModerateTarget] = useState(null);
+  const [note, setNote] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const loadBookings = useCallback(
+    async (queryText, statusVal, paymentVal, dateVal) => {
+      try {
+        const params = new URLSearchParams();
+        if (queryText.trim()) params.set("search", queryText.trim());
+        if (statusVal !== "all") params.set("status", statusVal);
+        if (paymentVal !== "all") params.set("paymentStatus", paymentVal);
+        if (dateVal) params.set("eventDate", dateVal);
+        const qs = params.toString();
+        const res = await apiGet(`/api/bookings/admin${qs ? `?${qs}` : ""}`, {
+          auth: true,
+        });
+        setBookings(Array.isArray(res?.data) ? res.data : []);
+      } catch (err) {
+        toast.error(err?.message || "Failed to load bookings.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadBookings(search, statusFilter, paymentFilter, eventDate);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search, statusFilter, paymentFilter, eventDate, loadBookings]);
+
+  const openModerateDialog = (booking) => {
+    setModerateTarget(booking);
+    setNote("");
+  };
+
+  const handleModerate = async (action) => {
+    if (!moderateTarget) return;
+    if (action === "note" && !note.trim()) {
+      toast.error("Please enter an admin note.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await apiPatch(
+        `/api/bookings/admin/${moderateTarget.id}/moderate`,
+        {
+          action,
+          note: note.trim(),
+        },
+        { auth: true }
+      );
+      toast.success(
+        action === "cancel"
+          ? "Booking cancelled by admin."
+          : "Admin note added to booking."
+      );
+      setModerateTarget(null);
+      setNote("");
+      await loadBookings(search, statusFilter, paymentFilter, eventDate);
+    } catch (err) {
+      toast.error(err?.message || "Failed to moderate booking.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          All Bookings Monitor
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Inspect platform-wide event bookings, filter by payment or event
+          date, and apply admin moderation.
+        </p>
+      </div>
+
+      <Card className="border-border/80">
+        <CardContent className="space-y-4 pt-6">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search customer name..."
+                className="pl-9"
+              />
+            </div>
+
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {BOOKING_STATUS_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={paymentFilter} onValueChange={setPaymentFilter}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PAYMENT_STATUS_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Input
+              type="date"
+              value={eventDate}
+              onChange={(e) => setEventDate(e.target.value)}
+              aria-label="Filter by event date"
+            />
+          </div>
+
+          {loading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <Skeleton key={idx} className="h-12 w-full rounded-lg" />
+              ))}
+            </div>
+          ) : bookings.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 px-6 py-12 text-center">
+              <CalendarCheck className="mb-3 size-8 text-muted-foreground/50" />
+              <p className="font-serif text-base font-medium text-foreground">
+                No bookings found
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Try clearing or adjusting your active booking filters.
+              </p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Customer</TableHead>
+                  <TableHead>Caterer</TableHead>
+                  <TableHead>Package</TableHead>
+                  <TableHead>Event Date</TableHead>
+                  <TableHead className="text-right">Guests</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {bookings.map((booking) => (
+                  <TableRow key={booking.id}>
+                    <TableCell>
+                      <div className="font-medium text-foreground">
+                        {booking.customer?.name || "Customer"}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {booking.customer?.email || ""}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {booking.manager?.businessName ||
+                        booking.manager?.name ||
+                        "—"}
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-medium text-foreground">
+                        {booking.packageNameSnapshot || "Package"}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {booking.eventType}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {formatDate(booking.eventDate)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {Number(booking.guestCount || 0).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right font-medium">
+                      ৳{Number(booking.totalAmount || 0).toLocaleString()}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Badge
+                          variant="outline"
+                          className={`capitalize ${getStatusBadgeClass(
+                            booking.status
+                          )}`}
+                        >
+                          {String(booking.status || "").replace("_", " ")}
+                        </Badge>
+                        <Badge
+                          variant={
+                            booking.paymentStatus === "paid"
+                              ? "default"
+                              : "secondary"
+                          }
+                          className="capitalize"
+                        >
+                          {booking.paymentStatus}
+                        </Badge>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openModerateDialog(booking)}
+                      >
+                        <MessageSquarePlus className="size-3.5" />
+                        Moderate
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Dialog
+        open={Boolean(moderateTarget)}
+        onOpenChange={(open) => {
+          if (!open) setModerateTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Moderate Booking</DialogTitle>
+            <DialogDescription>
+              Add an internal/status timeline note or cancel an unpaid booking
+              for{" "}
+              <span className="font-medium text-foreground">
+                {moderateTarget?.packageNameSnapshot}
+              </span>
+              .
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="rounded-lg border border-border/80 bg-secondary/30 p-3 text-xs text-muted-foreground">
+              <p>
+                <span className="font-medium text-foreground">Customer:</span>{" "}
+                {moderateTarget?.customer?.name || "—"}
+              </p>
+              <p>
+                <span className="font-medium text-foreground">Status:</span>{" "}
+                {moderateTarget?.status} ·{" "}
+                <span className="font-medium text-foreground">Payment:</span>{" "}
+                {moderateTarget?.paymentStatus}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="admin-mod-note">Admin Note</Label>
+              <Textarea
+                id="admin-mod-note"
+                rows={3}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Write a moderation note or cancellation reason..."
+                disabled={submitting}
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setModerateTarget(null)}
+              disabled={submitting}
+            >
+              Close
+            </Button>
+            {moderateTarget?.paymentStatus !== "paid" &&
+            moderateTarget?.status !== "cancelled" ? (
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => handleModerate("cancel")}
+                disabled={submitting}
+              >
+                {submitting ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <XCircle className="size-4" />
+                )}
+                Cancel Booking
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              onClick={() => handleModerate("note")}
+              disabled={submitting}
+            >
+              {submitting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <MessageSquarePlus className="size-4" />
+              )}
+              Add Admin Note
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
