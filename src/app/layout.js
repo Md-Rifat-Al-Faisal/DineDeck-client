@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { CateringAssistant } from "@/components/ai/CateringAssistant";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -36,6 +37,9 @@ export default function RootLayout({ children }) {
           <main className="min-h-[calc(100vh-4rem)]">{children}</main>
           <Suspense fallback={null}>
             <Footer />
+          </Suspense>
+          <Suspense fallback={null}>
+            <CateringAssistant />
           </Suspense>
         </AuthProvider>
         <Toaster position="top-right" richColors />

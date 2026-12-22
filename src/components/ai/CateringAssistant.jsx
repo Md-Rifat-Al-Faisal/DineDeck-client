@@ -1,0 +1,349 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Loader2,
+  MessageSquare,
+  Send,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
+import { apiGet, apiPost } from "@/lib/api-client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "cn";
+
+const STARTER_PROMPTS = [
+  "Best wedding package for 150 guests under ৳200,000?",
+  "Corporate lunch options for 50 people",
+  "How does pay-after-completion work?",
+];
+
+export function CateringAssistant() {
+  const [open, setOpen] = useState(false);
+  const [statusChecked, setStatusChecked] = useState(false);
+  const [configured, setConfigured] = useState(true);
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const messagesEndRef = useRef(null);
+  const nextIdRef = useRef(0);
+
+  useEffect(() => {
+    if (open) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isLoading, open]);
+
+  async function handleOpen() {
+    setOpen(true);
+    if (statusChecked) {
+      return;
+    }
+    setStatusChecked(true);
+    try {
+      const data = await apiGet("/api/ai/status");
+      if (typeof data?.configured === "boolean") {
+        setConfigured(data.configured);
+      }
+    } catch {
+      setConfigured(false);
+    }
+  }
+
+  function handleClear() {
+    if (isLoading) {
+      return;
+    }
+    setMessages([]);
+  }
+
+  async function sendMessage(rawText) {
+    const trimmed = rawText.trim();
+    if (!trimmed || isLoading) {
+      return;
+    }
+
+    const history = messages
+      .filter((msg) => !msg.isError && (msg.role === "user" || msg.role === "model"))
+      .slice(-6)
+      .map((msg) => ({ role: msg.role, text: msg.text }));
+
+    nextIdRef.current += 1;
+    const userMessage = {
+      id: `user-${nextIdRef.current}`,
+      role: "user",
+      text: trimmed,
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
+    setInput("");
+    setIsLoading(true);
+
+    try {
+      const data = await apiPost("/api/ai/chat", {
+        message: trimmed,
+        history,
+      });
+
+      const replyText =
+        data?.reply ||
+        data?.message ||
+        "I found a few details for you, though no additional text was returned.";
+
+      const suggestedPackages = Array.isArray(data?.suggestedPackages)
+        ? data.suggestedPackages
+        : [];
+
+      nextIdRef.current += 1;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `model-${nextIdRef.current}`,
+          role: "model",
+          text: replyText,
+          suggestedPackages,
+        },
+      ]);
+    } catch (err) {
+      let errorText = "Sorry, I could not connect to the catering assistant right now. Please try again.";
+      let toastText = err?.message || "Failed to reach DineDeck AI.";
+
+      if (err?.status === 503) {
+        setConfigured(false);
+        errorText =
+          "The AI Catering Assistant is not configured on the server right now. You can still browse packages directly from the catalog.";
+        toastText = "AI Assistant is currently unconfigured.";
+      } else if (err?.status === 429) {
+        errorText =
+          "You have reached the temporary rate limit. Please wait a moment before sending another question.";
+        toastText = "Rate limit reached. Please try again shortly.";
+      }
+
+      toast.error(toastText);
+      nextIdRef.current += 1;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `error-${nextIdRef.current}`,
+          role: "model",
+          text: errorText,
+          isError: true,
+        },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    sendMessage(input);
+  }
+
+  return (
+    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end">
+      {open ? (
+        <div
+          role="dialog"
+          aria-label="DineDeck AI Catering Assistant"
+          className="flex h-[520px] max-h-[80vh] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl"
+        >
+          <div className="flex items-center justify-between border-b border-border bg-secondary/70 px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+                <Sparkles className="size-4" />
+              </div>
+              <div>
+                <h2 className="font-serif text-sm font-semibold leading-tight text-foreground">
+                  DineDeck Assistant
+                </h2>
+                <p className="text-[11px] text-muted-foreground">
+                  Grounded in live catalog
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1">
+              {messages.length > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={handleClear}
+                  disabled={isLoading}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <Trash2 className="size-3" />
+                  Clear
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setOpen(false)}
+                aria-label="Close assistant"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
+          </div>
+
+          {!configured && (
+            <div className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
+              <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-700" />
+              <span>
+                AI assistant is not configured yet. Live responses may be unavailable.
+              </span>
+            </div>
+          )}
+
+          <div className="flex-1 space-y-3 overflow-y-auto px-3.5 py-3.5">
+            {messages.length === 0 ? (
+              <div className="flex h-full flex-col justify-between gap-4 py-2">
+                <div className="rounded-xl border border-border bg-card p-3.5 text-sm text-foreground shadow-xs">
+                  <p className="font-medium">Welcome to DineDeck Concierge</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    Ask about catering packages, guest budgets, menu pairings, or how our pay-after-completion booking flow works.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Try asking
+                  </p>
+                  <div className="flex flex-col gap-1.5">
+                    {STARTER_PROMPTS.map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        onClick={() => sendMessage(prompt)}
+                        disabled={isLoading}
+                        className="rounded-xl border border-border bg-card px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-secondary/70 disabled:opacity-50"
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                {messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={cn(
+                      "flex flex-col gap-2",
+                      msg.role === "user" ? "items-end" : "items-start"
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap",
+                        msg.role === "user"
+                          ? "rounded-br-sm bg-primary text-primary-foreground"
+                          : msg.isError
+                            ? "rounded-bl-sm border border-destructive/30 bg-destructive/10 text-destructive"
+                            : "rounded-bl-sm border border-border bg-secondary/80 text-secondary-foreground"
+                      )}
+                    >
+                      {msg.text}
+                    </div>
+
+                    {msg.role === "model" &&
+                      Array.isArray(msg.suggestedPackages) &&
+                      msg.suggestedPackages.length > 0 && (
+                        <div className="flex w-full max-w-[92%] flex-col gap-1.5">
+                          {msg.suggestedPackages.map((pkg) => (
+                            <Link
+                              key={pkg.id}
+                              href={`/packages/${pkg.id}`}
+                              className="group flex items-center justify-between gap-2 rounded-xl border border-border bg-card p-2.5 text-left transition-colors hover:border-primary/50 hover:bg-secondary/40"
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="truncate text-xs font-semibold text-foreground group-hover:text-primary">
+                                    {pkg.name}
+                                  </span>
+                                  {pkg.category && (
+                                    <Badge
+                                      variant="secondary"
+                                      className="h-4 px-1.5 text-[10px]"
+                                    >
+                                      {pkg.category}
+                                    </Badge>
+                                  )}
+                                </div>
+                                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                  ৳{Number(pkg.pricePerPerson || 0).toLocaleString()}/person
+                                  {" · "}
+                                  Min {pkg.minGuests ?? 1} guests
+                                </p>
+                              </div>
+                              <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" />
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                  </div>
+                ))}
+
+                {isLoading && (
+                  <div className="flex items-start">
+                    <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-border bg-secondary/80 px-3.5 py-2.5 text-xs text-muted-foreground">
+                      <Loader2 className="size-3.5 animate-spin text-primary" />
+                      <span>Checking live catalog...</span>
+                    </div>
+                  </div>
+                )}
+
+                <div ref={messagesEndRef} />
+              </>
+            )}
+          </div>
+
+          <form
+            onSubmit={handleSubmit}
+            className="flex items-center gap-2 border-t border-border bg-card px-3 py-2.5"
+          >
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              maxLength={800}
+              placeholder="Ask about menus, guests, budgets..."
+              disabled={isLoading}
+              aria-label="Message DineDeck Assistant"
+              className="h-9 flex-1 bg-background text-xs"
+            />
+            <Button
+              type="submit"
+              size="icon"
+              disabled={isLoading || !input.trim()}
+              aria-label="Send message"
+              className="size-9 shrink-0"
+            >
+              <Send className="size-3.5" />
+            </Button>
+          </form>
+        </div>
+      ) : (
+        <Button
+          type="button"
+          onClick={handleOpen}
+          className="h-11 rounded-full px-4 shadow-lg"
+        >
+          <Sparkles className="size-4" />
+          <MessageSquare className="size-4" />
+          <span>Ask DineDeck AI</span>
+        </Button>
+      )}
+    </div>
+  );
+}
