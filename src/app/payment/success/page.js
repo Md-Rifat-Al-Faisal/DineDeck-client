@@ -157,33 +157,76 @@ function PaymentSuccessContent() {
                   </span>
                 </div>
               ) : null}
+
+              {!authLoading && !user && tranId ? (
+                <p className="pt-1 text-xs text-muted-foreground">
+                  Sign in to view the full verified receipt and booking details.
+                </p>
+              ) : null}
+
+              {verification.key === targetKey && verification.error ? (
+                <p className="pt-1 text-xs text-destructive">
+                  {verification.error}
+                </p>
+              ) : null}
             </div>
           )}
         </CardContent>
 
         <CardFooter className="flex flex-col gap-2.5 sm:flex-row">
-          <Link
-            href={bookingDetailsHref}
-            className={buttonVariants({
-              variant: "default",
-              size: "lg",
-              className: "w-full sm:flex-1",
-            })}
-          >
-            <Receipt className="size-4" />
-            Booking Details
-          </Link>
-          <Link
-            href="/dashboard/customer"
-            className={buttonVariants({
-              variant: "outline",
-              size: "lg",
-              className: "w-full sm:flex-1",
-            })}
-          >
-            <LayoutDashboard className="size-4" />
-            Customer Dashboard
-          </Link>
+          {authLoading ? (
+            <Skeleton className="h-10 w-full rounded-lg" />
+          ) : user ? (
+            <>
+              <Link
+                href={bookingDetailsHref}
+                className={buttonVariants({
+                  variant: "default",
+                  size: "lg",
+                  className: "w-full sm:flex-1",
+                })}
+              >
+                <Receipt className="size-4" />
+                Booking Details
+              </Link>
+              <Link
+                href="/dashboard/customer"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "lg",
+                  className: "w-full sm:flex-1",
+                })}
+              >
+                <LayoutDashboard className="size-4" />
+                Customer Dashboard
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href={`/login?next=${encodeURIComponent(bookingDetailsHref)}`}
+                className={buttonVariants({
+                  variant: "default",
+                  size: "lg",
+                  className: "w-full sm:flex-1",
+                })}
+              >
+                <Receipt className="size-4" />
+                Sign In to View Receipt
+              </Link>
+              <Link
+                href="/"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "lg",
+                  className: "w-full sm:flex-1",
+                })}
+              >
+                <LayoutDashboard className="size-4" />
+                Back to Home
+              </Link>
+            </>
+          )}
         </CardFooter>
       </Card>
     </div>

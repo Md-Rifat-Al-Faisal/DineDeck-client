@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, XCircle } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -33,6 +34,7 @@ function PaymentCancelFallback() {
 
 function PaymentCancelContent() {
   const searchParams = useSearchParams();
+  const { user, loading: authLoading } = useAuth();
   const tranId = searchParams.get("tranId") || "";
 
   return (
@@ -72,17 +74,25 @@ function PaymentCancelContent() {
         </CardContent>
 
         <CardFooter className="flex flex-col gap-2.5 sm:flex-row">
-          <Link
-            href="/dashboard/customer/bookings"
-            className={buttonVariants({
-              variant: "default",
-              size: "lg",
-              className: "w-full",
-            })}
-          >
-            <ArrowLeft className="size-4" />
-            Back to My Bookings
-          </Link>
+          {authLoading ? (
+            <Skeleton className="h-10 w-full rounded-lg" />
+          ) : (
+            <Link
+              href={
+                user
+                  ? "/dashboard/customer/bookings"
+                  : "/login?next=/dashboard/customer/bookings"
+              }
+              className={buttonVariants({
+                variant: "default",
+                size: "lg",
+                className: "w-full",
+              })}
+            >
+              <ArrowLeft className="size-4" />
+              {user ? "Back to My Bookings" : "Sign In to View Bookings"}
+            </Link>
+          )}
         </CardFooter>
       </Card>
     </div>
