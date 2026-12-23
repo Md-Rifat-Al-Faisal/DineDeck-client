@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Users, UtensilsCrossed } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,14 +15,39 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { getStatusBadgeClass } from "@/lib/ui-theme";
 
+function MenuDishThumbnail({ src, alt }) {
+  const [failedSrc, setFailedSrc] = useState("");
+  const validSrc = src && src !== failedSrc ? src : "";
+
+  if (!validSrc) {
+    return (
+      <div className="flex size-14 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-secondary/60 text-muted-foreground">
+        <UtensilsCrossed className="size-4 opacity-50" />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={validSrc}
+      alt={alt}
+      onError={() => setFailedSrc(src)}
+      className="size-14 shrink-0 rounded-lg border border-border object-cover"
+    />
+  );
+}
+
 export function PackageMenuDialog({ pkg, open, onOpenChange }) {
+  const [failedCoverSrc, setFailedCoverSrc] = useState("");
   const menuItems = Array.isArray(pkg?.menuItems) ? pkg.menuItems : [];
+  const coverSrc =
+    pkg?.image && pkg.image !== failedCoverSrc ? pkg.image : "";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="font-heading text-xl">
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-2xl">
+        <DialogHeader className="pr-6">
+          <DialogTitle className="font-heading text-xl text-forest">
             {pkg?.name || "Catering Package Details"}
           </DialogTitle>
           <DialogDescription>
@@ -30,23 +56,31 @@ export function PackageMenuDialog({ pkg, open, onOpenChange }) {
         </DialogHeader>
 
         {pkg ? (
-          <div className="space-y-4 text-sm">
-            {pkg.image ? (
+          <div className="min-w-0 space-y-4 text-sm">
+            {coverSrc ? (
               <div className="aspect-[16/8] w-full overflow-hidden rounded-xl border border-border/80 bg-muted">
                 <img
-                  src={pkg.image}
+                  src={coverSrc}
                   alt={pkg.name}
+                  onError={() => setFailedCoverSrc(pkg.image)}
                   className="size-full object-cover"
                 />
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/30 bg-secondary/45 p-3.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 {pkg.category?.name ? (
-                  <Badge variant="secondary">{pkg.category.name}</Badge>
+                  <Badge variant="secondary" className="text-forest">
+                    {pkg.category.name}
+                  </Badge>
                 ) : null}
-                <Badge variant={pkg.isActive ? "default" : "secondary"}>
+                <Badge
+                  variant="outline"
+                  className={getStatusBadgeClass(
+                    pkg.isActive ? "active" : "inactive"
+                  )}
+                >
                   {pkg.isActive ? "Active" : "Inactive"}
                 </Badge>
                 {pkg.isAdminHidden ? (
@@ -55,19 +89,19 @@ export function PackageMenuDialog({ pkg, open, onOpenChange }) {
                 {pkg.isFeatured ? (
                   <Badge
                     variant="outline"
-                    className={getStatusBadgeClass("pending")}
+                    className="border-gold/45 bg-gold-soft text-forest"
                   >
                     Featured
                   </Badge>
                 ) : null}
               </div>
 
-              <div className="flex items-center gap-3 text-sm">
-                <span className="font-heading text-lg font-bold tabular-nums text-foreground">
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span className="font-heading text-lg font-bold tabular-nums text-forest">
                   ৳{Number(pkg.pricePerPerson || 0).toLocaleString()}/person
                 </span>
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <Users className="size-3.5 text-primary" />
+                  <Users className="size-3.5 text-sage" />
                   Min {pkg.minGuests} guests
                 </span>
               </div>
@@ -80,12 +114,12 @@ export function PackageMenuDialog({ pkg, open, onOpenChange }) {
               </p>
             ) : null}
 
-            <p className="leading-relaxed text-muted-foreground">
+            <p className="break-words leading-relaxed text-muted-foreground">
               {pkg.description}
             </p>
 
             {pkg.additionalInfo ? (
-              <div className="rounded-xl border border-border/70 bg-secondary/35 p-3 text-xs text-muted-foreground">
+              <div className="rounded-xl border border-border/80 bg-secondary/35 p-3 text-xs text-muted-foreground">
                 <span className="font-semibold text-foreground">
                   Service Notes:
                 </span>{" "}
@@ -96,12 +130,12 @@ export function PackageMenuDialog({ pkg, open, onOpenChange }) {
             <Separator />
 
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h4 className="font-heading text-base font-semibold text-foreground">
                   Complete Embedded Menu ({menuItems.length}{" "}
                   {menuItems.length === 1 ? "Dish" : "Dishes"})
                 </h4>
-                <UtensilsCrossed className="size-4 text-primary" />
+                <UtensilsCrossed className="size-4 shrink-0 text-gold" />
               </div>
 
               {menuItems.length === 0 ? (
@@ -113,17 +147,13 @@ export function PackageMenuDialog({ pkg, open, onOpenChange }) {
                   {menuItems.map((item, idx) => (
                     <div
                       key={`${item.name}-${idx}`}
-                      className="flex gap-3 rounded-xl border border-border/80 bg-secondary/20 p-3"
+                      className="flex gap-3 rounded-xl border border-border/80 bg-secondary/25 p-3"
                     >
                       {item.image ? (
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="size-14 shrink-0 rounded-lg border border-border object-cover"
-                        />
+                        <MenuDishThumbnail src={item.image} alt={item.name} />
                       ) : null}
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-start justify-between gap-1.5">
                           <p className="font-medium text-foreground">
                             {item.name}
                           </p>
@@ -137,7 +167,7 @@ export function PackageMenuDialog({ pkg, open, onOpenChange }) {
                           ) : null}
                         </div>
                         {item.description ? (
-                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                          <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">
                             {item.description}
                           </p>
                         ) : null}

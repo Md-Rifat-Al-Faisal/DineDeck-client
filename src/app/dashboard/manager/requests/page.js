@@ -136,12 +136,10 @@ export default function ManagerRequestsPage() {
   return (
     <div className={UI.page.dashboard}>
       <div className="space-y-1">
-        <h2 className={UI.section.dashboardTitle}>
-          Booking Requests
-        </h2>
+        <h2 className={UI.section.dashboardTitle}>Booking Requests</h2>
         <p className={UI.section.dashboardSubtitle}>
-          Review incoming customer requests and accept or decline events based on
-          your kitchen capacity.
+          Review incoming customer requests and accept or decline events based
+          on your kitchen capacity.
         </p>
       </div>
 
@@ -154,7 +152,7 @@ export default function ManagerRequestsPage() {
       ) : requests.length === 0 ? (
         <Card className={UI.card.empty}>
           <div className="mx-auto max-w-md space-y-3">
-            <ClipboardList className="mx-auto size-10 text-muted-foreground/50" />
+            <ClipboardList className="mx-auto size-10 text-sage/70" />
             <h3 className="font-heading text-xl font-medium text-foreground">
               No booking requests yet
             </h3>
@@ -169,8 +167,8 @@ export default function ManagerRequestsPage() {
           {requests.map((b) => (
             <Card key={b.id} className={UI.card.default}>
               <CardContent className="flex flex-col justify-between gap-4 pt-1 lg:flex-row lg:items-center">
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
+                <div className="min-w-0 space-y-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h3 className={UI.section.cardTitle}>
                       {b.packageNameSnapshot || "Catering Package"}
                     </h3>
@@ -181,61 +179,63 @@ export default function ManagerRequestsPage() {
                       {STATUS_LABELS[b.status] || b.status}
                     </Badge>
                     {b.eventType ? (
-                      <Badge variant="secondary">{b.eventType}</Badge>
+                      <Badge variant="secondary" className="text-forest">
+                        {b.eventType}
+                      </Badge>
                     ) : null}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground">
+                    <span className="font-semibold text-foreground">
                       {b.customer?.name || "Customer"}
                     </span>
                     {b.customer?.email ? (
                       <span className="inline-flex items-center gap-1">
-                        <Mail className="size-3.5 text-primary" />
+                        <Mail className="size-3.5 text-forest" />
                         {b.customer.email}
                       </span>
                     ) : null}
                     {b.customer?.phone ? (
                       <span className="inline-flex items-center gap-1">
-                        <Phone className="size-3.5 text-primary" />
+                        <Phone className="size-3.5 text-forest" />
                         {b.customer.phone}
                       </span>
                     ) : null}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-secondary/45 px-3 py-2 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
-                      <CalendarDays className="size-3.5 text-primary" />
+                      <CalendarDays className="size-3.5 text-forest" />
                       {formatDate(b.eventDate)}
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Users className="size-3.5 text-primary" />
+                    <span className="inline-flex items-center gap-1 tabular-nums">
+                      <Users className="size-3.5 text-sage" />
                       {b.guestCount} guests
                     </span>
                     {b.location ? (
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="size-3.5 text-primary" />
-                        {b.location}
+                        <MapPin className="size-3.5 text-terracotta" />
+                        <span className="break-words">{b.location}</span>
                       </span>
                     ) : null}
                   </div>
 
                   {b.specialInstructions ? (
-                    <p className="rounded-lg bg-secondary/50 px-3 py-2 text-xs text-muted-foreground">
-                      <span className="font-medium text-foreground">Note:</span>{" "}
+                    <p className="rounded-xl border border-gold/30 bg-gold-soft/35 px-3 py-2 text-xs text-muted-foreground">
+                      <span className="font-semibold text-forest">Note:</span>{" "}
                       {b.specialInstructions}
                     </p>
                   ) : null}
                 </div>
 
-                <div className="flex flex-col items-start justify-between gap-3 border-t border-border/70 pt-3 lg:items-end lg:border-t-0 lg:pt-0">
+                <div className="flex flex-col items-start justify-between gap-3 border-t border-border/70 pt-3 lg:shrink-0 lg:items-end lg:border-t-0 lg:pt-0">
                   <div className="text-left lg:text-right">
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs tabular-nums text-muted-foreground">
                       Fixed Total (৳
                       {Number(b.pricePerPersonSnapshot || 0).toLocaleString()}
                       /person)
                     </p>
-                    <p className="font-heading text-xl font-semibold text-foreground">
+                    <p className="font-heading text-xl font-semibold tabular-nums text-forest">
                       ৳{Number(b.totalAmount || 0).toLocaleString()}
                     </p>
                   </div>
@@ -264,7 +264,7 @@ export default function ManagerRequestsPage() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          className="border-destructive/35 text-destructive hover:bg-destructive/10 hover:text-destructive"
                           onClick={() => openRespondDialog(b, "reject")}
                         >
                           <X className="size-4" />
@@ -288,7 +288,7 @@ export default function ManagerRequestsPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading text-lg">
+            <DialogTitle className="font-heading text-lg text-forest">
               {actionDialog?.action === "accept"
                 ? "Accept Booking Request"
                 : "Reject Booking Request"}

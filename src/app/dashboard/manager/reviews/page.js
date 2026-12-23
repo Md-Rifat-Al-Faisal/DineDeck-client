@@ -20,17 +20,29 @@ function formatDate(value) {
   });
 }
 
+function getInitials(name) {
+  const source = (name || "VC").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
 function StarRating({ rating }) {
   const value = Math.max(0, Math.min(5, Number(rating) || 0));
   return (
-    <div className="flex items-center gap-0.5" aria-label={`${value} out of 5 stars`}>
+    <div
+      className="flex items-center gap-0.5"
+      aria-label={`${value} out of 5 stars`}
+    >
       {Array.from({ length: 5 }).map((_, idx) => (
         <Star
           key={idx}
           className={
             idx < value
               ? "size-4 fill-gold text-gold"
-              : "size-4 text-muted-foreground/30"
+              : "size-4 text-muted-foreground/25"
           }
         />
       ))}
@@ -80,9 +92,7 @@ export default function ManagerReviewsPage() {
   return (
     <div className={UI.page.dashboard}>
       <div className="space-y-1">
-        <h2 className={UI.section.dashboardTitle}>
-          Customer Reviews
-        </h2>
+        <h2 className={UI.section.dashboardTitle}>Customer Reviews</h2>
         <p className={UI.section.dashboardSubtitle}>
           Verified feedback submitted by customers after completed and paid
           catering events.
@@ -100,15 +110,13 @@ export default function ManagerReviewsPage() {
           <Card className={UI.card.kpi}>
             <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-1">
               <div className="flex items-center gap-4">
-                <div className="flex size-14 items-center justify-center rounded-2xl bg-status-warning-soft text-status-warning">
+                <div className="flex size-14 items-center justify-center rounded-2xl border border-gold/40 bg-forest text-gold shadow-xs">
                   <Star className="size-7 fill-current" />
                 </div>
                 <div>
-                  <p className={UI.card.kpiLabel}>
-                    Overall Rating
-                  </p>
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-heading text-3xl font-semibold text-foreground">
+                  <p className={UI.card.kpiLabel}>Overall Rating</p>
+                  <div className="mt-0.5 flex items-baseline gap-2">
+                    <span className="font-heading text-3xl font-semibold tabular-nums text-forest">
                       {ratingSummary.averageRating.toFixed(1)}
                     </span>
                     <span className="text-sm text-muted-foreground">/ 5.0</span>
@@ -117,11 +125,9 @@ export default function ManagerReviewsPage() {
               </div>
 
               <div className="text-left sm:text-right">
-                <p className={UI.card.kpiLabel}>
-                  Verified Reviews
-                </p>
+                <p className={UI.card.kpiLabel}>Verified Reviews</p>
                 <p className={UI.card.kpiValue}>
-                  {ratingSummary.reviewCount}
+                  {ratingSummary.reviewCount.toLocaleString()}
                 </p>
               </div>
             </CardContent>
@@ -130,7 +136,7 @@ export default function ManagerReviewsPage() {
           {reviews.length === 0 ? (
             <Card className={UI.card.empty}>
               <div className="mx-auto max-w-md space-y-3">
-                <MessageSquareQuote className="mx-auto size-10 text-muted-foreground/50" />
+                <MessageSquareQuote className="mx-auto size-10 text-sage/70" />
                 <h3 className="font-heading text-xl font-medium text-foreground">
                   No customer reviews yet
                 </h3>
@@ -143,26 +149,31 @@ export default function ManagerReviewsPage() {
           ) : (
             <div className="space-y-4">
               {reviews.map((rev) => (
-                <Card key={rev.id} className="border-border/80">
+                <Card key={rev.id} className={UI.card.default}>
                   <CardContent className="space-y-3 pt-1">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium text-foreground">
-                            {rev.customer?.name || "Verified Customer"}
-                          </span>
-                          <Badge variant="secondary">
-                            {rev.packageNameSnapshot || "Catering Package"}
-                          </Badge>
+                      <div className="flex items-center gap-3">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-gold-soft/55 text-xs font-semibold text-forest">
+                          {getInitials(rev.customer?.name)}
+                        </span>
+                        <div className="space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium text-foreground">
+                              {rev.customer?.name || "Verified Customer"}
+                            </span>
+                            <Badge variant="secondary" className="text-forest">
+                              {rev.packageNameSnapshot || "Catering Package"}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {formatDate(rev.createdAt)}
+                          </p>
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          {formatDate(rev.createdAt)}
-                        </p>
                       </div>
                       <StarRating rating={rev.rating} />
                     </div>
 
-                    <p className="text-sm leading-relaxed text-foreground/90">
+                    <p className="break-words text-sm leading-relaxed text-foreground/90">
                       {rev.comment}
                     </p>
                   </CardContent>

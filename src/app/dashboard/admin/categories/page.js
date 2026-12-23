@@ -185,9 +185,7 @@ export default function AdminCategoriesPage() {
     <div className={UI.page.dashboard}>
       <div className={UI.section.dashboardHeader}>
         <div className="space-y-1">
-          <h2 className={UI.section.dashboardTitle}>
-            Catering Categories
-          </h2>
+          <h2 className={UI.section.dashboardTitle}>Catering Categories</h2>
           <p className={UI.section.dashboardSubtitle}>
             Create, organize, and moderate event categories available across the
             marketplace.
@@ -199,33 +197,37 @@ export default function AdminCategoriesPage() {
         </Button>
       </div>
 
-      <Card className={UI.card.default}>
-        <CardContent className="pt-6">
-          {loading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 5 }).map((_, idx) => (
-                <Skeleton key={idx} className="h-12 w-full rounded-lg" />
-              ))}
-            </div>
-          ) : categories.length === 0 ? (
-            <div className={UI.card.emptyDashed}>
-              <FolderTree className="mb-3 size-8 text-muted-foreground/50" />
-              <p className="font-heading text-base font-medium text-foreground">
-                No categories found
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Add your first catering category to help customers browse menus.
-              </p>
-            </div>
-          ) : (
+      {loading ? (
+        <Card className={UI.card.default}>
+          <CardContent className="space-y-3 pt-4">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <Skeleton key={idx} className="h-12 w-full rounded-lg" />
+            ))}
+          </CardContent>
+        </Card>
+      ) : categories.length === 0 ? (
+        <Card className={UI.card.empty}>
+          <div className="mx-auto max-w-md space-y-2">
+            <FolderTree className="mx-auto size-10 text-sage/70" />
+            <h3 className="font-heading text-lg font-medium text-foreground">
+              No categories found
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Add your first catering category to help customers browse menus.
+            </p>
+          </div>
+        </Card>
+      ) : (
+        <Card className={UI.table.card}>
+          <CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
+                  <TableHead className="pl-4">Name</TableHead>
                   <TableHead>Slug</TableHead>
                   <TableHead className="text-right">Packages</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="pr-4 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -233,7 +235,7 @@ export default function AdminCategoriesPage() {
                   const isBusy = busyId === cat.id;
                   return (
                     <TableRow key={cat.id}>
-                      <TableCell>
+                      <TableCell className="pl-4">
                         <div className="font-medium text-foreground">
                           {cat.name}
                         </div>
@@ -246,7 +248,7 @@ export default function AdminCategoriesPage() {
                       <TableCell className="font-mono text-xs text-muted-foreground">
                         {cat.slug}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-right font-medium tabular-nums text-forest">
                         {Number(cat.packageCount || 0).toLocaleString()}
                       </TableCell>
                       <TableCell>
@@ -259,9 +261,10 @@ export default function AdminCategoriesPage() {
                           {cat.isActive ? "Active" : "Inactive"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="pr-4 text-right">
                         <div className="flex justify-end gap-2">
                           <Button
+                            type="button"
                             variant="outline"
                             size="sm"
                             disabled={isBusy}
@@ -271,6 +274,7 @@ export default function AdminCategoriesPage() {
                             Edit
                           </Button>
                           <Button
+                            type="button"
                             variant="outline"
                             size="sm"
                             disabled={isBusy}
@@ -280,9 +284,11 @@ export default function AdminCategoriesPage() {
                             {cat.isActive ? "Deactivate" : "Activate"}
                           </Button>
                           <Button
-                            variant="destructive"
+                            type="button"
+                            variant="outline"
                             size="sm"
                             disabled={isBusy}
+                            className="border-destructive/35 text-destructive hover:bg-destructive/10 hover:text-destructive"
                             onClick={() => setDeleteTarget(cat)}
                           >
                             <Trash2 className="size-3.5" />
@@ -295,14 +301,14 @@ export default function AdminCategoriesPage() {
                 })}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading">
+            <DialogTitle className="font-heading text-lg text-forest">
               {editingCategory ? "Edit Category" : "Create Category"}
             </DialogTitle>
             <DialogDescription>
@@ -363,8 +369,10 @@ export default function AdminCategoriesPage() {
                 }
                 disabled={saving}
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
+                <SelectTrigger className="h-10 w-full bg-card">
+                  <SelectValue>
+                    {form.isActive ? "Active (Visible)" : "Inactive (Hidden)"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="true">Active (Visible)</SelectItem>
@@ -407,7 +415,9 @@ export default function AdminCategoriesPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading">Delete Category</DialogTitle>
+            <DialogTitle className="font-heading text-lg text-forest">
+              Delete Category
+            </DialogTitle>
             <DialogDescription>
               Are you sure you want to delete{" "}
               <span className="font-medium text-foreground">

@@ -48,10 +48,26 @@ import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 import { cn } from "cn";
 
 const PROGRESS_STAGES = [
-  { key: "confirmed", label: "Confirmed" },
-  { key: "preparation", label: "Preparation" },
-  { key: "in_progress", label: "In Progress" },
-  { key: "completed", label: "Completed" },
+  {
+    key: "confirmed",
+    label: "Confirmed",
+    caption: "Kitchen slot locked",
+  },
+  {
+    key: "preparation",
+    label: "Preparation",
+    caption: "Sourcing & culinary prep",
+  },
+  {
+    key: "in_progress",
+    label: "In Progress",
+    caption: "On-site catering service",
+  },
+  {
+    key: "completed",
+    label: "Completed",
+    caption: "Ready for settlement",
+  },
 ];
 
 const STATUS_LABELS = {
@@ -226,9 +242,9 @@ function BookingDetailsContent() {
 
   if (error || !booking) {
     return (
-      <Card className="border-border/80 p-10 text-center">
+      <Card className={UI.card.empty}>
         <div className="mx-auto max-w-md space-y-3">
-          <UtensilsCrossed className="mx-auto size-10 text-muted-foreground/50" />
+          <UtensilsCrossed className="mx-auto size-10 text-sage/70" />
           <h2 className="font-heading text-2xl font-semibold text-foreground">
             Booking Not Found
           </h2>
@@ -255,6 +271,11 @@ function BookingDetailsContent() {
     booking.status === "completed" && booking.paymentStatus !== "paid";
   const isCompletedAndPaid =
     booking.status === "completed" && booking.paymentStatus === "paid";
+
+  const progressPercent =
+    !isTerminalNegative && stageIndex >= 0
+      ? Math.round(((stageIndex + 1) / PROGRESS_STAGES.length) * 100)
+      : 0;
 
   const menuItems = Array.isArray(booking.menuItemsSnapshot)
     ? booking.menuItemsSnapshot
@@ -393,7 +414,7 @@ function BookingDetailsContent() {
                 size="sm"
                 onClick={() => setReviewOpen(true)}
               >
-                <Star className="size-4" />
+                <Star className="size-4 text-gold" />
                 Leave Verified Review
               </Button>
             )
@@ -405,8 +426,8 @@ function BookingDetailsContent() {
         <Card className={UI.card.highlighted}>
           <CardContent className="flex flex-col justify-between gap-4 pt-1 sm:flex-row sm:items-center">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-primary">
-                <ShieldCheck className="size-5" />
+              <div className="flex items-center gap-2 text-forest">
+                <ShieldCheck className="size-5 text-gold" />
                 <p className="font-heading text-lg font-semibold text-foreground">
                   Event Completed — Ready for Settlement
                 </p>
@@ -419,6 +440,7 @@ function BookingDetailsContent() {
             </div>
             <Button
               type="button"
+              variant="terracotta"
               size="lg"
               onClick={handlePayNow}
               disabled={paying}
@@ -440,12 +462,12 @@ function BookingDetailsContent() {
         </Card>
       ) : null}
 
-      <Card className="border-border/80">
+      <Card className={UI.card.default}>
         <CardHeader className="space-y-3 border-b border-border/70 pb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               {booking.categoryNameSnapshot ? (
-                <Badge variant="secondary">
+                <Badge variant="secondary" className="text-forest">
                   {booking.categoryNameSnapshot}
                 </Badge>
               ) : null}
@@ -473,7 +495,7 @@ function BookingDetailsContent() {
 
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <div>
-              <CardTitle className="font-heading text-2xl font-semibold sm:text-3xl">
+              <CardTitle className="font-heading text-2xl font-semibold text-foreground sm:text-3xl">
                 {booking.packageNameSnapshot || "Catering Package"}
               </CardTitle>
               <CardDescription className="mt-1">
@@ -481,68 +503,114 @@ function BookingDetailsContent() {
               </CardDescription>
             </div>
             <div className="sm:text-right">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                Total Amount
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                Fixed Total Amount
               </p>
-              <p className="font-heading text-2xl font-bold text-foreground">
+              <p className="font-heading text-2xl font-bold tabular-nums text-forest">
                 ৳{Number(booking.totalAmount || 0).toLocaleString()}
               </p>
             </div>
           </div>
         </CardHeader>
 
-        <CardContent className="space-y-5 pt-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Catering Service Progress
-              </h3>
+        <CardContent className="space-y-5 pt-5">
+          <div className="space-y-3.5 rounded-2xl border border-gold/30 bg-secondary/35 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-forest">
+                  4-Stage Event Execution Timeline
+                </h3>
+              </div>
               {booking.status === "pending" ? (
-                <span className="text-xs text-status-warning">
-                  Awaiting manager confirmation
-                </span>
+                <Badge
+                  variant="outline"
+                  className="border-gold/45 bg-gold-soft text-forest"
+                >
+                  Awaiting Caterer Confirmation
+                </Badge>
               ) : isTerminalNegative ? (
-                <span className="text-xs font-medium text-destructive">
+                <Badge
+                  variant="outline"
+                  className={getStatusBadgeClass(booking.status)}
+                >
                   Booking {STATUS_LABELS[booking.status] || booking.status}
+                </Badge>
+              ) : (
+                <span className="text-xs font-semibold tabular-nums text-forest">
+                  Stage {stageIndex + 1} of {PROGRESS_STAGES.length} ·{" "}
+                  {progressPercent}%
                 </span>
-              ) : null}
+              )}
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-4">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-border/80">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all duration-500 ease-out",
+                  isTerminalNegative
+                    ? "w-full bg-destructive/45"
+                    : "bg-gradient-to-r from-forest via-forest to-gold"
+                )}
+                style={
+                  isTerminalNegative
+                    ? undefined
+                    : { width: `${progressPercent}%` }
+                }
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {PROGRESS_STAGES.map((stage, idx) => {
                 const reached = !isTerminalNegative && stageIndex >= idx;
+                const completedStage =
+                  !isTerminalNegative &&
+                  (stageIndex > idx ||
+                    (stageIndex === idx && stage.key === "completed"));
                 const current = !isTerminalNegative && stageIndex === idx;
                 return (
                   <div
                     key={stage.key}
                     className={cn(
-                      "flex items-center gap-3 rounded-xl border p-3 transition-colors",
-                      reached
-                        ? "border-primary/40 bg-primary/10 text-foreground"
-                        : "border-border/80 bg-muted/40 text-muted-foreground",
-                      current && "ring-2 ring-primary/30"
+                      "relative flex items-start gap-3 rounded-xl border p-3.5 transition-all",
+                      current
+                        ? "border-gold bg-card shadow-xs ring-2 ring-gold/30"
+                        : reached
+                          ? "border-forest/30 bg-forest/7 text-foreground"
+                          : "border-border/80 bg-card/65 text-muted-foreground"
                     )}
                   >
                     <span
                       className={cn(
-                        "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                        reached
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-secondary text-muted-foreground"
+                        "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors",
+                        completedStage
+                          ? "bg-forest text-gold"
+                          : current
+                            ? "border border-gold bg-gold-soft text-forest"
+                            : "bg-secondary text-muted-foreground"
                       )}
                     >
-                      {reached ? (
+                      {completedStage ? (
                         <CheckCircle2 className="size-4" />
                       ) : (
                         idx + 1
                       )}
                     </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">
-                        {stage.label}
-                      </p>
-                      <p className="text-[11px] opacity-80">
-                        Stage {idx + 1} of 4
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <p
+                          className={cn(
+                            "truncate text-sm font-semibold",
+                            reached ? "text-forest" : "text-muted-foreground"
+                          )}
+                        >
+                          {stage.label}
+                        </p>
+                        {current ? (
+                          <span className="size-2 shrink-0 rounded-full bg-gold" />
+                        ) : null}
+                      </div>
+                      <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                        {stage.caption}
                       </p>
                     </div>
                   </div>
@@ -554,43 +622,51 @@ function BookingDetailsContent() {
           <Separator />
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-border/70 bg-secondary/30 p-3.5">
-              <p className="text-xs text-muted-foreground">Event Type</p>
+            <div className="rounded-xl border border-border/80 bg-secondary/35 p-3.5">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Event Type
+              </p>
               <p className="mt-1 font-medium text-foreground">
                 {booking.eventType || "—"}
               </p>
             </div>
-            <div className="rounded-xl border border-border/70 bg-secondary/30 p-3.5">
-              <p className="text-xs text-muted-foreground">Event Date</p>
+            <div className="rounded-xl border border-border/80 bg-secondary/35 p-3.5">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Event Date
+              </p>
               <p className="mt-1 inline-flex items-center gap-1.5 font-medium text-foreground">
-                <CalendarDays className="size-4 text-primary" />
+                <CalendarDays className="size-4 shrink-0 text-forest" />
                 {formatDate(booking.eventDate)}
               </p>
             </div>
-            <div className="rounded-xl border border-border/70 bg-secondary/30 p-3.5">
-              <p className="text-xs text-muted-foreground">Guest Count</p>
-              <p className="mt-1 inline-flex items-center gap-1.5 font-medium text-foreground">
-                <Users className="size-4 text-primary" />
+            <div className="rounded-xl border border-border/80 bg-secondary/35 p-3.5">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Guest Count
+              </p>
+              <p className="mt-1 inline-flex items-center gap-1.5 font-medium tabular-nums text-foreground">
+                <Users className="size-4 shrink-0 text-sage" />
                 {booking.guestCount} guests (৳
                 {Number(booking.pricePerPersonSnapshot || 0).toLocaleString()}
                 /person)
               </p>
             </div>
-            <div className="rounded-xl border border-border/70 bg-secondary/30 p-3.5">
-              <p className="text-xs text-muted-foreground">Venue / Location</p>
-              <p className="mt-1 inline-flex items-center gap-1.5 font-medium text-foreground">
-                <MapPin className="size-4 shrink-0 text-primary" />
+            <div className="rounded-xl border border-border/80 bg-secondary/35 p-3.5">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Venue / Location
+              </p>
+              <p className="mt-1 inline-flex max-w-full items-center gap-1.5 font-medium text-foreground">
+                <MapPin className="size-4 shrink-0 text-terracotta" />
                 <span className="truncate">{booking.location || "—"}</span>
               </p>
             </div>
           </div>
 
           {booking.specialInstructions ? (
-            <div className="rounded-xl border border-border/70 bg-muted/40 p-4">
+            <div className="rounded-xl border border-border/80 bg-secondary/35 p-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Special Instructions
               </p>
-              <p className="mt-1 text-sm leading-relaxed text-foreground">
+              <p className="mt-1 break-words text-sm leading-relaxed text-foreground">
                 {booking.specialInstructions}
               </p>
             </div>
@@ -600,7 +676,7 @@ function BookingDetailsContent() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Card className="border-border/80">
+          <Card className={UI.card.default}>
             <CardHeader>
               <CardTitle className="font-heading text-lg">
                 Immutable Menu Snapshot
@@ -626,7 +702,10 @@ function BookingDetailsContent() {
                           {item.name}
                         </p>
                         {item.foodCategory ? (
-                          <Badge variant="secondary" className="text-[11px]">
+                          <Badge
+                            variant="secondary"
+                            className="shrink-0 text-[11px]"
+                          >
                             {item.foodCategory}
                           </Badge>
                         ) : null}
@@ -643,7 +722,7 @@ function BookingDetailsContent() {
             </CardContent>
           </Card>
 
-          <Card className="border-border/80">
+          <Card className={UI.card.default}>
             <CardHeader>
               <CardTitle className="font-heading text-lg">
                 Status History Timeline
@@ -658,10 +737,10 @@ function BookingDetailsContent() {
                   No timeline events recorded yet.
                 </p>
               ) : (
-                <ol className="relative ml-2 space-y-5 border-l border-border pl-5">
+                <ol className="relative ml-2 space-y-5 border-l border-gold/45 pl-5">
                   {statusHistory.map((entry, idx) => (
                     <li key={`${entry.status}-${idx}`} className="relative">
-                      <span className="absolute -left-[25px] top-1 flex size-2.5 rounded-full bg-primary ring-4 ring-background" />
+                      <span className="absolute -left-[25px] top-1 flex size-2.5 rounded-full bg-forest ring-4 ring-gold-soft" />
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Badge
                           variant="outline"
@@ -670,12 +749,12 @@ function BookingDetailsContent() {
                           {STATUS_LABELS[entry.status] || entry.status}
                         </Badge>
                         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                          <Clock className="size-3" />
+                          <Clock className="size-3 text-gold" />
                           {formatDate(entry.timestamp, true)}
                         </span>
                       </div>
                       {entry.note ? (
-                        <p className="mt-1.5 text-sm text-muted-foreground">
+                        <p className="mt-1.5 break-words text-sm text-muted-foreground">
                           {entry.note}
                         </p>
                       ) : null}
@@ -688,7 +767,7 @@ function BookingDetailsContent() {
         </div>
 
         <div className="space-y-6">
-          <Card className="border-border/80">
+          <Card className={UI.card.default}>
             <CardHeader>
               <CardTitle className="font-heading text-lg">
                 Caterer Information
@@ -699,7 +778,7 @@ function BookingDetailsContent() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="flex items-start gap-2.5">
-                <Building2 className="mt-0.5 size-4 shrink-0 text-primary" />
+                <Building2 className="mt-0.5 size-4 shrink-0 text-gold" />
                 <div>
                   <p className="font-medium text-foreground">
                     {booking.manager?.businessName ||
@@ -716,14 +795,14 @@ function BookingDetailsContent() {
 
               {booking.manager?.email ? (
                 <p className="flex items-center gap-2.5 text-muted-foreground">
-                  <Mail className="size-4 shrink-0 text-primary" />
+                  <Mail className="size-4 shrink-0 text-forest" />
                   <span className="truncate">{booking.manager.email}</span>
                 </p>
               ) : null}
 
               {booking.manager?.phone ? (
                 <p className="flex items-center gap-2.5 text-muted-foreground">
-                  <Phone className="size-4 shrink-0 text-primary" />
+                  <Phone className="size-4 shrink-0 text-forest" />
                   <span>{booking.manager.phone}</span>
                 </p>
               ) : null}
@@ -731,22 +810,22 @@ function BookingDetailsContent() {
           </Card>
 
           {booking.payment ? (
-            <Card className="border-border/80">
+            <Card className={UI.card.default}>
               <CardHeader>
                 <CardTitle className="font-heading text-lg">
                   Payment Record
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2.5 text-sm">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <span className="text-muted-foreground">Transaction ID</span>
-                  <span className="font-mono text-xs font-medium text-foreground">
+                  <span className="break-all text-right font-mono text-xs font-medium text-foreground">
                     {booking.payment.transactionId}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">Amount</span>
-                  <span className="font-medium text-foreground">
+                  <span className="font-heading font-semibold tabular-nums text-forest">
                     ৳{Number(booking.payment.amount || 0).toLocaleString()}
                   </span>
                 </div>
@@ -764,7 +843,7 @@ function BookingDetailsContent() {
                   </Badge>
                 </div>
                 {booking.payment.paidAt ? (
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-muted-foreground">Paid At</span>
                     <span className="text-xs text-foreground">
                       {formatDate(booking.payment.paidAt, true)}
@@ -776,7 +855,7 @@ function BookingDetailsContent() {
           ) : null}
 
           {existingReview ? (
-            <Card className="border-border/80">
+            <Card className={UI.card.default}>
               <CardHeader>
                 <CardTitle className="font-heading text-lg">
                   Your Verified Review
@@ -796,7 +875,7 @@ function BookingDetailsContent() {
                     />
                   ))}
                 </div>
-                <p className="text-sm leading-relaxed text-muted-foreground">
+                <p className="break-words text-sm leading-relaxed text-muted-foreground">
                   {existingReview.comment}
                 </p>
               </CardContent>
@@ -808,7 +887,7 @@ function BookingDetailsContent() {
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading text-xl">
+            <DialogTitle className="font-heading text-xl text-forest">
               Cancel Booking Request?
             </DialogTitle>
             <DialogDescription>
@@ -856,7 +935,7 @@ function BookingDetailsContent() {
       <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading text-xl">
+            <DialogTitle className="font-heading text-xl text-forest">
               Leave Verified Review
             </DialogTitle>
             <DialogDescription>

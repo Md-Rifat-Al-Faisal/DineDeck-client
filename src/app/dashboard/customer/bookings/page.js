@@ -34,6 +34,7 @@ const STATUS_TABS = [
   { value: "in_progress", label: "In Progress" },
   { value: "completed", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },
+  { value: "rejected", label: "Rejected" },
 ];
 
 const STATUS_LABELS = {
@@ -111,9 +112,7 @@ export default function CustomerBookingsPage() {
     <div className={UI.page.dashboard}>
       <div className={UI.section.dashboardHeader}>
         <div className="space-y-1">
-          <h2 className={UI.section.dashboardTitle}>
-            My Bookings
-          </h2>
+          <h2 className={UI.section.dashboardTitle}>My Bookings</h2>
           <p className={UI.section.dashboardSubtitle}>
             Track your catering requests, event preparation stages, and
             pay-after-completion status.
@@ -129,12 +128,12 @@ export default function CustomerBookingsPage() {
       </div>
 
       <Tabs value={statusFilter} onValueChange={handleTabChange}>
-        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 p-1 sm:w-fit">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 border border-border/80 bg-secondary/60 p-1 sm:w-fit">
           {STATUS_TABS.map((tab) => (
             <TabsTrigger
               key={tab.value}
               value={tab.value}
-              className="flex-none px-3 py-1.5 text-xs sm:text-sm"
+              className="flex-none rounded-md px-3 py-1.5 text-xs font-medium data-active:bg-forest data-active:text-forest-foreground sm:text-sm"
             >
               {tab.label}
             </TabsTrigger>
@@ -143,7 +142,7 @@ export default function CustomerBookingsPage() {
       </Tabs>
 
       {loading ? (
-        <Card className="border-border/80">
+        <Card className={UI.card.default}>
           <CardContent className="space-y-3 pt-4">
             {Array.from({ length: 5 }).map((_, idx) => (
               <Skeleton key={idx} className="h-14 w-full rounded-lg" />
@@ -153,7 +152,7 @@ export default function CustomerBookingsPage() {
       ) : bookings.length === 0 ? (
         <Card className={UI.card.empty}>
           <div className="mx-auto max-w-md space-y-3">
-            <CalendarDays className="mx-auto size-10 text-muted-foreground/50" />
+            <CalendarDays className="mx-auto size-10 text-sage/70" />
             <h3 className="font-heading text-xl font-medium text-foreground">
               No bookings found
             </h3>
@@ -179,8 +178,8 @@ export default function CustomerBookingsPage() {
                   <TableRow>
                     <TableHead className="pl-4">Package</TableHead>
                     <TableHead>Event Date</TableHead>
-                    <TableHead>Guests</TableHead>
-                    <TableHead>Total</TableHead>
+                    <TableHead className="text-right">Guests</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Payment</TableHead>
                     <TableHead className="pr-4 text-right">Action</TableHead>
@@ -194,15 +193,19 @@ export default function CustomerBookingsPage() {
                           <p className="font-medium text-foreground">
                             {b.packageNameSnapshot || "Catering Package"}
                           </p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="max-w-xs truncate text-xs text-muted-foreground">
                             {b.eventType || "Event"}
-                            {b.location ? ` • ${b.location}` : ""}
+                            {b.location ? ` · ${b.location}` : ""}
                           </p>
                         </div>
                       </TableCell>
-                      <TableCell>{formatDate(b.eventDate)}</TableCell>
-                      <TableCell>{b.guestCount}</TableCell>
-                      <TableCell className="font-medium text-foreground">
+                      <TableCell className="text-muted-foreground">
+                        {formatDate(b.eventDate)}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {Number(b.guestCount || 0).toLocaleString()}
+                      </TableCell>
+                      <TableCell className="text-right font-heading font-semibold tabular-nums text-forest">
                         ৳{Number(b.totalAmount || 0).toLocaleString()}
                       </TableCell>
                       <TableCell>
@@ -245,18 +248,18 @@ export default function CustomerBookingsPage() {
 
           <div className="space-y-3 md:hidden">
             {bookings.map((b) => (
-              <Card key={b.id} className="border-border/80">
-                <CardContent className="space-y-3 pt-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-medium text-foreground">
+              <Card key={b.id} className={UI.card.default}>
+                <CardContent className="space-y-3.5 pt-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-foreground">
                         {b.packageNameSnapshot || "Catering Package"}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {b.eventType || "Event"}
                       </p>
                     </div>
-                    <p className="font-heading text-base font-semibold text-foreground">
+                    <p className="shrink-0 font-heading text-base font-semibold tabular-nums text-forest">
                       ৳{Number(b.totalAmount || 0).toLocaleString()}
                     </p>
                   </div>
@@ -280,19 +283,19 @@ export default function CustomerBookingsPage() {
                     </Badge>
                   </div>
 
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1.5 rounded-lg bg-secondary/45 px-3 py-2 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
-                      <CalendarDays className="size-3.5 text-primary" />
+                      <CalendarDays className="size-3.5 text-forest" />
                       {formatDate(b.eventDate)}
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <Users className="size-3.5 text-primary" />
+                      <Users className="size-3.5 text-sage" />
                       {b.guestCount} guests
                     </span>
                     {b.location ? (
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="size-3.5 text-primary" />
-                        {b.location}
+                        <MapPin className="size-3.5 text-terracotta" />
+                        <span className="break-words">{b.location}</span>
                       </span>
                     ) : null}
                   </div>

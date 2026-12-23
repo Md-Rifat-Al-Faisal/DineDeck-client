@@ -41,7 +41,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
+import { UI } from "@/lib/ui-theme";
 
 const FOOD_CATEGORIES = [
   "Appetizer",
@@ -72,6 +72,31 @@ function createEmptyForm(defaultCategoryId = "") {
     isActive: true,
     menuItems: [createEmptyMenuItem()],
   };
+}
+
+function ManagerPackageCover({ src, alt }) {
+  const [failedSrc, setFailedSrc] = useState("");
+  const validSrc = src && src !== failedSrc ? src : "";
+
+  if (!validSrc) {
+    return (
+      <div className="flex size-full flex-col items-center justify-center gap-1.5 bg-secondary/75 text-muted-foreground">
+        <UtensilsCrossed className="size-8 text-sage/70" />
+        <span className="text-[11px] font-medium text-muted-foreground/80">
+          Menu Cover
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={validSrc}
+      alt={alt || "Catering package"}
+      onError={() => setFailedSrc(src)}
+      className="size-full object-cover transition-transform duration-300 ease-out group-hover/card:scale-105"
+    />
+  );
 }
 
 function PackagesSkeleton() {
@@ -317,9 +342,7 @@ export default function ManagerPackagesPage() {
     <div className={UI.page.dashboard}>
       <div className={UI.section.dashboardHeader}>
         <div className="space-y-1">
-          <h2 className={UI.section.dashboardTitle}>
-            My Catering Packages
-          </h2>
+          <h2 className={UI.section.dashboardTitle}>My Catering Packages</h2>
           <p className={UI.section.dashboardSubtitle}>
             Create fixed-price catering packages with embedded course-by-course
             menus.
@@ -336,7 +359,7 @@ export default function ManagerPackagesPage() {
       ) : packages.length === 0 ? (
         <Card className={UI.card.empty}>
           <div className="mx-auto max-w-md space-y-3">
-            <Package className="mx-auto size-10 text-muted-foreground/50" />
+            <Package className="mx-auto size-10 text-sage/70" />
             <h3 className="font-heading text-xl font-medium text-foreground">
               No catering packages yet
             </h3>
@@ -357,34 +380,29 @@ export default function ManagerPackagesPage() {
               ? pkg.menuItems.length
               : 0;
             return (
-              <Card
-                key={pkg.id}
-                className={UI.card.hover}
-              >
+              <Card key={pkg.id} className={UI.card.hover}>
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
-                  {pkg.image ? (
-                    <span
-                      role="img"
-                      aria-label={pkg.name}
-                      style={{ backgroundImage: `url("${pkg.image}")` }}
-                      className="block size-full bg-cover bg-center"
-                    />
-                  ) : (
-                    <div className="flex size-full items-center justify-center text-muted-foreground">
-                      <UtensilsCrossed className="size-8" />
-                    </div>
-                  )}
+                  <ManagerPackageCover src={pkg.image} alt={pkg.name} />
                   <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
                     <Badge
                       variant={pkg.isActive ? "default" : "secondary"}
-                      className="shadow-xs"
+                      className={
+                        pkg.isActive
+                          ? "bg-forest text-forest-foreground shadow-xs"
+                          : "border border-border bg-background/92 text-muted-foreground backdrop-blur-sm"
+                      }
                     >
                       {pkg.isActive ? "Active" : "Inactive"}
                     </Badge>
+                    {pkg.isAdminHidden ? (
+                      <Badge variant="destructive" className="shadow-xs">
+                        Hidden by Admin
+                      </Badge>
+                    ) : null}
                     {pkg.isFeatured ? (
                       <Badge
                         variant="outline"
-                        className={getStatusBadgeClass("pending")}
+                        className="border-gold/55 bg-background/92 text-forest shadow-xs backdrop-blur-sm"
                       >
                         Featured
                       </Badge>
@@ -392,14 +410,14 @@ export default function ManagerPackagesPage() {
                   </div>
                 </div>
 
-                <CardContent className="flex flex-1 flex-col justify-between gap-4 pt-4">
+                <CardContent className="flex flex-1 flex-col justify-between gap-4 pt-4 pb-4">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span className="font-medium text-primary">
+                      <span className="font-semibold text-forest">
                         {pkg.category?.name || "Uncategorized"}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <UtensilsCrossed className="size-3.5" />
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <UtensilsCrossed className="size-3.5 text-sage" />
                         {menuCount} {menuCount === 1 ? "dish" : "dishes"}
                       </span>
                     </div>
@@ -413,17 +431,17 @@ export default function ManagerPackagesPage() {
                     </p>
                   </div>
 
-                  <div className="space-y-3 border-t border-border/70 pt-3">
+                  <div className="space-y-3.5 border-t border-border/80 pt-3.5">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="font-heading text-base font-semibold text-foreground">
+                      <span className="font-heading text-base font-semibold tabular-nums text-forest">
                         ৳{Number(pkg.pricePerPerson || 0).toLocaleString()}
                         <span className="text-xs font-normal text-muted-foreground">
                           {" "}
                           / person
                         </span>
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                        <Users className="size-3.5" />
+                      <span className="inline-flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
+                        <Users className="size-3.5 text-sage" />
                         Min {pkg.minGuests}
                       </span>
                     </div>
@@ -437,7 +455,7 @@ export default function ManagerPackagesPage() {
                         onClick={() => setPreviewPackage(pkg)}
                       >
                         <Eye className="size-3.5" />
-                        View Menu
+                        Menu
                       </Button>
                       <Button
                         type="button"
@@ -453,11 +471,11 @@ export default function ManagerPackagesPage() {
                         type="button"
                         variant="outline"
                         size="sm"
+                        aria-label={`Delete ${pkg.name}`}
                         className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                         onClick={() => setDeleteTarget(pkg)}
                       >
                         <Trash2 className="size-3.5" />
-                        Delete
                       </Button>
                     </div>
                   </div>
@@ -469,9 +487,9 @@ export default function ManagerPackagesPage() {
       )}
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="font-heading text-xl">
+        <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-2xl">
+          <DialogHeader className="pr-6">
+            <DialogTitle className="font-heading text-xl text-forest">
               {editingId ? "Edit Catering Package" : "Create Catering Package"}
             </DialogTitle>
             <DialogDescription>
@@ -480,7 +498,7 @@ export default function ManagerPackagesPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="min-w-0 space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="pkg-name">Package Name</Label>
@@ -501,7 +519,7 @@ export default function ManagerPackagesPage() {
                   onValueChange={(val) => updateField("categoryId", val)}
                   disabled={saving}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="h-10 w-full bg-card">
                     <SelectValue>{selectedCategoryName}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
@@ -529,7 +547,7 @@ export default function ManagerPackagesPage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-1.5 sm:col-span-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="pkg-price">Price / Person (৳)</Label>
                 <Input
                   id="pkg-price"
@@ -546,7 +564,7 @@ export default function ManagerPackagesPage() {
                 />
               </div>
 
-              <div className="space-y-1.5 sm:col-span-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="pkg-guests">Minimum Guests</Label>
                 <Input
                   id="pkg-guests"
@@ -561,8 +579,8 @@ export default function ManagerPackagesPage() {
                 />
               </div>
 
-              <div className="flex items-end pb-1 sm:col-span-1">
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-input px-3 py-2 text-sm">
+              <div className="flex items-end">
+                <label className="flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-card px-3 text-sm font-medium">
                   <input
                     type="checkbox"
                     checked={form.isActive}
@@ -599,14 +617,15 @@ export default function ManagerPackagesPage() {
               />
             </div>
 
-            <div className="space-y-3 rounded-xl border border-border/80 bg-secondary/25 p-4">
+            <div className="space-y-3.5 rounded-2xl border border-gold/35 bg-secondary/40 p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h4 className="font-heading text-base font-semibold text-foreground">
-                    Embedded Menu Builder
+                  <h4 className="font-heading text-base font-semibold text-forest">
+                    Embedded Menu Builder ({form.menuItems.length})
                   </h4>
                   <p className="text-xs text-muted-foreground">
-                    Add at least one dish included in this package.
+                    Add every course and dish included in this fixed-price
+                    package.
                   </p>
                 </div>
                 <Button
@@ -615,6 +634,7 @@ export default function ManagerPackagesPage() {
                   size="sm"
                   onClick={addMenuItemRow}
                   disabled={saving}
+                  className="bg-card"
                 >
                   <Plus className="size-3.5" />
                   Add Dish
@@ -625,17 +645,20 @@ export default function ManagerPackagesPage() {
                 {form.menuItems.map((item, idx) => (
                   <div
                     key={idx}
-                    className="space-y-3 rounded-lg border border-border/80 bg-background p-3"
+                    className="space-y-3 rounded-xl border border-border/85 bg-card p-3 shadow-2xs sm:p-3.5"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-muted-foreground">
+                    <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-2">
+                      <Badge
+                        variant="outline"
+                        className="border-gold/40 bg-gold-soft/55 text-xs font-semibold text-forest"
+                      >
                         Dish #{idx + 1}
-                      </span>
+                      </Badge>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-7 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
                         onClick={() => removeMenuItemRow(idx)}
                         disabled={saving || form.menuItems.length <= 1}
                       >
@@ -645,7 +668,7 @@ export default function ManagerPackagesPage() {
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <Label htmlFor={`dish-name-${idx}`}>Dish Name</Label>
                         <Input
                           id={`dish-name-${idx}`}
@@ -659,7 +682,7 @@ export default function ManagerPackagesPage() {
                         />
                       </div>
 
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <Label>Food Category</Label>
                         <Select
                           value={item.foodCategory}
@@ -668,7 +691,7 @@ export default function ManagerPackagesPage() {
                           }
                           disabled={saving}
                         >
-                          <SelectTrigger className="w-full">
+                          <SelectTrigger className="h-10 w-full bg-card">
                             <SelectValue>{item.foodCategory}</SelectValue>
                           </SelectTrigger>
                           <SelectContent>
@@ -683,7 +706,7 @@ export default function ManagerPackagesPage() {
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <Label htmlFor={`dish-desc-${idx}`}>
                           Description (Optional)
                         </Label>
@@ -698,7 +721,7 @@ export default function ManagerPackagesPage() {
                         />
                       </div>
 
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <Label htmlFor={`dish-img-${idx}`}>
                           Image URL (Optional)
                         </Label>
@@ -753,7 +776,7 @@ export default function ManagerPackagesPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading text-lg">
+            <DialogTitle className="font-heading text-lg text-forest">
               Delete Package
             </DialogTitle>
             <DialogDescription>

@@ -5,6 +5,7 @@ import {
   Eye,
   Loader2,
   Power,
+  RotateCcw,
   Search,
   ShieldCheck,
   Users,
@@ -40,7 +41,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { UI } from "@/lib/ui-theme";
+import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 
 const PROMOTE_ROLES = [
   {
@@ -193,7 +194,7 @@ export default function AdminCustomersPage() {
       </div>
 
       <Card className={UI.card.default}>
-        <CardContent className="space-y-4 pt-6">
+        <CardContent className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-sm">
             <Search className={UI.input.searchIcon} />
             <Input
@@ -203,33 +204,53 @@ export default function AdminCustomersPage() {
               className={UI.input.withIcon}
             />
           </div>
+          {search.trim() ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-10 w-fit text-terracotta hover:border-terracotta/40 hover:text-terracotta-hover"
+              onClick={() => setSearch("")}
+            >
+              <RotateCcw className="size-3.5" />
+              Clear Search
+            </Button>
+          ) : null}
+        </CardContent>
+      </Card>
 
-          {loading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 5 }).map((_, idx) => (
-                <Skeleton key={idx} className="h-12 w-full rounded-lg" />
-              ))}
-            </div>
-          ) : customers.length === 0 ? (
-            <div className={UI.card.emptyDashed}>
-              <Users className="mb-3 size-8 text-muted-foreground/50" />
-              <p className="font-heading text-base font-medium text-foreground">
-                No customers found
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                No customer accounts match your current search filter.
-              </p>
-            </div>
-          ) : (
+      {loading ? (
+        <Card className={UI.card.default}>
+          <CardContent className="space-y-3 pt-4">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <Skeleton key={idx} className="h-12 w-full rounded-lg" />
+            ))}
+          </CardContent>
+        </Card>
+      ) : customers.length === 0 ? (
+        <Card className={UI.card.empty}>
+          <div className="mx-auto max-w-md space-y-2">
+            <Users className="mx-auto size-10 text-sage/70" />
+            <h3 className="font-heading text-lg font-medium text-foreground">
+              No customers found
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              No customer accounts match your current search filter.
+            </p>
+          </div>
+        </Card>
+      ) : (
+        <Card className={UI.table.card}>
+          <CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
+                  <TableHead className="pl-4">Name</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Phone</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Joined</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="pr-4 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -237,16 +258,14 @@ export default function AdminCustomersPage() {
                   const isBusy = busyId === cust.id;
                   return (
                     <TableRow key={cust.id}>
-                      <TableCell className="font-medium text-foreground">
+                      <TableCell className="pl-4 font-medium text-foreground">
                         {cust.name}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {cust.email}
                       </TableCell>
-                      <TableCell>
-                        {cust.phone || (
-                          <span className="text-muted-foreground">—</span>
-                        )}
+                      <TableCell className="text-muted-foreground">
+                        {cust.phone || "—"}
                       </TableCell>
                       <TableCell>
                         <Badge
@@ -261,9 +280,10 @@ export default function AdminCustomersPage() {
                       <TableCell className="text-muted-foreground">
                         {formatDate(cust.createdAt)}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="pr-4 text-right">
                         <div className="flex flex-wrap justify-end gap-2">
                           <Button
+                            type="button"
                             variant="outline"
                             size="sm"
                             onClick={() => handleOpenDetails(cust.id)}
@@ -272,15 +292,17 @@ export default function AdminCustomersPage() {
                             View Info
                           </Button>
                           <Button
+                            type="button"
                             variant="outline"
                             size="sm"
                             disabled={isBusy}
                             onClick={() => openRoleDialog(cust)}
                           >
-                            <ShieldCheck className="size-3.5" />
+                            <ShieldCheck className="size-3.5 text-gold" />
                             Change Role
                           </Button>
                           <Button
+                            type="button"
                             variant={cust.isActive ? "outline" : "default"}
                             size="sm"
                             disabled={isBusy}
@@ -296,9 +318,9 @@ export default function AdminCustomersPage() {
                 })}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       <Dialog
         open={Boolean(roleTarget)}
@@ -308,7 +330,9 @@ export default function AdminCustomersPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading">Change User Role</DialogTitle>
+            <DialogTitle className="font-heading text-lg text-forest">
+              Change User Role
+            </DialogTitle>
             <DialogDescription>
               Assign a privileged role to{" "}
               <span className="font-medium text-foreground">
@@ -322,8 +346,8 @@ export default function AdminCustomersPage() {
             <div className="space-y-1.5">
               <Label>Target Role</Label>
               <Select value={selectedRole} onValueChange={setSelectedRole}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
+                <SelectTrigger className="h-10 w-full bg-card">
+                  <SelectValue>{chosenRoleMeta.label}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {PROMOTE_ROLES.map((opt) => (
@@ -334,7 +358,7 @@ export default function AdminCustomersPage() {
                 </SelectContent>
               </Select>
             </div>
-            <p className="rounded-lg border border-border/80 bg-secondary/35 p-3 text-xs leading-relaxed text-muted-foreground">
+            <p className="rounded-xl border border-gold/30 bg-secondary/45 p-3 text-xs leading-relaxed text-muted-foreground">
               {chosenRoleMeta.description}
             </p>
           </div>
@@ -370,7 +394,9 @@ export default function AdminCustomersPage() {
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading">Customer Profile</DialogTitle>
+            <DialogTitle className="font-heading text-lg text-forest">
+              Customer Profile
+            </DialogTitle>
             <DialogDescription>
               Registered account details and booking activity summary
             </DialogDescription>
@@ -382,8 +408,8 @@ export default function AdminCustomersPage() {
               <Skeleton className="h-24 w-full rounded-lg" />
             </div>
           ) : customerDetails?.user ? (
-            <div className="space-y-4 text-sm">
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-secondary/30 p-3.5">
+            <div className="min-w-0 space-y-4 text-sm">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-gold/30 bg-secondary/45 p-3.5">
                 <div className="min-w-0">
                   <p className="truncate font-heading text-base font-semibold text-foreground">
                     {customerDetails.user.name}
@@ -393,15 +419,16 @@ export default function AdminCustomersPage() {
                   </p>
                 </div>
                 <Badge
-                  variant={
-                    customerDetails.user.isActive ? "default" : "secondary"
-                  }
+                  variant="outline"
+                  className={getStatusBadgeClass(
+                    customerDetails.user.isActive ? "active" : "inactive"
+                  )}
                 >
                   {customerDetails.user.isActive ? "Active" : "Inactive"}
                 </Badge>
               </div>
 
-              <div className="space-y-2 rounded-xl border border-border/80 p-3.5">
+              <div className="space-y-2 rounded-xl border border-border/80 bg-card p-3.5">
                 <p>
                   <span className="font-medium text-foreground">Role:</span>{" "}
                   <span className="capitalize text-muted-foreground">
@@ -414,7 +441,7 @@ export default function AdminCustomersPage() {
                     {customerDetails.user.phone || "—"}
                   </span>
                 </p>
-                <p>
+                <p className="break-words">
                   <span className="font-medium text-foreground">Address:</span>{" "}
                   <span className="text-muted-foreground">
                     {customerDetails.user.address || "—"}
@@ -431,7 +458,7 @@ export default function AdminCustomersPage() {
                     <span className="font-medium text-foreground">
                       Total Bookings Placed:
                     </span>{" "}
-                    <span className="font-semibold text-foreground">
+                    <span className="font-semibold tabular-nums text-forest">
                       {Number(customerDetails.stats.bookingCount)}
                     </span>
                   </p>

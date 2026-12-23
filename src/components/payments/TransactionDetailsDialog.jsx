@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Receipt } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,10 +68,11 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="font-heading text-xl">
-            Transaction Details
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-lg">
+        <DialogHeader className="pr-6">
+          <DialogTitle className="flex items-center gap-2 font-heading text-xl text-forest">
+            <Receipt className="size-5 text-gold" />
+            <span>Transaction Details</span>
           </DialogTitle>
           <DialogDescription>
             Verified SSLCommerz settlement and associated catering event summary
@@ -79,18 +80,18 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
         </DialogHeader>
 
         {record ? (
-          <div className="space-y-4 text-sm">
+          <div className="min-w-0 space-y-4 text-sm">
             {loading ? (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="size-3.5 animate-spin text-primary" />
+                <Loader2 className="size-3.5 animate-spin text-forest" />
                 <span>Refreshing verified record...</span>
               </div>
             ) : null}
 
-            <div className="space-y-2.5 rounded-xl border border-border/80 bg-secondary/35 p-4">
-              <div className="flex items-center justify-between gap-3">
+            <div className="space-y-2.5 rounded-xl border border-gold/30 bg-secondary/45 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
                 <span className="text-muted-foreground">Transaction ID</span>
-                <span className="font-mono text-xs font-medium text-foreground">
+                <span className="break-all text-right font-mono text-xs font-medium text-foreground">
                   {record.transactionId || "—"}
                 </span>
               </div>
@@ -107,13 +108,13 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
 
               <div className="flex items-center justify-between gap-3">
                 <span className="text-muted-foreground">Amount</span>
-                <span className="font-heading text-base font-bold tabular-nums text-foreground">
+                <span className="font-heading text-base font-bold tabular-nums text-forest">
                   ৳{Number(record.amount || 0).toLocaleString()}{" "}
                   {record.currency || "BDT"}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-muted-foreground">Payment Method</span>
                 <span className="font-medium text-foreground">
                   {record.cardType || record.paymentMethod || "SSLCommerz"}
@@ -121,15 +122,15 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
               </div>
 
               {record.bankTranId ? (
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <span className="text-muted-foreground">Bank Reference</span>
-                  <span className="font-mono text-xs text-foreground">
+                  <span className="break-all text-right font-mono text-xs text-foreground">
                     {record.bankTranId}
                   </span>
                 </div>
               ) : null}
 
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-muted-foreground">Initiated At</span>
                 <span className="text-xs text-foreground">
                   {formatDateTime(record.createdAt)}
@@ -137,7 +138,7 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
               </div>
 
               {record.paidAt ? (
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-muted-foreground">Verified Paid At</span>
                   <span className="text-xs font-medium text-status-success">
                     {formatDateTime(record.paidAt)}
@@ -146,7 +147,7 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
               ) : null}
 
               {record.refundedAt ? (
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-muted-foreground">Refunded At</span>
                   <span className="text-xs text-status-warning">
                     {formatDateTime(record.refundedAt)}
@@ -158,9 +159,11 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
             <Separator />
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-border/70 bg-card p-3">
-                <p className="text-xs text-muted-foreground">Customer</p>
-                <p className="mt-0.5 font-medium text-foreground">
+              <div className="min-w-0 rounded-xl border border-border/80 bg-card p-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Customer
+                </p>
+                <p className="mt-0.5 truncate font-medium text-foreground">
                   {record.customer?.name || "Customer"}
                 </p>
                 {record.customer?.email ? (
@@ -170,9 +173,11 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
                 ) : null}
               </div>
 
-              <div className="rounded-xl border border-border/70 bg-card p-3">
-                <p className="text-xs text-muted-foreground">Caterer</p>
-                <p className="mt-0.5 font-medium text-foreground">
+              <div className="min-w-0 rounded-xl border border-border/80 bg-card p-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Caterer
+                </p>
+                <p className="mt-0.5 truncate font-medium text-foreground">
                   {record.manager?.businessName ||
                     record.manager?.name ||
                     "Catering Partner"}
@@ -185,10 +190,12 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
               </div>
             </div>
 
-            <div className="rounded-xl border border-border/70 bg-card p-3">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-xs text-muted-foreground">Booked Package</p>
+            <div className="rounded-xl border border-border/80 bg-card p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    Booked Package
+                  </p>
                   <p className="mt-0.5 font-medium text-foreground">
                     {record.packageNameSnapshot ||
                       record.booking?.packageNameSnapshot ||
@@ -196,13 +203,13 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
                   </p>
                 </div>
                 {record.guestCount || record.booking?.guestCount ? (
-                  <Badge variant="secondary">
+                  <Badge variant="secondary" className="text-forest">
                     {record.guestCount || record.booking?.guestCount} guests
                   </Badge>
                 ) : null}
               </div>
               {record.eventDate || record.location ? (
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 break-words text-xs text-muted-foreground">
                   {record.eventDate
                     ? `Event: ${formatDateTime(record.eventDate)}`
                     : ""}

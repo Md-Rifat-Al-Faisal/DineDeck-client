@@ -156,8 +156,13 @@ export default function CustomerExplorePackagesPage() {
   const totalCount = resultState.totalCount;
   const error = resultState.key === queryKey ? resultState.error : "";
 
+  const selectedCategoryLabel = !category
+    ? "All Categories"
+    : categories.find((cat) => (cat.slug || cat.id) === category)?.name ||
+      "All Categories";
+
   const handleCategoryChange = (value) => {
-    const nextCategory = value === "all" ? "" : value;
+    const nextCategory = !value || value === "all" ? "" : value;
     if (nextCategory === category && page === 1) {
       return;
     }
@@ -200,27 +205,27 @@ export default function CustomerExplorePackagesPage() {
         </Link>
       </div>
 
-      <Card className="border-border/80">
-        <CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center">
+      <Card className={UI.card.default}>
+        <CardContent className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className={UI.input.searchIcon} />
             <Input
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search packages by name or cuisine..."
               aria-label="Search catering packages"
-              className="pl-9"
+              className={UI.input.withIcon}
             />
           </div>
 
-          <div className="w-full sm:w-56">
+          <div className="w-full sm:w-60">
             <Select
               value={category || "all"}
               onValueChange={handleCategoryChange}
             >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="All Categories" />
+              <SelectTrigger className="h-10 w-full bg-card">
+                <SelectValue>{selectedCategoryLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Categories</SelectItem>
@@ -234,7 +239,12 @@ export default function CustomerExplorePackagesPage() {
           </div>
 
           {(search || category || searchInput) && (
-            <Button variant="outline" onClick={handleReset}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleReset}
+              className="h-10 text-terracotta hover:border-terracotta/40 hover:text-terracotta-hover"
+            >
               <RotateCcw className="size-4" />
               Reset
             </Button>
@@ -245,7 +255,7 @@ export default function CustomerExplorePackagesPage() {
       {loading ? (
         <PackagesSkeleton />
       ) : error ? (
-        <Card className="border-destructive/40 bg-destructive/5">
+        <Card className={UI.card.error}>
           <CardContent className="flex flex-col items-center justify-center gap-3 py-10 text-center">
             <p className="text-sm font-medium text-destructive">{error}</p>
             <Button variant="outline" size="sm" onClick={handleRetry}>
@@ -255,13 +265,13 @@ export default function CustomerExplorePackagesPage() {
           </CardContent>
         </Card>
       ) : packages.length === 0 ? (
-        <Card className="border-border/80">
-          <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-            <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <Card className={UI.card.empty}>
+          <div className="mx-auto flex max-w-md flex-col items-center gap-3">
+            <span className="flex size-12 items-center justify-center rounded-full bg-secondary text-sage">
               <UtensilsCrossed className="size-5" />
             </span>
             <div className="space-y-1">
-              <p className="font-medium text-foreground">
+              <p className="font-heading text-lg font-medium text-foreground">
                 No matching packages found
               </p>
               <p className="text-sm text-muted-foreground">
@@ -273,7 +283,7 @@ export default function CustomerExplorePackagesPage() {
                 Clear Filters
               </Button>
             )}
-          </CardContent>
+          </div>
         </Card>
       ) : (
         <>
@@ -284,9 +294,10 @@ export default function CustomerExplorePackagesPage() {
           </div>
 
           {totalPages > 1 ? (
-            <div className="flex items-center justify-between border-t border-border/70 pt-4">
-              <p className="text-xs text-muted-foreground">
-                Page {page} of {totalPages}
+            <div className="flex items-center justify-between border-t border-border/80 pt-4">
+              <p className="text-xs font-medium tabular-nums text-muted-foreground">
+                Page <span className="text-foreground">{page}</span> of{" "}
+                <span className="text-foreground">{totalPages}</span>
               </p>
               <div className="flex items-center gap-2">
                 <Button

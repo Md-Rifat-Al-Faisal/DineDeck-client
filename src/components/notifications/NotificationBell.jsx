@@ -48,7 +48,7 @@ export function NotificationBell() {
       setItems(nextItems);
       setUnreadCount(nextUnread);
     } catch {
-      // Quietly ignore transient background polling errors
+      return;
     }
   }, [isAuthenticated, user]);
 
@@ -130,22 +130,25 @@ export function NotificationBell() {
                 ? `Notifications (${unreadCount} unread)`
                 : "Notifications"
             }
-            className="relative rounded-full"
+            className="relative rounded-full border border-border/70 bg-card hover:border-gold/55 hover:bg-secondary/70"
           />
         }
       >
-        <Bell className="size-4.5" />
+        <Bell className="size-4 text-forest" />
         {unreadCount > 0 ? (
-          <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-terracotta px-1 text-[10px] font-bold text-terracotta-foreground shadow-xs">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         ) : null}
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="w-80 p-0">
+      <DropdownMenuContent
+        align="end"
+        className="w-[min(21rem,calc(100vw-1.5rem))] overflow-hidden p-0"
+      >
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex items-center justify-between px-3.5 py-2.5">
-            <span className="font-heading text-sm font-semibold text-foreground">
+          <DropdownMenuLabel className="flex items-center justify-between bg-forest px-3.5 py-2.5 text-forest-foreground">
+            <span className="font-heading text-sm font-semibold text-forest-foreground">
               Notifications
             </span>
             {unreadCount > 0 ? (
@@ -153,35 +156,35 @@ export function NotificationBell() {
                 type="button"
                 disabled={markingAll}
                 onClick={handleMarkAllRead}
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-xs font-medium text-gold hover:underline disabled:opacity-50"
               >
                 <CheckCheck className="size-3.5" />
                 Mark all read
               </button>
             ) : (
-              <span className="text-[11px] font-normal text-muted-foreground">
+              <span className="text-[11px] font-normal text-forest-foreground/75">
                 Up to date
               </span>
             )}
           </DropdownMenuLabel>
         </DropdownMenuGroup>
 
-        <DropdownMenuSeparator className="m-0" />
+        <DropdownMenuSeparator className="m-0 bg-gold/25" />
 
         {items.length === 0 ? (
           <div className="px-4 py-8 text-center text-xs text-muted-foreground">
             No booking or payment notifications yet.
           </div>
         ) : (
-          <div className="max-h-80 divide-y divide-border/70 overflow-y-auto">
+          <div className="max-h-80 divide-y divide-border/70 overflow-y-auto overscroll-contain">
             {items.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => handleSelectItem(item)}
                 className={cn(
-                  "flex w-full flex-col gap-1 px-3.5 py-2.5 text-left transition-colors hover:bg-secondary/60",
-                  !item.isRead && "bg-primary/5"
+                  "flex w-full flex-col gap-1 px-3.5 py-2.5 text-left transition-colors hover:bg-sage-soft/60",
+                  !item.isRead && "bg-gold-soft/45"
                 )}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -189,7 +192,7 @@ export function NotificationBell() {
                     {item.title}
                   </span>
                   {!item.isRead ? (
-                    <span className="mt-1 size-2 shrink-0 rounded-full bg-primary" />
+                    <span className="mt-1 size-2 shrink-0 rounded-full bg-terracotta" />
                   ) : null}
                 </div>
                 <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">

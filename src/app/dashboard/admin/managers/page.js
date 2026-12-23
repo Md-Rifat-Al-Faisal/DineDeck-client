@@ -9,6 +9,7 @@ import {
   Loader2,
   Plus,
   Power,
+  RotateCcw,
   Search,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -44,7 +45,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { UI } from "@/lib/ui-theme";
+import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 
 const EMPTY_MANAGER_FORM = {
   name: "",
@@ -55,6 +56,12 @@ const EMPTY_MANAGER_FORM = {
   address: "",
   businessDescription: "",
 };
+
+const STATUS_FILTER_OPTIONS = [
+  { value: "all", label: "All Statuses" },
+  { value: "true", label: "Active Only" },
+  { value: "false", label: "Inactive Only" },
+];
 
 function formatDate(value) {
   if (!value) return "—";
@@ -197,13 +204,17 @@ export default function AdminManagersPage() {
     ? managerDetails.bookings
     : [];
 
+  const selectedStatusLabel =
+    STATUS_FILTER_OPTIONS.find((opt) => opt.value === activeFilter)?.label ||
+    "All Statuses";
+
+  const hasFilters = Boolean(search.trim()) || activeFilter !== "all";
+
   return (
     <div className={UI.page.dashboard}>
       <div className={UI.section.dashboardHeader}>
         <div className="space-y-1">
-          <h2 className={UI.section.dashboardTitle}>
-            Catering Managers
-          </h2>
+          <h2 className={UI.section.dashboardTitle}>Catering Managers</h2>
           <p className={UI.section.dashboardSubtitle}>
             Onboard catering partners, inspect their packages and bookings, and
             manage account access.
@@ -216,55 +227,80 @@ export default function AdminManagersPage() {
       </div>
 
       <Card className={UI.card.default}>
-        <CardContent className="space-y-4 pt-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative w-full sm:max-w-sm">
-              <Search className={UI.input.searchIcon} />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name, email, or business..."
-                className={UI.input.withIcon}
-              />
-            </div>
-
-            <Select value={activeFilter} onValueChange={setActiveFilter}>
-              <SelectTrigger className="w-full sm:w-44">
-                <SelectValue placeholder="Filter status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="true">Active Only</SelectItem>
-                <SelectItem value="false">Inactive Only</SelectItem>
-              </SelectContent>
-            </Select>
+        <CardContent className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-sm">
+            <Search className={UI.input.searchIcon} />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name, email, or business..."
+              className={UI.input.withIcon}
+            />
           </div>
 
-          {loading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 5 }).map((_, idx) => (
-                <Skeleton key={idx} className="h-12 w-full rounded-lg" />
-              ))}
-            </div>
-          ) : managers.length === 0 ? (
-            <div className={UI.card.emptyDashed}>
-              <Briefcase className="mb-3 size-8 text-muted-foreground/50" />
-              <p className="font-heading text-base font-medium text-foreground">
-                No catering managers found
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Try adjusting your search or add a new catering partner.
-              </p>
-            </div>
-          ) : (
+          <div className="flex items-center gap-2">
+            <Select value={activeFilter} onValueChange={setActiveFilter}>
+              <SelectTrigger className="h-10 w-full bg-card sm:w-44">
+                <SelectValue>{selectedStatusLabel}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_FILTER_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {hasFilters ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-10 shrink-0 text-terracotta hover:border-terracotta/40 hover:text-terracotta-hover"
+                onClick={() => {
+                  setSearch("");
+                  setActiveFilter("all");
+                }}
+              >
+                <RotateCcw className="size-3.5" />
+                Reset
+              </Button>
+            ) : null}
+          </div>
+        </CardContent>
+      </Card>
+
+      {loading ? (
+        <Card className={UI.card.default}>
+          <CardContent className="space-y-3 pt-4">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <Skeleton key={idx} className="h-12 w-full rounded-lg" />
+            ))}
+          </CardContent>
+        </Card>
+      ) : managers.length === 0 ? (
+        <Card className={UI.card.empty}>
+          <div className="mx-auto max-w-md space-y-2">
+            <Briefcase className="mx-auto size-10 text-sage/70" />
+            <h3 className="font-heading text-lg font-medium text-foreground">
+              No catering managers found
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Try adjusting your search or add a new catering partner.
+            </p>
+          </div>
+        </Card>
+      ) : (
+        <Card className={UI.table.card}>
+          <CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Manager</TableHead>
+                  <TableHead className="pl-4">Manager</TableHead>
                   <TableHead>Business Name</TableHead>
                   <TableHead>Phone</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="pr-4 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -272,7 +308,7 @@ export default function AdminManagersPage() {
                   const isBusy = busyId === mgr.id;
                   return (
                     <TableRow key={mgr.id}>
-                      <TableCell>
+                      <TableCell className="pl-4">
                         <div className="font-medium text-foreground">
                           {mgr.name}
                         </div>
@@ -280,15 +316,15 @@ export default function AdminManagersPage() {
                           {mgr.email}
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="font-medium text-forest">
                         {mgr.businessName || (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="font-normal text-muted-foreground">
+                            —
+                          </span>
                         )}
                       </TableCell>
-                      <TableCell>
-                        {mgr.phone || (
-                          <span className="text-muted-foreground">—</span>
-                        )}
+                      <TableCell className="text-muted-foreground">
+                        {mgr.phone || "—"}
                       </TableCell>
                       <TableCell>
                         <Badge
@@ -300,9 +336,10 @@ export default function AdminManagersPage() {
                           {mgr.isActive ? "Active" : "Inactive"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="pr-4 text-right">
                         <div className="flex justify-end gap-2">
                           <Button
+                            type="button"
                             variant="outline"
                             size="sm"
                             onClick={() => handleOpenDetails(mgr.id)}
@@ -311,6 +348,7 @@ export default function AdminManagersPage() {
                             View Details
                           </Button>
                           <Button
+                            type="button"
                             variant={mgr.isActive ? "outline" : "default"}
                             size="sm"
                             disabled={isBusy}
@@ -326,14 +364,14 @@ export default function AdminManagersPage() {
                 })}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="font-heading">
+        <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-lg">
+          <DialogHeader className="pr-6">
+            <DialogTitle className="font-heading text-xl text-forest">
               Add Catering Manager
             </DialogTitle>
             <DialogDescription>
@@ -476,9 +514,9 @@ export default function AdminManagersPage() {
       </Dialog>
 
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
-        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="font-heading">
+        <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-2xl">
+          <DialogHeader className="pr-6">
+            <DialogTitle className="font-heading text-xl text-forest">
               Manager Profile &amp; Activity
             </DialogTitle>
             <DialogDescription>
@@ -493,43 +531,44 @@ export default function AdminManagersPage() {
               <Skeleton className="h-32 w-full rounded-lg" />
             </div>
           ) : managerDetails?.user ? (
-            <div className="space-y-4 text-sm">
-              <div className="flex items-start justify-between gap-3 rounded-xl border border-border/80 bg-secondary/30 p-3.5">
-                <div>
-                  <p className="font-heading text-base font-semibold text-foreground">
+            <div className="min-w-0 space-y-4 text-sm">
+              <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-gold/30 bg-secondary/45 p-3.5">
+                <div className="min-w-0">
+                  <p className="truncate font-heading text-base font-semibold text-foreground">
                     {managerDetails.user.businessName ||
                       managerDetails.user.name}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="truncate text-xs text-muted-foreground">
                     {managerDetails.user.name} · {managerDetails.user.email}
                   </p>
                 </div>
                 <Badge
-                  variant={
-                    managerDetails.user.isActive ? "default" : "secondary"
-                  }
+                  variant="outline"
+                  className={getStatusBadgeClass(
+                    managerDetails.user.isActive ? "active" : "inactive"
+                  )}
                 >
                   {managerDetails.user.isActive ? "Active" : "Inactive"}
                 </Badge>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-border/80 p-3">
-                  <p className="text-xs text-muted-foreground">
+                <div className="rounded-xl border border-border/80 bg-card p-3">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                     Published Packages
                   </p>
-                  <p className="font-heading text-xl font-semibold text-foreground">
+                  <p className="mt-0.5 font-heading text-xl font-semibold tabular-nums text-forest">
                     {Number(
                       managerDetails.stats?.packageCount ??
                         detailPackages.length
                     )}
                   </p>
                 </div>
-                <div className="rounded-xl border border-border/80 p-3">
-                  <p className="text-xs text-muted-foreground">
+                <div className="rounded-xl border border-border/80 bg-card p-3">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                     Total Bookings
                   </p>
-                  <p className="font-heading text-xl font-semibold text-foreground">
+                  <p className="mt-0.5 font-heading text-xl font-semibold tabular-nums text-forest">
                     {Number(
                       managerDetails.stats?.bookingCount ??
                         detailBookings.length
@@ -538,7 +577,7 @@ export default function AdminManagersPage() {
                 </div>
               </div>
 
-              <div className="space-y-1.5 rounded-xl border border-border/80 p-3.5 text-xs">
+              <div className="space-y-1.5 rounded-xl border border-border/80 bg-card p-3.5 text-xs">
                 <p>
                   <span className="font-medium text-foreground">Phone:</span>{" "}
                   <span className="text-muted-foreground">
@@ -551,7 +590,7 @@ export default function AdminManagersPage() {
                     {managerDetails.user.address || "—"}
                   </span>
                 </p>
-                <p>
+                <p className="break-words">
                   <span className="font-medium text-foreground">
                     Description:
                   </span>{" "}
@@ -571,7 +610,7 @@ export default function AdminManagersPage() {
                   <Link
                     href="/dashboard/admin/packages"
                     onClick={() => setDetailsOpen(false)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-forest hover:underline"
                   >
                     All Packages
                     <ArrowUpRight className="size-3" />
@@ -587,21 +626,22 @@ export default function AdminManagersPage() {
                     {detailPackages.map((pkg) => (
                       <div
                         key={pkg.id || String(pkg._id)}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-card px-3 py-2 text-xs"
+                        className="flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-card px-3 py-2 text-xs"
                       >
                         <div className="min-w-0">
                           <p className="truncate font-medium text-foreground">
                             {pkg.name}
                           </p>
-                          <p className="text-muted-foreground">
+                          <p className="tabular-nums text-muted-foreground">
                             ৳{Number(pkg.pricePerPerson || 0).toLocaleString()}
                             /person · Min {pkg.minGuests || 1} guests
                           </p>
                         </div>
                         <Badge
-                          variant={
-                            pkg.isActive !== false ? "default" : "secondary"
-                          }
+                          variant="outline"
+                          className={getStatusBadgeClass(
+                            pkg.isActive !== false ? "active" : "inactive"
+                          )}
                         >
                           {pkg.isActive !== false ? "Active" : "Inactive"}
                         </Badge>
@@ -623,7 +663,7 @@ export default function AdminManagersPage() {
                       managerDetails.user.id
                     )}`}
                     onClick={() => setDetailsOpen(false)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-forest hover:underline"
                   >
                     Filter in Bookings Monitor
                     <ArrowUpRight className="size-3" />
@@ -643,18 +683,23 @@ export default function AdminManagersPage() {
                       return (
                         <div
                           key={b.id || String(b._id)}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-card px-3 py-2 text-xs"
+                          className="flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-card px-3 py-2 text-xs"
                         >
                           <div className="min-w-0">
                             <p className="truncate font-medium text-foreground">
                               {pkgLabel}
                             </p>
-                            <p className="text-muted-foreground">
+                            <p className="tabular-nums text-muted-foreground">
                               {formatDate(b.eventDate)} · {b.guestCount || 0}{" "}
                               guests · ৳{Number(totalVal).toLocaleString()}
                             </p>
                           </div>
-                          <Badge variant="outline" className="capitalize">
+                          <Badge
+                            variant="outline"
+                            className={`capitalize ${getStatusBadgeClass(
+                              b.status || "pending"
+                            )}`}
+                          >
                             {String(b.status || "pending").replace("_", " ")}
                           </Badge>
                         </div>

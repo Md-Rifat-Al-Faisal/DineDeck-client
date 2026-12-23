@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CalendarCheck,
   CalendarDays,
+  CheckCircle2,
   Eye,
   Loader2,
   MapPin,
@@ -18,6 +19,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
+import { cn } from "cn";
+
+const PIPELINE_STAGES = [
+  { key: "confirmed", label: "Confirmed" },
+  { key: "preparation", label: "Preparation" },
+  { key: "in_progress", label: "In Progress" },
+  { key: "completed", label: "Completed" },
+];
 
 const STAGE_LABELS = {
   confirmed: "Confirmed",
@@ -30,14 +39,17 @@ const NEXT_STAGE_MAP = {
   confirmed: {
     nextStatus: "preparation",
     label: "Start Preparation",
+    variant: "default",
   },
   preparation: {
     nextStatus: "in_progress",
     label: "Mark In Progress",
+    variant: "default",
   },
   in_progress: {
     nextStatus: "completed",
     label: "Mark Completed",
+    variant: "terracotta",
   },
 };
 
@@ -130,13 +142,13 @@ export default function ManagerEventsPage() {
       {loading ? (
         <div className="space-y-4">
           {Array.from({ length: 4 }).map((_, idx) => (
-            <Skeleton key={idx} className="h-36 w-full rounded-xl" />
+            <Skeleton key={idx} className="h-40 w-full rounded-xl" />
           ))}
         </div>
       ) : events.length === 0 ? (
         <Card className={UI.card.empty}>
           <div className="mx-auto max-w-md space-y-3">
-            <CalendarCheck className="mx-auto size-10 text-muted-foreground/50" />
+            <CalendarCheck className="mx-auto size-10 text-sage/70" />
             <h3 className="font-heading text-xl font-medium text-foreground">
               No active or completed events
             </h3>
@@ -152,97 +164,151 @@ export default function ManagerEventsPage() {
             const transition = NEXT_STAGE_MAP[ev.status] || null;
             const isUpdating = updatingId === ev.id;
             const isPaid = ev.paymentStatus === "paid";
+            const stageIdx = PIPELINE_STAGES.findIndex(
+              (s) => s.key === ev.status
+            );
 
             return (
               <Card key={ev.id} className={UI.card.default}>
-                <CardContent className="flex flex-col justify-between gap-4 pt-1 lg:flex-row lg:items-center">
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className={UI.section.cardTitle}>
-                        {ev.packageNameSnapshot || "Catering Package"}
-                      </h3>
-                      <Badge
-                        variant="outline"
-                        className={getStatusBadgeClass(ev.status)}
-                      >
-                        {STAGE_LABELS[ev.status] || ev.status}
-                      </Badge>
-                      <Badge
-                        variant="outline"
-                        className={getStatusBadgeClass(
-                          ev.paymentStatus || "unpaid",
-                          "unpaid"
-                        )}
-                      >
-                        {isPaid ? "Paid" : "Unpaid"}
-                      </Badge>
+                <CardContent className="space-y-4 pt-1">
+                  <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+                    <div className="min-w-0 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className={UI.section.cardTitle}>
+                          {ev.packageNameSnapshot || "Catering Package"}
+                        </h3>
+                        <Badge
+                          variant="outline"
+                          className={getStatusBadgeClass(ev.status)}
+                        >
+                          {STAGE_LABELS[ev.status] || ev.status}
+                        </Badge>
+                        <Badge
+                          variant="outline"
+                          className={getStatusBadgeClass(
+                            ev.paymentStatus || "unpaid",
+                            "unpaid"
+                          )}
+                        >
+                          {isPaid ? "Paid" : "Unpaid"}
+                        </Badge>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <span className="font-semibold text-foreground">
+                          {ev.customer?.name || "Customer"}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <CalendarDays className="size-3.5 text-forest" />
+                          {formatDate(ev.eventDate)}
+                        </span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Users className="size-3.5 text-sage" />
+                          {ev.guestCount} guests
+                        </span>
+                        {ev.location ? (
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="size-3.5 text-terracotta" />
+                            <span className="break-words">{ev.location}</span>
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                      <span className="font-medium text-foreground">
-                        {ev.customer?.name || "Customer"}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <CalendarDays className="size-3.5 text-primary" />
-                        {formatDate(ev.eventDate)}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Users className="size-3.5 text-primary" />
-                        {ev.guestCount} guests
-                      </span>
-                      {ev.location ? (
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="size-3.5 text-primary" />
-                          {ev.location}
-                        </span>
-                      ) : null}
+                    <div className="flex flex-col items-start justify-between gap-3 border-t border-border/70 pt-3 lg:shrink-0 lg:items-end lg:border-t-0 lg:pt-0">
+                      <p className="font-heading text-xl font-semibold tabular-nums text-forest">
+                        ৳{Number(ev.totalAmount || 0).toLocaleString()}
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedEvent(ev)}
+                        >
+                          <Eye className="size-4" />
+                          View Details
+                        </Button>
+                        {transition ? (
+                          <Button
+                            type="button"
+                            variant={transition.variant}
+                            size="sm"
+                            disabled={isUpdating}
+                            onClick={() =>
+                              handleAdvanceStage(ev.id, transition.nextStatus)
+                            }
+                          >
+                            {isUpdating ? (
+                              <>
+                                <Loader2 className="size-4 animate-spin" />
+                                Updating...
+                              </>
+                            ) : (
+                              <>
+                                {transition.label}
+                                <ArrowRight className="size-4" />
+                              </>
+                            )}
+                          </Button>
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className={
+                              isPaid
+                                ? UI.badge.paid
+                                : "border-gold/45 bg-gold-soft text-forest"
+                            }
+                          >
+                            {isPaid
+                              ? "Completed & Settled"
+                              : "Awaiting Customer Payment"}
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex flex-col items-start justify-between gap-3 border-t border-border/70 pt-3 lg:items-end lg:border-t-0 lg:pt-0">
-                    <p className="font-heading text-xl font-semibold text-foreground">
-                      ৳{Number(ev.totalAmount || 0).toLocaleString()}
-                    </p>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setSelectedEvent(ev)}
-                      >
-                        <Eye className="size-4" />
-                        View Details
-                      </Button>
-                      {transition ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={isUpdating}
-                          onClick={() =>
-                            handleAdvanceStage(ev.id, transition.nextStatus)
-                          }
-                        >
-                          {isUpdating ? (
-                            <>
-                              <Loader2 className="size-4 animate-spin" />
-                              Updating...
-                            </>
-                          ) : (
-                            <>
-                              {transition.label}
-                              <ArrowRight className="size-4" />
-                            </>
+                  <div className="grid grid-cols-2 gap-2 border-t border-border/65 pt-3 sm:grid-cols-4">
+                    {PIPELINE_STAGES.map((stage, idx) => {
+                      const reached = stageIdx >= idx;
+                      const current = stageIdx === idx;
+                      const done =
+                        stageIdx > idx ||
+                        (stageIdx === idx && stage.key === "completed");
+                      return (
+                        <div
+                          key={stage.key}
+                          className={cn(
+                            "flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors",
+                            current
+                              ? "border-gold bg-gold-soft/55 font-semibold text-forest"
+                              : reached
+                                ? "border-forest/25 bg-forest/6 font-medium text-forest"
+                                : "border-border/70 bg-secondary/35 text-muted-foreground"
                           )}
-                        </Button>
-                      ) : (
-                        <span className="text-xs font-medium text-muted-foreground">
-                          {isPaid
-                            ? "Event completed & settled"
-                            : "Awaiting customer payment"}
-                        </span>
-                      )}
-                    </div>
+                        >
+                          <span
+                            className={cn(
+                              "flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+                              done
+                                ? "bg-forest text-gold"
+                                : current
+                                  ? "border border-gold bg-card text-forest"
+                                  : "bg-secondary text-muted-foreground"
+                            )}
+                          >
+                            {done ? (
+                              <CheckCircle2 className="size-3" />
+                            ) : (
+                              idx + 1
+                            )}
+                          </span>
+                          <span className="truncate">{stage.label}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </CardContent>
               </Card>

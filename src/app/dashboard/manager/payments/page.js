@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import {
+  CalendarDays,
   CheckCircle2,
   Clock,
   CreditCard,
   Eye,
   Receipt,
+  Users,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -26,6 +28,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
+import { cn } from "cn";
 
 const PAYMENT_STATUS_LABELS = {
   paid: "Paid",
@@ -92,30 +95,32 @@ export default function ManagerPaymentsPage() {
       label: "Total Revenue Received",
       value: `৳${Number(summary.totalRevenueReceived || 0).toLocaleString()}`,
       icon: Wallet,
+      accent: "border-gold/45 bg-forest text-gold",
     },
     {
       label: "Pending Amount",
       value: `৳${Number(summary.pendingAmount || 0).toLocaleString()}`,
       icon: Clock,
+      accent: "border-terracotta/30 bg-terracotta/10 text-terracotta",
     },
     {
       label: "Successful Transactions",
       value: Number(summary.successfulTransactions || 0).toLocaleString(),
       icon: CheckCircle2,
+      accent: "border-gold/30 bg-forest/8 text-forest",
     },
     {
       label: "Awaiting Payment",
       value: Number(summary.awaitingPaymentCount || 0).toLocaleString(),
       icon: Receipt,
+      accent: "border-gold/40 bg-gold-soft text-forest",
     },
   ];
 
   return (
     <div className={UI.page.dashboard}>
       <div className="space-y-1">
-        <h2 className={UI.section.dashboardTitle}>
-          Revenue &amp; Payments
-        </h2>
+        <h2 className={UI.section.dashboardTitle}>Revenue &amp; Payments</h2>
         <p className={UI.section.dashboardSubtitle}>
           Track settled SSLCommerz transactions and completed events awaiting
           customer payment.
@@ -139,15 +144,16 @@ export default function ManagerPaymentsPage() {
               return (
                 <Card key={kpi.label} className={UI.card.kpi}>
                   <CardContent className={UI.card.kpiBody}>
-                    <div className="space-y-1">
-                      <p className={UI.card.kpiLabel}>
-                        {kpi.label}
-                      </p>
-                      <p className={UI.card.kpiValue}>
-                        {kpi.value}
-                      </p>
+                    <div className="min-w-0 space-y-1">
+                      <p className={UI.card.kpiLabel}>{kpi.label}</p>
+                      <p className={UI.card.kpiValue}>{kpi.value}</p>
                     </div>
-                    <span className={UI.card.kpiIcon}>
+                    <span
+                      className={cn(
+                        "flex size-10 shrink-0 items-center justify-center rounded-xl border",
+                        kpi.accent
+                      )}
+                    >
                       <Icon className="size-5" />
                     </span>
                   </CardContent>
@@ -157,12 +163,18 @@ export default function ManagerPaymentsPage() {
           </div>
 
           <Tabs defaultValue="received" className="space-y-4">
-            <TabsList>
-              <TabsTrigger value="received">
-                Received Payments ({payments.length})
+            <TabsList className="h-auto w-full flex-wrap justify-start gap-1 border border-border/80 bg-secondary/60 p-1 sm:w-fit">
+              <TabsTrigger
+                value="received"
+                className="flex-none rounded-md px-3.5 py-1.5 text-xs font-medium data-active:bg-forest data-active:text-forest-foreground sm:text-sm"
+              >
+                Received ({payments.length})
               </TabsTrigger>
-              <TabsTrigger value="awaiting">
-                Awaiting Customer Payment ({awaitingBookings.length})
+              <TabsTrigger
+                value="awaiting"
+                className="flex-none rounded-md px-3.5 py-1.5 text-xs font-medium data-active:bg-forest data-active:text-forest-foreground sm:text-sm"
+              >
+                Awaiting Payment ({awaitingBookings.length})
               </TabsTrigger>
             </TabsList>
 
@@ -170,7 +182,7 @@ export default function ManagerPaymentsPage() {
               {payments.length === 0 ? (
                 <Card className={UI.card.empty}>
                   <div className="mx-auto max-w-md space-y-2">
-                    <CreditCard className="mx-auto size-10 text-muted-foreground/50" />
+                    <CreditCard className="mx-auto size-10 text-sage/70" />
                     <h3 className="font-heading text-lg font-medium text-foreground">
                       No received payments yet
                     </h3>
@@ -181,38 +193,102 @@ export default function ManagerPaymentsPage() {
                   </div>
                 </Card>
               ) : (
-                <Card className={UI.table.card}>
-                  <CardContent className="p-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="pl-4">Transaction ID</TableHead>
-                          <TableHead>Customer</TableHead>
-                          <TableHead>Package</TableHead>
-                          <TableHead>Amount</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead>Method</TableHead>
-                          <TableHead>Date</TableHead>
-                          <TableHead className="pr-4 text-right">Details</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {payments.map((p) => (
-                          <TableRow key={p.id}>
-                            <TableCell className="pl-4 font-mono text-xs font-medium text-foreground">
-                              {p.transactionId || "—"}
-                            </TableCell>
-                            <TableCell className="text-foreground">
-                              {p.customer?.name || "Customer"}
-                            </TableCell>
-                            <TableCell className="font-medium text-foreground">
-                              {p.booking?.packageNameSnapshot ||
-                                "Catering Package"}
-                            </TableCell>
-                            <TableCell className="font-semibold text-foreground">
+                <>
+                  <Card className={`hidden md:block ${UI.table.card}`}>
+                    <CardContent className="p-0">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="pl-4">
+                              Transaction ID
+                            </TableHead>
+                            <TableHead>Customer</TableHead>
+                            <TableHead>Package</TableHead>
+                            <TableHead className="text-right">Amount</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead>Method</TableHead>
+                            <TableHead>Date</TableHead>
+                            <TableHead className="pr-4 text-right">
+                              Details
+                            </TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {payments.map((p) => (
+                            <TableRow key={p.id}>
+                              <TableCell className="pl-4 font-mono text-xs font-medium text-foreground">
+                                {p.transactionId || "—"}
+                              </TableCell>
+                              <TableCell className="text-foreground">
+                                {p.customer?.name || "Customer"}
+                              </TableCell>
+                              <TableCell className="font-medium text-foreground">
+                                {p.booking?.packageNameSnapshot ||
+                                  "Catering Package"}
+                              </TableCell>
+                              <TableCell className="text-right font-heading font-semibold tabular-nums text-forest">
+                                ৳{Number(p.amount || 0).toLocaleString()}
+                              </TableCell>
+                              <TableCell>
+                                <Badge
+                                  variant="outline"
+                                  className={getStatusBadgeClass(
+                                    p.status,
+                                    "pending"
+                                  )}
+                                >
+                                  {PAYMENT_STATUS_LABELS[p.status] || p.status}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-muted-foreground">
+                                {p.cardType || p.paymentMethod || "SSLCommerz"}
+                              </TableCell>
+                              <TableCell className="text-muted-foreground">
+                                {formatDate(p.paidAt || p.createdAt)}
+                              </TableCell>
+                              <TableCell className="pr-4 text-right">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setSelectedTransaction(p)}
+                                >
+                                  <Eye className="size-3.5" />
+                                  Receipt
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </CardContent>
+                  </Card>
+
+                  <div className="space-y-3 md:hidden">
+                    {payments.map((p) => (
+                      <Card key={p.id} className={UI.card.default}>
+                        <CardContent className="space-y-3 pt-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-foreground">
+                                {p.booking?.packageNameSnapshot ||
+                                  "Catering Package"}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {p.customer?.name || "Customer"}
+                              </p>
+                            </div>
+                            <p className="shrink-0 font-heading text-base font-semibold tabular-nums text-forest">
                               ৳{Number(p.amount || 0).toLocaleString()}
-                            </TableCell>
-                            <TableCell>
+                            </p>
+                          </div>
+
+                          <p className="break-all font-mono text-xs text-muted-foreground">
+                            {p.transactionId || "—"}
+                          </p>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap gap-1.5">
                               <Badge
                                 variant="outline"
                                 className={getStatusBadgeClass(
@@ -222,30 +298,30 @@ export default function ManagerPaymentsPage() {
                               >
                                 {PAYMENT_STATUS_LABELS[p.status] || p.status}
                               </Badge>
-                            </TableCell>
-                            <TableCell className="text-muted-foreground">
-                              {p.cardType || p.paymentMethod || "—"}
-                            </TableCell>
-                            <TableCell className="text-muted-foreground">
+                              <Badge variant="secondary">
+                                {p.cardType || p.paymentMethod || "SSLCommerz"}
+                              </Badge>
+                            </div>
+                            <span className="text-xs text-muted-foreground">
                               {formatDate(p.paidAt || p.createdAt)}
-                            </TableCell>
-                            <TableCell className="pr-4 text-right">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setSelectedTransaction(p)}
-                              >
-                                <Eye className="size-3.5" />
-                                View
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                </Card>
+                            </span>
+                          </div>
+
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="w-full"
+                            onClick={() => setSelectedTransaction(p)}
+                          >
+                            <Eye className="size-3.5" />
+                            Inspect Receipt
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </>
               )}
             </TabsContent>
 
@@ -253,7 +329,7 @@ export default function ManagerPaymentsPage() {
               {awaitingBookings.length === 0 ? (
                 <Card className={UI.card.empty}>
                   <div className="mx-auto max-w-md space-y-2">
-                    <CheckCircle2 className="mx-auto size-10 text-muted-foreground/50" />
+                    <CheckCircle2 className="mx-auto size-10 text-sage/70" />
                     <h3 className="font-heading text-lg font-medium text-foreground">
                       No unpaid completed events
                     </h3>
@@ -264,50 +340,96 @@ export default function ManagerPaymentsPage() {
                   </div>
                 </Card>
               ) : (
-                <Card className={UI.table.card}>
-                  <CardContent className="p-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="pl-4">Package</TableHead>
-                          <TableHead>Customer</TableHead>
-                          <TableHead>Event Date</TableHead>
-                          <TableHead>Guests</TableHead>
-                          <TableHead>Amount Due</TableHead>
-                          <TableHead className="pr-4 text-right">
-                            Status
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {awaitingBookings.map((b) => (
-                          <TableRow key={b.id}>
-                            <TableCell className="pl-4 font-medium text-foreground">
-                              {b.packageNameSnapshot || "Catering Package"}
-                            </TableCell>
-                            <TableCell className="text-foreground">
-                              {b.customer?.name || "Customer"}
-                            </TableCell>
-                            <TableCell className="text-muted-foreground">
-                              {formatDate(b.eventDate)}
-                            </TableCell>
-                            <TableCell className="text-muted-foreground">
-                              {b.guestCount}
-                            </TableCell>
-                            <TableCell className="font-semibold text-foreground">
-                              ৳{Number(b.totalAmount || 0).toLocaleString()}
-                            </TableCell>
-                            <TableCell className="pr-4 text-right">
-                              <Badge variant="secondary">
-                                Awaiting Payment
-                              </Badge>
-                            </TableCell>
+                <>
+                  <Card className={`hidden md:block ${UI.table.card}`}>
+                    <CardContent className="p-0">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="pl-4">Package</TableHead>
+                            <TableHead>Customer</TableHead>
+                            <TableHead>Event Date</TableHead>
+                            <TableHead className="text-right">Guests</TableHead>
+                            <TableHead className="text-right">
+                              Amount Due
+                            </TableHead>
+                            <TableHead className="pr-4 text-right">
+                              Status
+                            </TableHead>
                           </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                </Card>
+                        </TableHeader>
+                        <TableBody>
+                          {awaitingBookings.map((b) => (
+                            <TableRow key={b.id}>
+                              <TableCell className="pl-4 font-medium text-foreground">
+                                {b.packageNameSnapshot || "Catering Package"}
+                              </TableCell>
+                              <TableCell className="text-foreground">
+                                {b.customer?.name || "Customer"}
+                              </TableCell>
+                              <TableCell className="text-muted-foreground">
+                                {formatDate(b.eventDate)}
+                              </TableCell>
+                              <TableCell className="text-right tabular-nums text-muted-foreground">
+                                {b.guestCount}
+                              </TableCell>
+                              <TableCell className="text-right font-heading font-semibold tabular-nums text-terracotta">
+                                ৳{Number(b.totalAmount || 0).toLocaleString()}
+                              </TableCell>
+                              <TableCell className="pr-4 text-right">
+                                <Badge
+                                  variant="outline"
+                                  className="border-gold/45 bg-gold-soft text-forest"
+                                >
+                                  Awaiting Payment
+                                </Badge>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </CardContent>
+                  </Card>
+
+                  <div className="space-y-3 md:hidden">
+                    {awaitingBookings.map((b) => (
+                      <Card key={b.id} className={UI.card.default}>
+                        <CardContent className="space-y-3 pt-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-foreground">
+                                {b.packageNameSnapshot || "Catering Package"}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {b.customer?.name || "Customer"}
+                              </p>
+                            </div>
+                            <p className="shrink-0 font-heading text-base font-semibold tabular-nums text-terracotta">
+                              ৳{Number(b.totalAmount || 0).toLocaleString()}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                            <span className="inline-flex items-center gap-1">
+                              <CalendarDays className="size-3.5 text-forest" />
+                              {formatDate(b.eventDate)}
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              <Users className="size-3.5 text-sage" />
+                              {b.guestCount} guests
+                            </span>
+                            <Badge
+                              variant="outline"
+                              className="border-gold/45 bg-gold-soft text-forest"
+                            >
+                              Awaiting Payment
+                            </Badge>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </>
               )}
             </TabsContent>
           </Tabs>

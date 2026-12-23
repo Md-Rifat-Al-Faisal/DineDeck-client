@@ -7,6 +7,7 @@ import {
   CreditCard,
   Eye,
   Receipt,
+  RotateCcw,
   Search,
   Wallet,
 } from "lucide-react";
@@ -35,6 +36,15 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
+import { cn } from "cn";
+
+const TRANSACTION_STATUS_OPTIONS = [
+  { value: "all", label: "All Statuses" },
+  { value: "pending", label: "Pending" },
+  { value: "paid", label: "Paid" },
+  { value: "failed", label: "Failed" },
+  { value: "refunded", label: "Refunded" },
+];
 
 function formatDate(value) {
   if (!value) return "—";
@@ -107,30 +117,38 @@ export default function AdminTransactionsPage() {
       label: "Total Revenue Received",
       value: `৳${Number(summary.totalRevenueReceived || 0).toLocaleString()}`,
       icon: Wallet,
+      accent: "border-gold/45 bg-forest text-gold",
     },
     {
       label: "Awaiting Payment",
       value: `৳${Number(summary.pendingAmount || 0).toLocaleString()}`,
       icon: Clock,
+      accent: "border-terracotta/30 bg-terracotta/10 text-terracotta",
     },
     {
       label: "Successful Transactions",
       value: Number(summary.successfulTransactions || 0).toLocaleString(),
       icon: CheckCircle2,
+      accent: "border-gold/30 bg-forest/8 text-forest",
     },
     {
       label: "Unpaid Completed Events",
       value: Number(summary.awaitingPaymentCount || 0).toLocaleString(),
       icon: Receipt,
+      accent: "border-gold/40 bg-gold-soft text-forest",
     },
   ];
+
+  const selectedStatusLabel =
+    TRANSACTION_STATUS_OPTIONS.find((opt) => opt.value === statusFilter)
+      ?.label || "All Statuses";
+
+  const hasFilters = Boolean(search.trim()) || statusFilter !== "all";
 
   return (
     <div className={UI.page.dashboard}>
       <div className="space-y-1">
-        <h2 className={UI.section.dashboardTitle}>
-          Payment Transactions
-        </h2>
+        <h2 className={UI.section.dashboardTitle}>Payment Transactions</h2>
         <p className={UI.section.dashboardSubtitle}>
           Monitor verified SSLCommerz settlements, inspect individual receipts,
           and track completed events awaiting customer payment.
@@ -143,15 +161,16 @@ export default function AdminTransactionsPage() {
           return (
             <Card key={kpi.label} className={UI.card.kpi}>
               <CardContent className={UI.card.kpiBody}>
-                <div className="space-y-1">
-                  <p className={UI.card.kpiLabel}>
-                    {kpi.label}
-                  </p>
-                  <p className={UI.card.kpiValue}>
-                    {kpi.value}
-                  </p>
+                <div className="min-w-0 space-y-1">
+                  <p className={UI.card.kpiLabel}>{kpi.label}</p>
+                  <p className={UI.card.kpiValue}>{kpi.value}</p>
                 </div>
-                <span className={UI.card.kpiIcon}>
+                <span
+                  className={cn(
+                    "flex size-10 shrink-0 items-center justify-center rounded-xl border",
+                    kpi.accent
+                  )}
+                >
                   <Icon className="size-5" />
                 </span>
               </CardContent>
@@ -161,64 +180,93 @@ export default function AdminTransactionsPage() {
       </div>
 
       <Tabs defaultValue="transactions" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="transactions">
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 border border-border/80 bg-secondary/60 p-1 sm:w-fit">
+          <TabsTrigger
+            value="transactions"
+            className="flex-none rounded-md px-3.5 py-1.5 text-xs font-medium data-active:bg-forest data-active:text-forest-foreground sm:text-sm"
+          >
             All Transactions ({payments.length})
           </TabsTrigger>
-          <TabsTrigger value="awaiting">
+          <TabsTrigger
+            value="awaiting"
+            className="flex-none rounded-md px-3.5 py-1.5 text-xs font-medium data-active:bg-forest data-active:text-forest-foreground sm:text-sm"
+          >
             Completed Awaiting Payment ({awaitingBookings.length})
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="transactions">
+        <TabsContent value="transactions" className="space-y-4">
           <Card className={UI.card.default}>
-            <CardContent className="space-y-4 pt-6">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative w-full sm:max-w-sm">
-                  <Search className={UI.input.searchIcon} />
-                  <Input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search by transaction ID..."
-                    className={UI.input.withIcon}
-                  />
-                </div>
-
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-full sm:w-44">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Statuses</SelectItem>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="paid">Paid</SelectItem>
-                    <SelectItem value="failed">Failed</SelectItem>
-                    <SelectItem value="refunded">Refunded</SelectItem>
-                  </SelectContent>
-                </Select>
+            <CardContent className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative w-full sm:max-w-sm">
+                <Search className={UI.input.searchIcon} />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search by transaction ID..."
+                  className={UI.input.withIcon}
+                />
               </div>
 
-              {loading ? (
-                <div className="space-y-3">
-                  {Array.from({ length: 5 }).map((_, idx) => (
-                    <Skeleton key={idx} className="h-12 w-full rounded-lg" />
-                  ))}
-                </div>
-              ) : payments.length === 0 ? (
-                <div className={UI.card.emptyDashed}>
-                  <CreditCard className="mb-3 size-8 text-muted-foreground/50" />
-                  <p className="font-heading text-base font-medium text-foreground">
-                    No transactions found
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    No payment records match your current filter criteria.
-                  </p>
-                </div>
-              ) : (
+              <div className="flex items-center gap-2">
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="h-10 w-full bg-card sm:w-44">
+                    <SelectValue>{selectedStatusLabel}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TRANSACTION_STATUS_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {hasFilters ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-10 shrink-0 text-terracotta hover:border-terracotta/40 hover:text-terracotta-hover"
+                    onClick={() => {
+                      setSearch("");
+                      setStatusFilter("all");
+                    }}
+                  >
+                    <RotateCcw className="size-3.5" />
+                    Reset
+                  </Button>
+                ) : null}
+              </div>
+            </CardContent>
+          </Card>
+
+          {loading ? (
+            <Card className={UI.card.default}>
+              <CardContent className="space-y-3 pt-4">
+                {Array.from({ length: 5 }).map((_, idx) => (
+                  <Skeleton key={idx} className="h-12 w-full rounded-lg" />
+                ))}
+              </CardContent>
+            </Card>
+          ) : payments.length === 0 ? (
+            <Card className={UI.card.empty}>
+              <div className="mx-auto max-w-md space-y-2">
+                <CreditCard className="mx-auto size-10 text-sage/70" />
+                <h3 className="font-heading text-lg font-medium text-foreground">
+                  No transactions found
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  No payment records match your current filter criteria.
+                </p>
+              </div>
+            </Card>
+          ) : (
+            <Card className={UI.table.card}>
+              <CardContent className="p-0">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Transaction ID</TableHead>
+                      <TableHead className="pl-4">Transaction ID</TableHead>
                       <TableHead>Customer</TableHead>
                       <TableHead>Caterer</TableHead>
                       <TableHead>Package</TableHead>
@@ -226,13 +274,13 @@ export default function AdminTransactionsPage() {
                       <TableHead className="text-right">Amount</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Date</TableHead>
-                      <TableHead className="text-right">Details</TableHead>
+                      <TableHead className="pr-4 text-right">Details</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {payments.map((payment) => (
                       <TableRow key={payment.id}>
-                        <TableCell className="font-mono text-xs">
+                        <TableCell className="pl-4 font-mono text-xs font-medium text-foreground">
                           {payment.transactionId || "—"}
                         </TableCell>
                         <TableCell>
@@ -248,13 +296,15 @@ export default function AdminTransactionsPage() {
                             payment.manager?.name ||
                             "—"}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="font-medium text-foreground">
                           {payment.packageNameSnapshot || "—"}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
-                          {payment.cardType || payment.paymentMethod || "—"}
+                          {payment.cardType ||
+                            payment.paymentMethod ||
+                            "SSLCommerz"}
                         </TableCell>
-                        <TableCell className="text-right font-medium">
+                        <TableCell className="text-right font-heading font-semibold tabular-nums text-forest">
                           ৳{Number(payment.amount || 0).toLocaleString()}
                         </TableCell>
                         <TableCell>
@@ -271,7 +321,7 @@ export default function AdminTransactionsPage() {
                         <TableCell className="text-muted-foreground">
                           {formatDate(payment.paidAt || payment.createdAt)}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="pr-4 text-right">
                           <Button
                             type="button"
                             variant="outline"
@@ -279,53 +329,57 @@ export default function AdminTransactionsPage() {
                             onClick={() => setSelectedTransaction(payment)}
                           >
                             <Eye className="size-3.5" />
-                            View
+                            Receipt
                           </Button>
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              )}
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
 
         <TabsContent value="awaiting">
-          <Card className={UI.card.default}>
-            <CardContent className="pt-6">
-              {loading ? (
-                <div className="space-y-3">
-                  {Array.from({ length: 4 }).map((_, idx) => (
-                    <Skeleton key={idx} className="h-12 w-full rounded-lg" />
-                  ))}
-                </div>
-              ) : awaitingBookings.length === 0 ? (
-                <div className={UI.card.emptyDashed}>
-                  <CheckCircle2 className="mb-3 size-8 text-muted-foreground/50" />
-                  <p className="font-heading text-base font-medium text-foreground">
-                    All completed events are settled
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    There are currently no completed bookings awaiting payment.
-                  </p>
-                </div>
-              ) : (
+          {loading ? (
+            <Card className={UI.card.default}>
+              <CardContent className="space-y-3 pt-4">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <Skeleton key={idx} className="h-12 w-full rounded-lg" />
+                ))}
+              </CardContent>
+            </Card>
+          ) : awaitingBookings.length === 0 ? (
+            <Card className={UI.card.empty}>
+              <div className="mx-auto max-w-md space-y-2">
+                <CheckCircle2 className="mx-auto size-10 text-sage/70" />
+                <h3 className="font-heading text-lg font-medium text-foreground">
+                  All completed events are settled
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  There are currently no completed bookings awaiting payment.
+                </p>
+              </div>
+            </Card>
+          ) : (
+            <Card className={UI.table.card}>
+              <CardContent className="p-0">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Customer</TableHead>
+                      <TableHead className="pl-4">Customer</TableHead>
                       <TableHead>Caterer</TableHead>
                       <TableHead>Package</TableHead>
                       <TableHead>Completed Date</TableHead>
                       <TableHead className="text-right">Amount Due</TableHead>
-                      <TableHead>Payment</TableHead>
+                      <TableHead className="pr-4">Payment</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {awaitingBookings.map((booking) => (
                       <TableRow key={booking.id}>
-                        <TableCell>
+                        <TableCell className="pl-4">
                           <div className="font-medium text-foreground">
                             {booking.customer?.name || "Customer"}
                           </div>
@@ -338,16 +392,16 @@ export default function AdminTransactionsPage() {
                             booking.manager?.name ||
                             "—"}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="font-medium text-foreground">
                           {booking.packageNameSnapshot || "Package"}
                         </TableCell>
                         <TableCell className="text-muted-foreground">
                           {formatDate(booking.completedAt || booking.eventDate)}
                         </TableCell>
-                        <TableCell className="text-right font-medium">
+                        <TableCell className="text-right font-heading font-semibold tabular-nums text-terracotta">
                           ৳{Number(booking.totalAmount || 0).toLocaleString()}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="pr-4">
                           <Badge
                             variant="outline"
                             className={`capitalize ${getStatusBadgeClass(
@@ -362,9 +416,9 @@ export default function AdminTransactionsPage() {
                     ))}
                   </TableBody>
                 </Table>
-              )}
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
       </Tabs>
 

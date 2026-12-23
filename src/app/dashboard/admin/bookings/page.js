@@ -230,20 +230,39 @@ function AdminBookingsContent() {
     }
   };
 
+  const selectedManagerLabel =
+    managerFilter === "all"
+      ? "All Catering Managers"
+      : managers.find((m) => m.id === managerFilter)?.businessName ||
+        managers.find((m) => m.id === managerFilter)?.name ||
+        "Filtered Caterer";
+
+  const selectedStatusLabel =
+    BOOKING_STATUS_OPTIONS.find((opt) => opt.value === statusFilter)?.label ||
+    "All Booking Statuses";
+
+  const selectedPaymentLabel =
+    PAYMENT_STATUS_OPTIONS.find((opt) => opt.value === paymentFilter)?.label ||
+    "All Payment Statuses";
+
   return (
     <div className={UI.page.dashboard}>
       <div className={UI.section.dashboardHeader}>
         <div className="space-y-1">
-          <h2 className={UI.section.dashboardTitle}>
-            All Bookings Monitor
-          </h2>
+          <h2 className={UI.section.dashboardTitle}>All Bookings Monitor</h2>
           <p className={UI.section.dashboardSubtitle}>
             Inspect platform-wide event bookings, filter by caterer, payment, or
             event date, and apply admin moderation.
           </p>
         </div>
         {hasActiveFilters ? (
-          <Button variant="outline" size="sm" onClick={handleResetFilters}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleResetFilters}
+            className="text-terracotta hover:border-terracotta/40 hover:text-terracotta-hover"
+          >
             <RotateCcw className="size-3.5" />
             Clear Filters
           </Button>
@@ -251,7 +270,7 @@ function AdminBookingsContent() {
       </div>
 
       <Card className={UI.card.default}>
-        <CardContent className="space-y-4 pt-6">
+        <CardContent className="pt-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div className="relative">
               <Search className={UI.input.searchIcon} />
@@ -264,8 +283,8 @@ function AdminBookingsContent() {
             </div>
 
             <Select value={managerFilter} onValueChange={setManagerFilter}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="All Caterers" />
+              <SelectTrigger className="h-10 w-full bg-card">
+                <SelectValue>{selectedManagerLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Catering Managers</SelectItem>
@@ -278,8 +297,8 @@ function AdminBookingsContent() {
             </Select>
 
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
+              <SelectTrigger className="h-10 w-full bg-card">
+                <SelectValue>{selectedStatusLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {BOOKING_STATUS_OPTIONS.map((opt) => (
@@ -291,8 +310,8 @@ function AdminBookingsContent() {
             </Select>
 
             <Select value={paymentFilter} onValueChange={setPaymentFilter}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
+              <SelectTrigger className="h-10 w-full bg-card">
+                <SelectValue>{selectedPaymentLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {PAYMENT_STATUS_OPTIONS.map((opt) => (
@@ -308,43 +327,52 @@ function AdminBookingsContent() {
               value={eventDate}
               onChange={(e) => setEventDate(e.target.value)}
               aria-label="Filter by event date"
+              className="h-10 bg-card"
             />
           </div>
+        </CardContent>
+      </Card>
 
-          {loading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 5 }).map((_, idx) => (
-                <Skeleton key={idx} className="h-12 w-full rounded-lg" />
-              ))}
-            </div>
-          ) : bookings.length === 0 ? (
-            <div className={UI.card.emptyDashed}>
-              <CalendarCheck className="mb-3 size-8 text-muted-foreground/50" />
-              <p className="font-heading text-base font-medium text-foreground">
-                No bookings found
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Try clearing or adjusting your active booking filters.
-              </p>
-            </div>
-          ) : (
+      {loading ? (
+        <Card className={UI.card.default}>
+          <CardContent className="space-y-3 pt-4">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <Skeleton key={idx} className="h-12 w-full rounded-lg" />
+            ))}
+          </CardContent>
+        </Card>
+      ) : bookings.length === 0 ? (
+        <Card className={UI.card.empty}>
+          <div className="mx-auto max-w-md space-y-2">
+            <CalendarCheck className="mx-auto size-10 text-sage/70" />
+            <h3 className="font-heading text-lg font-medium text-foreground">
+              No bookings found
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Try clearing or adjusting your active booking filters.
+            </p>
+          </div>
+        </Card>
+      ) : (
+        <Card className={UI.table.card}>
+          <CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Customer</TableHead>
+                  <TableHead className="pl-4">Customer</TableHead>
                   <TableHead>Caterer</TableHead>
                   <TableHead>Package</TableHead>
                   <TableHead>Event Date</TableHead>
                   <TableHead className="text-right">Guests</TableHead>
                   <TableHead className="text-right">Total</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="pr-4 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {bookings.map((booking) => (
                   <TableRow key={booking.id}>
-                    <TableCell>
+                    <TableCell className="pl-4">
                       <div className="font-medium text-foreground">
                         {booking.customer?.name || "Customer"}
                       </div>
@@ -368,10 +396,10 @@ function AdminBookingsContent() {
                     <TableCell className="text-muted-foreground">
                       {formatDate(booking.eventDate)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right tabular-nums">
                       {Number(booking.guestCount || 0).toLocaleString()}
                     </TableCell>
-                    <TableCell className="text-right font-medium">
+                    <TableCell className="text-right font-heading font-semibold tabular-nums text-forest">
                       ৳{Number(booking.totalAmount || 0).toLocaleString()}
                     </TableCell>
                     <TableCell>
@@ -395,9 +423,10 @@ function AdminBookingsContent() {
                         </Badge>
                       </div>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="pr-4 text-right">
                       <div className="flex justify-end gap-2">
                         <Button
+                          type="button"
                           variant="outline"
                           size="sm"
                           onClick={() => setSelectedBooking(booking)}
@@ -406,6 +435,7 @@ function AdminBookingsContent() {
                           Details
                         </Button>
                         <Button
+                          type="button"
                           variant="outline"
                           size="sm"
                           onClick={() => openModerateDialog(booking)}
@@ -419,9 +449,9 @@ function AdminBookingsContent() {
                 ))}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       <BookingDetailsDialog
         booking={selectedBooking}
@@ -439,7 +469,9 @@ function AdminBookingsContent() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading">Moderate Booking</DialogTitle>
+            <DialogTitle className="font-heading text-lg text-forest">
+              Moderate Booking
+            </DialogTitle>
             <DialogDescription>
               Add an audit timeline note or cancel an unpaid booking for{" "}
               <span className="font-medium text-foreground">
@@ -450,7 +482,7 @@ function AdminBookingsContent() {
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="space-y-1 rounded-lg border border-border/80 bg-secondary/30 p-3 text-xs text-muted-foreground">
+            <div className="space-y-1 rounded-xl border border-gold/30 bg-secondary/45 p-3 text-xs text-muted-foreground">
               <p>
                 <span className="font-medium text-foreground">Customer:</span>{" "}
                 {moderateTarget?.customer?.name || "—"} ·{" "}
@@ -459,15 +491,15 @@ function AdminBookingsContent() {
                   moderateTarget?.manager?.name ||
                   "—"}
               </p>
-              <p>
+              <p className="tabular-nums">
                 <span className="font-medium text-foreground">Event:</span>{" "}
                 {formatDate(moderateTarget?.eventDate)} ·{" "}
                 {moderateTarget?.guestCount || 0} guests · ৳
                 {Number(moderateTarget?.totalAmount || 0).toLocaleString()}
               </p>
-              <p>
+              <p className="capitalize">
                 <span className="font-medium text-foreground">Status:</span>{" "}
-                {moderateTarget?.status} ·{" "}
+                {String(moderateTarget?.status || "").replace("_", " ")} ·{" "}
                 <span className="font-medium text-foreground">Payment:</span>{" "}
                 {moderateTarget?.paymentStatus}
               </p>

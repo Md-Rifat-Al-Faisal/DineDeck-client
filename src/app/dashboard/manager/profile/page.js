@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Building2, Loader2, Save } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { apiGet, apiPatch } from "@/lib/api-client";
@@ -20,6 +20,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { UI } from "@/lib/ui-theme";
 
+function getInitials(primaryName, fallbackName, email) {
+  const source = (primaryName || fallbackName || email || "CP").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
 export default function ManagerProfilePage() {
   const { refreshUser } = useAuth();
 
@@ -35,6 +44,7 @@ export default function ManagerProfilePage() {
   const [businessName, setBusinessName] = useState("");
   const [businessDescription, setBusinessDescription] = useState("");
   const [businessImage, setBusinessImage] = useState("");
+  const [failedSrc, setFailedSrc] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -125,12 +135,14 @@ export default function ManagerProfilePage() {
     );
   }
 
+  const candidateSrc = (businessImage.trim() || image.trim());
+  const avatarSrc =
+    candidateSrc && candidateSrc !== failedSrc ? candidateSrc : "";
+
   return (
     <div className={UI.page.profile}>
       <div className="space-y-1">
-        <h2 className={UI.section.dashboardTitle}>
-          Business Profile
-        </h2>
+        <h2 className={UI.section.dashboardTitle}>Business Profile</h2>
         <p className={UI.section.dashboardSubtitle}>
           Manage your catering brand identity, contact details, and kitchen
           address.
@@ -138,29 +150,34 @@ export default function ManagerProfilePage() {
       </div>
 
       <Card className={UI.card.default}>
-        <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/70 pb-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-primary">
-              {businessImage || image ? (
-                <span
-                  aria-label={businessName || name || "Business avatar"}
-                  style={{
-                    backgroundImage: `url("${businessImage || image}")`,
-                  }}
-                  className="size-full bg-cover bg-center"
-                />
-              ) : (
-                <Building2 className="size-5" />
-              )}
-            </div>
-            <div>
-              <CardTitle className="font-heading text-lg">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
+          <div className="flex min-w-0 items-center gap-3.5">
+            {avatarSrc ? (
+              <img
+                src={avatarSrc}
+                alt={businessName || name || "Business avatar"}
+                onError={() => setFailedSrc(candidateSrc)}
+                className="size-12 shrink-0 rounded-full border border-gold/45 object-cover shadow-2xs"
+              />
+            ) : (
+              <span
+                aria-label={businessName || name || "Business initials"}
+                className="flex size-12 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-forest font-heading text-sm font-semibold text-gold shadow-2xs"
+              >
+                {getInitials(businessName, name, email)}
+              </span>
+            )}
+            <div className="min-w-0">
+              <CardTitle className="truncate font-heading text-lg">
                 {businessName || name || "Catering Partner"}
               </CardTitle>
-              <CardDescription>{email}</CardDescription>
+              <CardDescription className="truncate">{email}</CardDescription>
             </div>
           </div>
-          <Badge variant="secondary" className="capitalize">
+          <Badge
+            variant="outline"
+            className="border-gold/45 bg-gold-soft/65 text-forest capitalize"
+          >
             {role}
           </Badge>
         </CardHeader>

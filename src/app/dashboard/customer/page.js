@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
   ArrowRight,
@@ -42,6 +43,7 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
+import { cn } from "cn";
 
 const STATUS_LABELS = {
   pending: "Pending",
@@ -51,6 +53,16 @@ const STATUS_LABELS = {
   completed: "Completed",
   cancelled: "Cancelled",
   rejected: "Rejected",
+};
+
+const STATUS_CHART_COLORS = {
+  confirmed: "#183D32",
+  completed: "#2E6F5E",
+  pending: "#C6A36A",
+  preparation: "#8B9B80",
+  in_progress: "#B85C42",
+  cancelled: "#9E4B33",
+  rejected: "#5B645E",
 };
 
 const PAYMENT_LABELS = {
@@ -72,6 +84,54 @@ function formatEventDate(value) {
   });
 }
 
+function SpendingChartTooltip({ active, payload, label }) {
+  if (!active || !Array.isArray(payload) || payload.length === 0) {
+    return null;
+  }
+  const value = Number(payload[0]?.value || 0);
+  return (
+    <div className="rounded-xl border border-gold/40 bg-card px-3.5 py-2.5 text-xs shadow-lg">
+      <p className="font-heading text-xs font-semibold text-forest">{label}</p>
+      <div className="mt-1.5 flex items-center gap-2">
+        <span
+          className="size-2.5 rounded-full"
+          style={{ backgroundColor: UI.chart.primary }}
+        />
+        <span className="text-muted-foreground">Verified Paid:</span>
+        <span className="font-semibold tabular-nums text-foreground">
+          ৳{value.toLocaleString()}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function StatusChartTooltip({ active, payload }) {
+  if (!active || !Array.isArray(payload) || payload.length === 0) {
+    return null;
+  }
+  const item = payload[0];
+  const count = Number(item?.value || 0);
+  const color = item?.payload?.fill || UI.chart.primary;
+  return (
+    <div className="rounded-xl border border-gold/40 bg-card px-3.5 py-2.5 text-xs shadow-lg">
+      <div className="flex items-center gap-2">
+        <span
+          className="size-2.5 rounded-full"
+          style={{ backgroundColor: color }}
+        />
+        <span className="font-heading font-semibold text-forest">
+          {item?.name}
+        </span>
+      </div>
+      <p className="mt-1 tabular-nums text-muted-foreground">
+        <span className="font-semibold text-foreground">{count}</span>{" "}
+        {count === 1 ? "booking" : "bookings"}
+      </p>
+    </div>
+  );
+}
+
 function OverviewSkeleton() {
   return (
     <div className="space-y-6">
@@ -79,7 +139,7 @@ function OverviewSkeleton() {
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-4 w-80" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 5 }).map((_, idx) => (
           <Skeleton key={idx} className="h-28 w-full rounded-xl" />
         ))}
@@ -94,6 +154,7 @@ function OverviewSkeleton() {
 }
 
 export default function CustomerOverviewPage() {
+  const reduceMotion = useReducedMotion();
   const [reloadKey, setReloadKey] = useState(0);
   const [fetchState, setFetchState] = useState({
     key: -1,
@@ -164,10 +225,13 @@ export default function CustomerOverviewPage() {
       : [];
     return rows
       .filter((row) => Number(row.count) > 0)
-      .map((row) => ({
+      .map((row, idx) => ({
         status: row.status,
         name: STATUS_LABELS[row.status] || row.status,
         count: Number(row.count || 0),
+        fill:
+          STATUS_CHART_COLORS[row.status] ||
+          UI.chart.series[idx % UI.chart.series.length],
       }));
   }, [analytics]);
 
@@ -205,9 +269,7 @@ export default function CustomerOverviewPage() {
     );
   }
 
-  const totalPaidValue = Number(
-    summary.totalPaid ?? summary.totalSpent ?? 0
-  );
+  const totalPaidValue = Number(summary.totalPaid ?? summary.totalSpent ?? 0);
 
   const kpiCards = [
     {
@@ -215,18 +277,21 @@ export default function CustomerOverviewPage() {
       value: Number(summary.totalBookings || 0).toLocaleString(),
       subtext: "All catering requests placed",
       icon: CalendarDays,
+      accent: "border-gold/30 bg-forest/8 text-forest",
     },
     {
       label: "Pending Requests",
       value: Number(summary.pendingRequests || 0).toLocaleString(),
       subtext: "Awaiting caterer response",
       icon: Clock,
+      accent: "border-gold/40 bg-gold-soft text-forest",
     },
     {
       label: "Confirmed Bookings",
       value: Number(summary.confirmedBookings || 0).toLocaleString(),
       subtext: `${Number(summary.activeBookings || 0)} active in pipeline`,
       icon: CalendarCheck,
+      accent: "border-sage/35 bg-sage-soft text-forest",
     },
     {
       label: "Completed Events",
@@ -236,12 +301,15 @@ export default function CustomerOverviewPage() {
           ? `${Number(summary.pendingPaymentCount)} awaiting payment`
           : "All completed events settled",
       icon: CheckCircle2,
+      accent: "border-gold/30 bg-forest/8 text-forest",
     },
     {
       label: "Total Paid (৳)",
       value: `৳${totalPaidValue.toLocaleString()}`,
       subtext: `${Number(summary.paidTransactions || 0)} verified payments`,
       icon: Wallet,
+      accent: "border-terracotta/30 bg-terracotta/10 text-terracotta",
+      wideOnTablet: true,
     },
   ];
 
@@ -266,26 +334,39 @@ export default function CustomerOverviewPage() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {kpiCards.map((kpi) => {
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {kpiCards.map((kpi, idx) => {
           const Icon = kpi.icon;
           return (
-            <Card key={kpi.label} className={UI.card.kpi}>
-              <CardContent className={UI.card.kpiBody}>
-                <div className="space-y-1">
-                  <p className={UI.card.kpiLabel}>
-                    {kpi.label}
-                  </p>
-                  <p className={UI.card.kpiValue}>
-                    {kpi.value}
-                  </p>
-                  <p className={UI.card.kpiSubtext}>{kpi.subtext}</p>
-                </div>
-                <span className={UI.card.kpiIcon}>
-                  <Icon className="size-5" />
-                </span>
-              </CardContent>
-            </Card>
+            <motion.div
+              key={kpi.label}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.2,
+                delay: reduceMotion ? 0 : idx * 0.03,
+                ease: "easeOut",
+              }}
+              className={cn(kpi.wideOnTablet && "sm:col-span-2 lg:col-span-1")}
+            >
+              <Card className={cn("h-full", UI.card.kpi)}>
+                <CardContent className={UI.card.kpiBody}>
+                  <div className="min-w-0 space-y-1">
+                    <p className={UI.card.kpiLabel}>{kpi.label}</p>
+                    <p className={UI.card.kpiValue}>{kpi.value}</p>
+                    <p className={UI.card.kpiSubtext}>{kpi.subtext}</p>
+                  </div>
+                  <span
+                    className={cn(
+                      "flex size-10 shrink-0 items-center justify-center rounded-xl border",
+                      kpi.accent
+                    )}
+                  >
+                    <Icon className="size-5" />
+                  </span>
+                </CardContent>
+              </Card>
+            </motion.div>
           );
         })}
       </div>
@@ -293,7 +374,7 @@ export default function CustomerOverviewPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className={UI.card.default}>
           <CardHeader>
-            <CardTitle className="font-heading text-lg">
+            <CardTitle className="font-heading text-lg text-foreground">
               Monthly Spending
             </CardTitle>
             <CardDescription>
@@ -303,7 +384,7 @@ export default function CustomerOverviewPage() {
           <CardContent>
             {monthlySpending.length === 0 ? (
               <div className={UI.card.chartEmpty}>
-                <CreditCard className="mb-2 size-8 text-muted-foreground/50" />
+                <CreditCard className="mb-2 size-8 text-sage/70" />
                 <p className="text-sm font-medium text-foreground">
                   No spending history yet
                 </p>
@@ -318,24 +399,34 @@ export default function CustomerOverviewPage() {
                     data={monthlySpending}
                     margin={{ top: 8, right: 12, left: 4, bottom: 4 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.35} />
-                    <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                    <CartesianGrid
+                      stroke={UI.chart.grid}
+                      strokeDasharray="3 3"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="month"
+                      tick={{ fontSize: 12, fill: UI.chart.axis }}
+                      axisLine={{ stroke: UI.chart.grid }}
+                      tickLine={false}
+                    />
                     <YAxis
-                      tick={{ fontSize: 12 }}
+                      tick={{ fontSize: 12, fill: UI.chart.axis }}
+                      axisLine={false}
+                      tickLine={false}
                       tickFormatter={(val) =>
                         `৳${Number(val).toLocaleString()}`
                       }
                     />
                     <Tooltip
-                      formatter={(val) => [
-                        `৳${Number(val || 0).toLocaleString()}`,
-                        "Paid",
-                      ]}
+                      cursor={{ fill: UI.chart.cursor }}
+                      content={<SpendingChartTooltip />}
                     />
                     <Bar
                       dataKey="amount"
                       fill={UI.chart.primary}
                       radius={[6, 6, 0, 0]}
+                      maxBarSize={44}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -346,7 +437,7 @@ export default function CustomerOverviewPage() {
 
         <Card className={UI.card.default}>
           <CardHeader>
-            <CardTitle className="font-heading text-lg">
+            <CardTitle className="font-heading text-lg text-foreground">
               Booking Status Distribution
             </CardTitle>
             <CardDescription>
@@ -356,7 +447,7 @@ export default function CustomerOverviewPage() {
           <CardContent>
             {statusDistribution.length === 0 ? (
               <div className={UI.card.chartEmpty}>
-                <CalendarDays className="mb-2 size-8 text-muted-foreground/50" />
+                <CalendarDays className="mb-2 size-8 text-sage/70" />
                 <p className="text-sm font-medium text-foreground">
                   No booking activity yet
                 </p>
@@ -373,22 +464,24 @@ export default function CustomerOverviewPage() {
                       dataKey="count"
                       nameKey="name"
                       cx="50%"
-                      cy="48%"
-                      innerRadius={50}
+                      cy="46%"
+                      innerRadius={52}
                       outerRadius={82}
                       paddingAngle={3}
+                      stroke="#FFFFFF"
+                      strokeWidth={2}
                     >
-                      {statusDistribution.map((entry, idx) => (
-                        <Cell
-                          key={entry.status}
-                          fill={UI.chart.series[idx % UI.chart.series.length]}
-                        />
+                      {statusDistribution.map((entry) => (
+                        <Cell key={entry.status} fill={entry.fill} />
                       ))}
                     </Pie>
-                    <Tooltip
-                      formatter={(val, name) => [`${val} bookings`, name]}
+                    <Tooltip content={<StatusChartTooltip />} />
+                    <Legend
+                      verticalAlign="bottom"
+                      height={28}
+                      iconType="circle"
+                      wrapperStyle={{ fontSize: "12px", color: UI.chart.axis }}
                     />
-                    <Legend verticalAlign="bottom" height={28} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
@@ -398,7 +491,7 @@ export default function CustomerOverviewPage() {
       </div>
 
       <Card className={UI.card.default}>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
           <div className="space-y-1">
             <CardTitle className="font-heading text-lg">
               Recent Bookings
@@ -415,10 +508,10 @@ export default function CustomerOverviewPage() {
             <ArrowRight className="size-3.5" />
           </Link>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-4">
           {recentBookings.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 px-6 py-10 text-center">
-              <UtensilsCrossed className="mb-3 size-8 text-muted-foreground/50" />
+              <UtensilsCrossed className="mb-3 size-8 text-sage/70" />
               <p className="font-heading text-base font-medium text-foreground">
                 No bookings yet
               </p>
@@ -444,7 +537,7 @@ export default function CustomerOverviewPage() {
                   key={b.id}
                   className="flex flex-col justify-between gap-4 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
                 >
-                  <div className="space-y-1.5">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium text-foreground">
                         {b.packageNameSnapshot || "Catering Package"}
@@ -469,16 +562,16 @@ export default function CustomerOverviewPage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
-                        <CalendarDays className="size-3.5 text-primary" />
+                        <CalendarDays className="size-3.5 text-forest" />
                         {formatEventDate(b.eventDate)}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Users className="size-3.5 text-primary" />
+                        <Users className="size-3.5 text-sage" />
                         {b.guestCount} guests
                       </span>
                       {b.location ? (
                         <span className="inline-flex items-center gap-1">
-                          <MapPin className="size-3.5 text-primary" />
+                          <MapPin className="size-3.5 text-terracotta" />
                           {b.location}
                         </span>
                       ) : null}
@@ -486,7 +579,7 @@ export default function CustomerOverviewPage() {
                   </div>
 
                   <div className="flex items-center justify-between gap-4 sm:justify-end">
-                    <span className="font-heading text-base font-semibold text-foreground">
+                    <span className="font-heading text-base font-semibold tabular-nums text-forest">
                       ৳{Number(b.totalAmount || 0).toLocaleString()}
                     </span>
                     <Link

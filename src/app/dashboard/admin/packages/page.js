@@ -4,10 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Eye,
   Loader2,
+  MoreHorizontal,
   Package,
   Pencil,
   Plus,
   Power,
+  RotateCcw,
   Search,
   Sparkles,
   Trash2,
@@ -26,6 +28,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -53,6 +64,13 @@ const FOOD_CATEGORIES = [
   "Dessert",
   "Beverage",
   "Other",
+];
+
+const VISIBILITY_OPTIONS = [
+  { value: "all", label: "All Visibility States" },
+  { value: "true", label: "Publicly Active" },
+  { value: "false", label: "Manager Draft / Inactive" },
+  { value: "hidden", label: "Admin Hidden" },
 ];
 
 function createEmptyMenuItem() {
@@ -333,21 +351,62 @@ export default function AdminPackagesPage() {
   };
 
   const activeCategories = categories.filter((c) => c.isActive !== false);
+  const categoryOptions = activeCategories.length
+    ? activeCategories
+    : categories;
+
+  const selectedFilterCategoryLabel =
+    categoryFilter === "all"
+      ? "All Categories"
+      : categories.find((c) => c.id === categoryFilter)?.name ||
+        "All Categories";
+
+  const selectedVisibilityLabel =
+    VISIBILITY_OPTIONS.find((opt) => opt.value === activeFilter)?.label ||
+    "All Visibility States";
+
+  const editCategoryLabel = editForm?.categoryId
+    ? categories.find((c) => c.id === editForm.categoryId)?.name ||
+      "Select Category"
+    : "Select Category";
+
+  const hasFilters =
+    Boolean(search.trim()) ||
+    categoryFilter !== "all" ||
+    activeFilter !== "all";
 
   return (
     <div className={UI.page.dashboard}>
-      <div className="space-y-1">
-        <h2 className={UI.section.dashboardTitle}>
-          Platform Packages Moderation
-        </h2>
-        <p className={UI.section.dashboardSubtitle}>
-          Inspect complete embedded menus, edit package data, feature top
-          offerings, or moderate marketplace visibility.
-        </p>
+      <div className={UI.section.dashboardHeader}>
+        <div className="space-y-1">
+          <h2 className={UI.section.dashboardTitle}>
+            Platform Packages Moderation
+          </h2>
+          <p className={UI.section.dashboardSubtitle}>
+            Inspect complete embedded menus, edit package data, feature top
+            offerings, or moderate marketplace visibility.
+          </p>
+        </div>
+        {hasFilters ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSearch("");
+              setCategoryFilter("all");
+              setActiveFilter("all");
+            }}
+            className="text-terracotta hover:border-terracotta/40 hover:text-terracotta-hover"
+          >
+            <RotateCcw className="size-3.5" />
+            Reset Filters
+          </Button>
+        ) : null}
       </div>
 
       <Card className={UI.card.default}>
-        <CardContent className="space-y-4 pt-6">
+        <CardContent className="pt-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="relative">
               <Search className={UI.input.searchIcon} />
@@ -360,8 +419,8 @@ export default function AdminPackagesPage() {
             </div>
 
             <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="All Categories" />
+              <SelectTrigger className="h-10 w-full bg-card">
+                <SelectValue>{selectedFilterCategoryLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Categories</SelectItem>
@@ -374,44 +433,53 @@ export default function AdminPackagesPage() {
             </Select>
 
             <Select value={activeFilter} onValueChange={setActiveFilter}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Filter status" />
+              <SelectTrigger className="h-10 w-full bg-card">
+                <SelectValue>{selectedVisibilityLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Visibility States</SelectItem>
-                <SelectItem value="true">Publicly Active</SelectItem>
-                <SelectItem value="false">Manager Draft / Inactive</SelectItem>
-                <SelectItem value="hidden">Admin Hidden</SelectItem>
+                {VISIBILITY_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
+        </CardContent>
+      </Card>
 
-          {loading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 5 }).map((_, idx) => (
-                <Skeleton key={idx} className="h-12 w-full rounded-lg" />
-              ))}
-            </div>
-          ) : packages.length === 0 ? (
-            <div className={UI.card.emptyDashed}>
-              <Package className="mb-3 size-8 text-muted-foreground/50" />
-              <p className="font-heading text-base font-medium text-foreground">
-                No packages found
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                No catering packages match your current filters.
-              </p>
-            </div>
-          ) : (
+      {loading ? (
+        <Card className={UI.card.default}>
+          <CardContent className="space-y-3 pt-4">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <Skeleton key={idx} className="h-12 w-full rounded-lg" />
+            ))}
+          </CardContent>
+        </Card>
+      ) : packages.length === 0 ? (
+        <Card className={UI.card.empty}>
+          <div className="mx-auto max-w-md space-y-2">
+            <Package className="mx-auto size-10 text-sage/70" />
+            <h3 className="font-heading text-lg font-medium text-foreground">
+              No packages found
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              No catering packages match your current filters.
+            </p>
+          </div>
+        </Card>
+      ) : (
+        <Card className={UI.table.card}>
+          <CardContent className="p-0">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Package</TableHead>
+                  <TableHead className="pl-4">Package</TableHead>
                   <TableHead>Caterer</TableHead>
                   <TableHead>Category</TableHead>
                   <TableHead className="text-right">Price / Person</TableHead>
-                  <TableHead>Badges</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="pr-4 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -423,11 +491,11 @@ export default function AdminPackagesPage() {
                     : 0;
                   return (
                     <TableRow key={pkg.id}>
-                      <TableCell>
+                      <TableCell className="pl-4">
                         <div className="font-medium text-foreground">
                           {pkg.name}
                         </div>
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-xs tabular-nums text-muted-foreground">
                           Min {pkg.minGuests} guests · {dishCount}{" "}
                           {dishCount === 1 ? "dish" : "dishes"}
                         </div>
@@ -438,11 +506,15 @@ export default function AdminPackagesPage() {
                           "—"}
                       </TableCell>
                       <TableCell>
-                        {pkg.category?.name || (
+                        {pkg.category?.name ? (
+                          <Badge variant="secondary" className="text-forest">
+                            {pkg.category.name}
+                          </Badge>
+                        ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-right font-medium">
+                      <TableCell className="text-right font-heading font-semibold tabular-nums text-forest">
                         ৳{Number(pkg.pricePerPerson || 0).toLocaleString()}
                       </TableCell>
                       <TableCell>
@@ -462,16 +534,17 @@ export default function AdminPackagesPage() {
                           {pkg.isFeatured ? (
                             <Badge
                               variant="outline"
-                              className={getStatusBadgeClass("pending")}
+                              className="border-gold/45 bg-gold-soft text-forest"
                             >
                               Featured
                             </Badge>
                           ) : null}
                         </div>
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex flex-wrap justify-end gap-1.5">
+                      <TableCell className="pr-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
                           <Button
+                            type="button"
                             variant="outline"
                             size="sm"
                             onClick={() => setPreviewTarget(pkg)}
@@ -480,6 +553,7 @@ export default function AdminPackagesPage() {
                             Menu
                           </Button>
                           <Button
+                            type="button"
                             variant="outline"
                             size="sm"
                             disabled={isBusy}
@@ -488,33 +562,56 @@ export default function AdminPackagesPage() {
                             <Pencil className="size-3.5" />
                             Edit
                           </Button>
-                          <Button
-                            variant={pkg.isFeatured ? "secondary" : "outline"}
-                            size="sm"
-                            disabled={isBusy}
-                            onClick={() => handleToggleFeatured(pkg)}
-                          >
-                            <Sparkles className="size-3.5" />
-                            {pkg.isFeatured ? "Unfeature" : "Feature"}
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={isBusy}
-                            onClick={() => handleToggleVisibility(pkg)}
-                          >
-                            <Power className="size-3.5" />
-                            {isHidden ? "Unhide" : "Hide"}
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            disabled={isBusy}
-                            onClick={() => setDeleteTarget(pkg)}
-                          >
-                            <Trash2 className="size-3.5" />
-                            Delete
-                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon-sm"
+                                  disabled={isBusy}
+                                  aria-label={`More actions for ${pkg.name}`}
+                                />
+                              }
+                            >
+                              <MoreHorizontal className="size-4" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-52">
+                              <DropdownMenuGroup>
+                                <DropdownMenuLabel className="text-[11px] uppercase tracking-wider">
+                                  Moderation Actions
+                                </DropdownMenuLabel>
+                              </DropdownMenuGroup>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                disabled={isBusy}
+                                onClick={() => handleToggleFeatured(pkg)}
+                              >
+                                <Sparkles className="size-4 text-gold" />
+                                {pkg.isFeatured
+                                  ? "Remove from Featured"
+                                  : "Mark as Featured"}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={isBusy}
+                                onClick={() => handleToggleVisibility(pkg)}
+                              >
+                                <Power className="size-4 text-forest" />
+                                {isHidden
+                                  ? "Unhide & Restore"
+                                  : "Hide from Catalog"}
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                variant="destructive"
+                                disabled={isBusy}
+                                onClick={() => setDeleteTarget(pkg)}
+                              >
+                                <Trash2 className="size-4" />
+                                Delete Package
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -522,9 +619,9 @@ export default function AdminPackagesPage() {
                 })}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       <PackageMenuDialog
         pkg={previewTarget}
@@ -543,9 +640,9 @@ export default function AdminPackagesPage() {
           }
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="font-heading text-xl">
+        <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-2xl">
+          <DialogHeader className="pr-6">
+            <DialogTitle className="font-heading text-xl text-forest">
               Edit Platform Package
             </DialogTitle>
             <DialogDescription>
@@ -555,7 +652,7 @@ export default function AdminPackagesPage() {
           </DialogHeader>
 
           {editForm ? (
-            <form onSubmit={handleSaveEdit} className="space-y-4">
+            <form onSubmit={handleSaveEdit} className="min-w-0 space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="admin-pkg-name">Package Name</Label>
@@ -574,14 +671,11 @@ export default function AdminPackagesPage() {
                     onValueChange={(val) => updateEditField("categoryId", val)}
                     disabled={savingEdit}
                   >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
+                    <SelectTrigger className="h-10 w-full bg-card">
+                      <SelectValue>{editCategoryLabel}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {(activeCategories.length
-                        ? activeCategories
-                        : categories
-                      ).map((cat) => (
+                      {categoryOptions.map((cat) => (
                         <SelectItem key={cat.id} value={cat.id}>
                           {cat.name}
                         </SelectItem>
@@ -636,8 +730,8 @@ export default function AdminPackagesPage() {
                     disabled={savingEdit}
                   />
                 </div>
-                <div className="flex items-end gap-2 pb-1">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-input px-3 py-2 text-xs">
+                <div className="flex items-end">
+                  <label className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-lg border border-input bg-card px-3 text-xs font-medium">
                     <input
                       type="checkbox"
                       checked={editForm.isFeatured}
@@ -647,7 +741,7 @@ export default function AdminPackagesPage() {
                       disabled={savingEdit}
                       className="size-4 accent-primary"
                     />
-                    <span>Featured</span>
+                    <span>Featured Listing</span>
                   </label>
                 </div>
               </div>
@@ -676,9 +770,9 @@ export default function AdminPackagesPage() {
                 />
               </div>
 
-              <div className="space-y-3 rounded-xl border border-border/80 bg-secondary/25 p-4">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-heading text-sm font-semibold text-foreground">
+              <div className="space-y-3 rounded-2xl border border-gold/35 bg-secondary/40 p-3.5 sm:p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="font-heading text-sm font-semibold text-forest">
                     Embedded Menu Items ({editForm.menuItems.length})
                   </h4>
                   <Button
@@ -687,6 +781,7 @@ export default function AdminPackagesPage() {
                     size="sm"
                     onClick={addEditMenuItem}
                     disabled={savingEdit}
+                    className="bg-card"
                   >
                     <Plus className="size-3.5" />
                     Add Dish
@@ -697,17 +792,20 @@ export default function AdminPackagesPage() {
                   {editForm.menuItems.map((item, idx) => (
                     <div
                       key={idx}
-                      className="space-y-2.5 rounded-lg border border-border/80 bg-background p-3"
+                      className="space-y-2.5 rounded-xl border border-border/85 bg-card p-3 shadow-2xs"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-muted-foreground">
+                        <Badge
+                          variant="outline"
+                          className="border-gold/40 bg-gold-soft/55 text-xs font-semibold text-forest"
+                        >
                           Dish #{idx + 1}
-                        </span>
+                        </Badge>
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-6 px-2 text-xs text-destructive"
+                          className="h-6 px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
                           disabled={
                             savingEdit || editForm.menuItems.length <= 1
                           }
@@ -733,8 +831,8 @@ export default function AdminPackagesPage() {
                           }
                           disabled={savingEdit}
                         >
-                          <SelectTrigger className="w-full">
-                            <SelectValue />
+                          <SelectTrigger className="h-10 w-full bg-card">
+                            <SelectValue>{item.foodCategory}</SelectValue>
                           </SelectTrigger>
                           <SelectContent>
                             {FOOD_CATEGORIES.map((fc) => (
@@ -809,7 +907,9 @@ export default function AdminPackagesPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-heading">Delete Package</DialogTitle>
+            <DialogTitle className="font-heading text-lg text-forest">
+              Delete Package
+            </DialogTitle>
             <DialogDescription>
               Are you sure you want to archive{" "}
               <span className="font-medium text-foreground">

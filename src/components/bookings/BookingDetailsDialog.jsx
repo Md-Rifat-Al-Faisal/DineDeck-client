@@ -96,9 +96,9 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="font-heading text-xl">
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-2xl">
+        <DialogHeader className="pr-6">
+          <DialogTitle className="font-heading text-xl text-forest">
             {record?.packageNameSnapshot || "Booking Details"}
           </DialogTitle>
           <DialogDescription>
@@ -108,18 +108,18 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
         </DialogHeader>
 
         {record ? (
-          <div className="space-y-4 text-sm">
+          <div className="min-w-0 space-y-4 text-sm">
             {loading ? (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="size-3.5 animate-spin text-primary" />
+                <Loader2 className="size-3.5 animate-spin text-forest" />
                 <span>Loading complete booking &amp; payment snapshot...</span>
               </div>
             ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-secondary/35 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/30 bg-secondary/45 p-3.5">
               <div className="flex flex-wrap items-center gap-2">
                 {record.categoryNameSnapshot ? (
-                  <Badge variant="secondary">
+                  <Badge variant="secondary" className="text-forest">
                     {record.categoryNameSnapshot}
                   </Badge>
                 ) : null}
@@ -145,47 +145,59 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-xl border border-border/70 bg-card p-3">
-                <p className="text-xs text-muted-foreground">Event Type</p>
+              <div className="rounded-xl border border-border/80 bg-card p-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Event Type
+                </p>
                 <p className="mt-1 font-medium text-foreground">
                   {record.eventType || "—"}
                 </p>
               </div>
-              <div className="rounded-xl border border-border/70 bg-card p-3">
-                <p className="text-xs text-muted-foreground">Event Date</p>
+              <div className="rounded-xl border border-border/80 bg-card p-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Event Date
+                </p>
                 <p className="mt-1 inline-flex items-center gap-1.5 font-medium text-foreground">
-                  <CalendarDays className="size-3.5 text-primary" />
+                  <CalendarDays className="size-3.5 shrink-0 text-forest" />
                   {formatDate(record.eventDate)}
                 </p>
               </div>
-              <div className="rounded-xl border border-border/70 bg-card p-3">
-                <p className="text-xs text-muted-foreground">Guests &amp; Rate</p>
-                <p className="mt-1 inline-flex items-center gap-1.5 font-medium text-foreground">
-                  <Users className="size-3.5 text-primary" />
+              <div className="rounded-xl border border-border/80 bg-card p-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Guests &amp; Rate
+                </p>
+                <p className="mt-1 inline-flex items-center gap-1.5 font-medium tabular-nums text-foreground">
+                  <Users className="size-3.5 shrink-0 text-forest" />
                   {record.guestCount} × ৳
                   {Number(record.pricePerPersonSnapshot || 0).toLocaleString()}
                 </p>
               </div>
-              <div className="rounded-xl border border-border/70 bg-card p-3">
-                <p className="text-xs text-muted-foreground">Fixed Total</p>
-                <p className="mt-1 font-heading text-base font-bold tabular-nums text-foreground">
+              <div className="rounded-xl border border-gold/35 bg-gold-soft/35 p-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Fixed Total
+                </p>
+                <p className="mt-1 font-heading text-base font-bold tabular-nums text-forest">
                   ৳{Number(record.totalAmount || 0).toLocaleString()}
                 </p>
               </div>
             </div>
 
-            <div className="rounded-xl border border-border/70 bg-card p-3">
-              <p className="text-xs text-muted-foreground">Event Location</p>
-              <p className="mt-1 inline-flex items-center gap-1.5 font-medium text-foreground">
-                <MapPin className="size-3.5 shrink-0 text-primary" />
-                <span>{record.location || "—"}</span>
+            <div className="rounded-xl border border-border/80 bg-card p-3">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Event Location
+              </p>
+              <p className="mt-1 flex items-start gap-1.5 font-medium text-foreground">
+                <MapPin className="mt-0.5 size-3.5 shrink-0 text-terracotta" />
+                <span className="break-words">{record.location || "—"}</span>
               </p>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-border/70 bg-card p-3">
-                <p className="text-xs text-muted-foreground">Customer</p>
-                <p className="mt-0.5 font-medium text-foreground">
+              <div className="min-w-0 rounded-xl border border-border/80 bg-card p-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Customer
+                </p>
+                <p className="mt-0.5 truncate font-medium text-foreground">
                   {record.customer?.name || "Customer"}
                 </p>
                 {record.customer?.email ? (
@@ -200,9 +212,11 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
                 ) : null}
               </div>
 
-              <div className="rounded-xl border border-border/70 bg-card p-3">
-                <p className="text-xs text-muted-foreground">Catering Partner</p>
-                <p className="mt-0.5 font-medium text-foreground">
+              <div className="min-w-0 rounded-xl border border-border/80 bg-card p-3">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Catering Partner
+                </p>
+                <p className="mt-0.5 truncate font-medium text-foreground">
                   {record.manager?.businessName ||
                     record.manager?.name ||
                     "Assigned Caterer"}
@@ -221,26 +235,26 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
             </div>
 
             {record.specialInstructions ? (
-              <div className="rounded-xl border border-border/70 bg-muted/40 p-3">
+              <div className="rounded-xl border border-border/80 bg-secondary/40 p-3">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Special Instructions
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-foreground">
+                <p className="mt-1 break-words text-xs leading-relaxed text-foreground">
                   {record.specialInstructions}
                 </p>
               </div>
             ) : null}
 
             {record.payment ? (
-              <div className="space-y-1.5 rounded-xl border border-border/80 bg-secondary/30 p-3.5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="space-y-1.5 rounded-xl border border-gold/30 bg-secondary/35 p-3.5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-forest">
                   Payment Record
                 </p>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-mono text-foreground">
+                  <span className="break-all font-mono text-foreground">
                     {record.payment.transactionId || "—"}
                   </span>
-                  <span className="font-medium capitalize text-foreground">
+                  <span className="font-medium tabular-nums capitalize text-foreground">
                     {record.payment.status} · ৳
                     {Number(record.payment.amount || 0).toLocaleString()}
                   </span>
@@ -256,12 +270,12 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
             <Separator />
 
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="font-heading text-base font-semibold text-foreground">
                   Included Menu Snapshot ({menuItems.length})
                 </h4>
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <UtensilsCrossed className="size-3.5 text-primary" />
+                  <UtensilsCrossed className="size-3.5 text-gold" />
                   Locked at booking
                 </span>
               </div>
@@ -274,14 +288,17 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
                   {menuItems.map((item, idx) => (
                     <div
                       key={`${item.name}-${idx}`}
-                      className="rounded-lg border border-border/80 bg-secondary/20 p-2.5"
+                      className="rounded-xl border border-border/80 bg-secondary/25 p-2.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-xs font-semibold text-foreground">
                           {item.name}
                         </span>
                         {item.foodCategory ? (
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge
+                            variant="secondary"
+                            className="shrink-0 text-[10px]"
+                          >
                             {item.foodCategory}
                           </Badge>
                         ) : null}
@@ -308,7 +325,7 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
                     {statusHistory.map((entry, idx) => (
                       <li
                         key={`${entry.status}-${idx}`}
-                        className="rounded-lg border border-border/70 bg-card px-3 py-2 text-xs"
+                        className="rounded-xl border border-border/80 bg-card px-3 py-2.5 text-xs"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <Badge
@@ -321,12 +338,12 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
                             {STATUS_LABELS[entry.status] || entry.status}
                           </Badge>
                           <span className="inline-flex items-center gap-1 text-muted-foreground">
-                            <Clock className="size-3" />
+                            <Clock className="size-3 text-gold" />
                             {formatDate(entry.timestamp, true)}
                           </span>
                         </div>
                         {entry.note ? (
-                          <p className="mt-1 text-muted-foreground">
+                          <p className="mt-1.5 break-words text-muted-foreground">
                             {entry.note}
                           </p>
                         ) : null}
