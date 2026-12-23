@@ -1,29 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Clock,
   CreditCard,
-  Loader2,
+  Eye,
   Receipt,
-  RotateCcw,
   Search,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
-import { apiGet, apiPatch } from "@/lib/api-client";
+import { apiGet } from "@/lib/api-client";
+import { TransactionDetailsDialog } from "@/components/payments/TransactionDetailsDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -60,8 +52,9 @@ function getPaymentStatusClass(status) {
       return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
     case "refunded":
       return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400";
+    case "pending":
+      return "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300";
     case "failed":
-    case "cancelled":
       return "border-destructive/30 bg-destructive/10 text-destructive";
     default:
       return "";
@@ -73,10 +66,12 @@ export default function AdminTransactionsPage() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
-  const [refundTarget, setRefundTarget] = useState(null);
-  const [refunding, setRefunding] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] = useState(null);
+  const requestSeqRef = useRef(0);
 
-  const loadTransactions = useCallback(async (statusVal, queryText) => {
+  const loadTransactions = useCallback(async (statusVal, queryText, signal) => {
+    const reqId = ++requestSeqRef.current;
+    setLoading(true);
     try {
       const params = new URLSearchParams();
       if (statusVal !== "all") params.set("status", statusVal);
@@ -84,40 +79,30 @@ export default function AdminTransactionsPage() {
       const qs = params.toString();
       const res = await apiGet(`/api/payments/admin${qs ? `?${qs}` : ""}`, {
         auth: true,
+        signal,
       });
+      if (reqId !== requestSeqRef.current) return;
       setData(res?.data || null);
     } catch (err) {
+      if (err?.name === "AbortError" || reqId !== requestSeqRef.current) return;
       toast.error(err?.message || "Failed to load transactions.");
     } finally {
-      setLoading(false);
+      if (reqId === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      loadTransactions(statusFilter, search);
+      loadTransactions(statusFilter, search, controller.signal);
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [statusFilter, search, loadTransactions]);
-
-  const handleRefund = async () => {
-    if (!refundTarget) return;
-    setRefunding(true);
-    try {
-      await apiPatch(
-        `/api/payments/admin/${refundTarget.id}/refund`,
-        {},
-        { auth: true }
-      );
-      toast.success("Transaction refunded successfully.");
-      setRefundTarget(null);
-      await loadTransactions(statusFilter, search);
-    } catch (err) {
-      toast.error(err?.message || "Failed to refund transaction.");
-    } finally {
-      setRefunding(false);
-    }
-  };
 
   const summary = data?.summary || {
     totalRevenueReceived: 0,
@@ -158,11 +143,11 @@ export default function AdminTransactionsPage() {
     <div className="space-y-6">
       <div className="space-y-1">
         <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Transactions & Refunds
+          Payment Transactions
         </h2>
         <p className="text-sm text-muted-foreground">
-          Track SSLCommerz payments, monitor completed events awaiting payment,
-          and issue refunds when needed.
+          Monitor verified SSLCommerz settlements, inspect individual receipts,
+          and track completed events awaiting customer payment.
         </p>
       </div>
 
@@ -219,11 +204,10 @@ export default function AdminTransactionsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
                     <SelectItem value="paid">Paid</SelectItem>
-                    <SelectItem value="refunded">Refunded</SelectItem>
-                    <SelectItem value="initiated">Initiated</SelectItem>
                     <SelectItem value="failed">Failed</SelectItem>
-                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                    <SelectItem value="refunded">Refunded</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -252,10 +236,11 @@ export default function AdminTransactionsPage() {
                       <TableHead>Customer</TableHead>
                       <TableHead>Caterer</TableHead>
                       <TableHead>Package</TableHead>
+                      <TableHead>Method</TableHead>
                       <TableHead className="text-right">Amount</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead>Date</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
+                      <TableHead className="text-right">Details</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -280,6 +265,9 @@ export default function AdminTransactionsPage() {
                         <TableCell>
                           {payment.packageNameSnapshot || "—"}
                         </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {payment.cardType || payment.paymentMethod || "—"}
+                        </TableCell>
                         <TableCell className="text-right font-medium">
                           ৳{Number(payment.amount || 0).toLocaleString()}
                         </TableCell>
@@ -297,20 +285,15 @@ export default function AdminTransactionsPage() {
                           {formatDate(payment.paidAt || payment.createdAt)}
                         </TableCell>
                         <TableCell className="text-right">
-                          {payment.status === "paid" ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setRefundTarget(payment)}
-                            >
-                              <RotateCcw className="size-3.5" />
-                              Refund
-                            </Button>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">
-                              —
-                            </span>
-                          )}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setSelectedTransaction(payment)}
+                          >
+                            <Eye className="size-3.5" />
+                            View
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -392,51 +375,13 @@ export default function AdminTransactionsPage() {
         </TabsContent>
       </Tabs>
 
-      <Dialog
-        open={Boolean(refundTarget)}
+      <TransactionDetailsDialog
+        payment={selectedTransaction}
+        open={Boolean(selectedTransaction)}
         onOpenChange={(open) => {
-          if (!open) setRefundTarget(null);
+          if (!open) setSelectedTransaction(null);
         }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif">Confirm Refund</DialogTitle>
-            <DialogDescription>
-              Issue a refund for transaction{" "}
-              <span className="font-mono font-medium text-foreground">
-                {refundTarget?.transactionId}
-              </span>{" "}
-              (৳{Number(refundTarget?.amount || 0).toLocaleString()})? This
-              updates the payment and booking payment status to refunded.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setRefundTarget(null)}
-              disabled={refunding}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={handleRefund}
-              disabled={refunding}
-            >
-              {refunding ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Refunding...
-                </>
-              ) : (
-                "Confirm Refund"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      />
     </div>
   );
 }

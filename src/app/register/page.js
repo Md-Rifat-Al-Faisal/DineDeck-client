@@ -1,11 +1,12 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { useAuth } from "@/context/AuthContext";
+import { getDashboardPath, useAuth } from "@/context/AuthContext";
+import { sanitizeNextPath } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -19,19 +20,35 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
+const PHONE_PATTERN = /^[0-9+\-\s()]{7,25}$/;
+
+function isValidOptionalUrl(value) {
+  if (!value) return true;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { register, loginWithGoogle } = useAuth();
+  const {
+    user,
+    loading: authLoading,
+    isAuthenticated,
+    register,
+    loginWithGoogle,
+  } = useAuth();
 
-  const rawNext = searchParams.get("next");
-  const nextPath =
-    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
-      ? rawNext
-      : null;
+  const nextPath = sanitizeNextPath(searchParams.get("next"));
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [image, setImage] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -39,9 +56,41 @@ function RegisterForm() {
   const [googlePending, setGooglePending] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (!authLoading && isAuthenticated && user) {
+      router.replace(nextPath || getDashboardPath(user.role));
+    }
+  }, [authLoading, isAuthenticated, user, nextPath, router]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phone.trim();
+    const trimmedImage = image.trim();
+
+    if (!trimmedName || trimmedName.length > 100) {
+      const msg = "Please enter your full name (1–100 characters).";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    if (trimmedPhone && !PHONE_PATTERN.test(trimmedPhone)) {
+      const msg = "Please enter a valid phone number (e.g. +880 1711-223344).";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    if (trimmedImage && !isValidOptionalUrl(trimmedImage)) {
+      const msg = "Profile photo URL must start with https:// or http://.";
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
 
     if (password.length < 8) {
       const msg = "Password must be at least 8 characters long.";
@@ -59,13 +108,26 @@ function RegisterForm() {
 
     setSubmitting(true);
     try {
-      await register({
-        name: name.trim(),
-        email: email.trim(),
+      const result = await register({
+        name: trimmedName,
+        email: trimmedEmail,
         password,
+        phone: trimmedPhone,
+        image: trimmedImage,
       });
+
+      if (!result?.sessionEstablished) {
+        toast.success("Account created! Please sign in to continue.");
+        router.replace(
+          nextPath
+            ? `/login?next=${encodeURIComponent(nextPath)}`
+            : "/login"
+        );
+        return;
+      }
+
       toast.success("Account created! Welcome to DineDeck.");
-      router.replace(nextPath || "/dashboard/customer");
+      router.replace(nextPath || getDashboardPath(result.user?.role));
     } catch (err) {
       const msg = err?.message || "Could not create account.";
       setError(msg);
@@ -119,6 +181,7 @@ function RegisterForm() {
                 type="text"
                 autoComplete="name"
                 placeholder="Amina Rahman"
+                maxLength={100}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -140,6 +203,38 @@ function RegisterForm() {
               />
             </div>
 
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="register-phone">
+                  Phone <span className="text-xs text-muted-foreground">(Optional)</span>
+                </Label>
+                <Input
+                  id="register-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder="+880 1711-000000"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  disabled={submitting || googlePending}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="register-image">
+                  Photo URL{" "}
+                  <span className="text-xs text-muted-foreground">(Optional)</span>
+                </Label>
+                <Input
+                  id="register-image"
+                  type="url"
+                  placeholder="https://..."
+                  value={image}
+                  onChange={(e) => setImage(e.target.value)}
+                  disabled={submitting || googlePending}
+                />
+              </div>
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="register-password">Password</Label>
               <div className="relative">
@@ -152,6 +247,7 @@ function RegisterForm() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={8}
+                  maxLength={128}
                   disabled={submitting || googlePending}
                   className="pr-9"
                 />
@@ -184,6 +280,7 @@ function RegisterForm() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
                 minLength={8}
+                maxLength={128}
                 disabled={submitting || googlePending}
               />
             </div>
@@ -239,7 +336,11 @@ function RegisterForm() {
           <span>
             Already have an account?{" "}
             <Link
-              href="/login"
+              href={
+                nextPath
+                  ? `/login?next=${encodeURIComponent(nextPath)}`
+                  : "/login"
+              }
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
               Sign in

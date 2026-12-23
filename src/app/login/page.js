@@ -3,9 +3,10 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, ChevronDown, Eye, EyeOff, Loader2 } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { getDashboardPath, useAuth } from "@/context/AuthContext";
+import { sanitizeNextPath } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -31,13 +32,8 @@ function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
   const [error, setError] = useState("");
-  const [showDemo, setShowDemo] = useState(false);
 
-  const rawNext = searchParams.get("next");
-  const nextPath =
-    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
-      ? rawNext
-      : null;
+  const nextPath = sanitizeNextPath(searchParams.get("next"));
 
   useEffect(() => {
     if (!authLoading && isAuthenticated && user) {
@@ -74,12 +70,6 @@ function LoginForm() {
       toast.error(message);
       setGooglePending(false);
     }
-  };
-
-  const fillDemo = (demoEmail, demoPassword) => {
-    setEmail(demoEmail);
-    setPassword(demoPassword);
-    setError("");
   };
 
   return (
@@ -195,53 +185,17 @@ function LoginForm() {
             )}
             {googlePending ? "Redirecting..." : "Continue with Google"}
           </Button>
-
-          <div className="rounded-lg border border-border/70 bg-muted/40 p-3">
-            <button
-              type="button"
-              onClick={() => setShowDemo((prev) => !prev)}
-              disabled={submitting || googlePending}
-              className="flex w-full items-center justify-between text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
-            >
-              <span>Demo Credentials</span>
-              <ChevronDown
-                className={`size-3.5 transition-transform ${
-                  showDemo ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-            {showDemo && (
-              <div className="mt-2.5 grid grid-cols-2 gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={submitting || googlePending}
-                  onClick={() => fillDemo("admin@dinedeck.com", "ChangeMe123!")}
-                >
-                  Fill Admin
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={submitting || googlePending}
-                  onClick={() =>
-                    fillDemo("manager@dinedeck.com", "Manager123!")
-                  }
-                >
-                  Fill Manager
-                </Button>
-              </div>
-            )}
-          </div>
         </CardContent>
 
         <CardFooter className="justify-center text-sm text-muted-foreground">
           <span>
             New to DineDeck?{" "}
             <Link
-              href="/register"
+              href={
+                nextPath
+                  ? `/register?next=${encodeURIComponent(nextPath)}`
+                  : "/register"
+              }
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
               Create an account

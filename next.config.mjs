@@ -1,3 +1,9 @@
+const backendOrigin = (
+  process.env.API_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:5000"
+).replace(/\/+$/, "");
+
 const nextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -16,6 +22,14 @@ const nextConfig = {
         as: "*.css",
       },
     },
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${backendOrigin}/api/:path*`,
+      },
+    ];
   },
 };
 

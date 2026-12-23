@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   Loader2,
   MessageSquare,
+  RotateCcw,
   Send,
   Sparkles,
   Trash2,
@@ -20,8 +21,8 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
 
 const STARTER_PROMPTS = [
-  "Best wedding package for 150 guests under ৳200,000?",
-  "Corporate lunch options for 50 people",
+  "Best wedding package for 150 guests under ৳250,000?",
+  "Options for 80 guests with a ৳40,000 budget?",
   "How does pay-after-completion work?",
 ];
 
@@ -54,20 +55,26 @@ export function CateringAssistant() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open]);
 
-  async function handleOpen() {
-    setOpen(true);
-    if (statusChecked) {
-      return;
-    }
-    setStatusChecked(true);
+  async function checkAiStatus() {
     try {
-      const data = await apiGet("/api/ai/status");
-      if (typeof data?.configured === "boolean") {
-        setConfigured(data.configured);
+      const response = await apiGet("/api/ai/status");
+      const isConfigured = response?.data?.configured;
+      if (typeof isConfigured === "boolean") {
+        setConfigured(isConfigured);
+        setStatusChecked(true);
       }
     } catch {
-      setConfigured(false);
+      // Allow re-checking on subsequent opens if the status request failed transiently
+      setStatusChecked(false);
     }
+  }
+
+  async function handleOpen() {
+    setOpen(true);
+    if (statusChecked && configured) {
+      return;
+    }
+    await checkAiStatus();
   }
 
   function handleClear() {
@@ -77,42 +84,61 @@ export function CateringAssistant() {
     setMessages([]);
   }
 
-  async function sendMessage(rawText) {
-    const trimmed = rawText.trim();
+  async function sendMessage(rawText, options = {}) {
+    const trimmed = typeof rawText === "string" ? rawText.trim() : "";
     if (!trimmed || isLoading) {
       return;
     }
 
-    const history = messages
-      .filter((msg) => !msg.isError && (msg.role === "user" || msg.role === "model"))
+    const { isRetry = false, errorMessageId = null } = options;
+
+    const baseMessages =
+      isRetry && errorMessageId
+        ? messages.filter((msg) => msg.id !== errorMessageId)
+        : messages;
+
+    const history = baseMessages
+      .filter(
+        (msg) => !msg.isError && (msg.role === "user" || msg.role === "model")
+      )
       .slice(-6)
       .map((msg) => ({ role: msg.role, text: msg.text }));
 
-    nextIdRef.current += 1;
-    const userMessage = {
-      id: `user-${nextIdRef.current}`,
-      role: "user",
-      text: trimmed,
-    };
+    if (isRetry && errorMessageId) {
+      setMessages(baseMessages);
+    } else {
+      nextIdRef.current += 1;
+      const userMessage = {
+        id: `user-${nextIdRef.current}`,
+        role: "user",
+        text: trimmed,
+      };
+      setMessages((prev) => [...prev, userMessage]);
+      setInput("");
+    }
 
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
     setIsLoading(true);
 
     try {
-      const data = await apiPost("/api/ai/chat", {
+      const response = await apiPost("/api/ai/chat", {
         message: trimmed,
         history,
       });
 
-      const replyText =
-        data?.reply ||
-        data?.message ||
-        "I found a few details for you, though no additional text was returned.";
+      const result = response?.data;
+      if (typeof result?.reply !== "string" || !result.reply.trim()) {
+        throw new Error("The assistant returned an invalid response.");
+      }
 
-      const suggestedPackages = Array.isArray(data?.suggestedPackages)
-        ? data.suggestedPackages
+      const replyText = result.reply.trim();
+      const suggestedPackages = Array.isArray(result.suggestedPackages)
+        ? result.suggestedPackages.filter(
+            (pkg) => pkg && typeof pkg.id === "string" && pkg.name
+          )
         : [];
+
+      setConfigured(true);
+      setStatusChecked(true);
 
       nextIdRef.current += 1;
       setMessages((prev) => [
@@ -125,7 +151,9 @@ export function CateringAssistant() {
         },
       ]);
     } catch (err) {
-      let errorText = "Sorry, I could not connect to the catering assistant right now. Please try again.";
+      let errorText =
+        err?.message ||
+        "Sorry, I could not connect to the catering assistant right now. Please try again.";
       let toastText = err?.message || "Failed to reach DineDeck AI.";
 
       if (err?.status === 503) {
@@ -137,6 +165,10 @@ export function CateringAssistant() {
         errorText =
           "You have reached the temporary rate limit. Please wait a moment before sending another question.";
         toastText = "Rate limit reached. Please try again shortly.";
+      } else if (err?.status === 504) {
+        errorText =
+          "The assistant took too long to respond. Click Retry to try again.";
+        toastText = "AI request timed out.";
       }
 
       toast.error(toastText);
@@ -148,6 +180,7 @@ export function CateringAssistant() {
           role: "model",
           text: errorText,
           isError: true,
+          retryPrompt: trimmed,
         },
       ]);
     } finally {
@@ -211,11 +244,20 @@ export function CateringAssistant() {
           </div>
 
           {!configured && (
-            <div className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
-              <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-700" />
-              <span>
-                AI assistant is not configured yet. Live responses may be unavailable.
-              </span>
+            <div className="flex items-start justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-700" />
+                <span>
+                  AI assistant is not configured yet. Live responses may be unavailable.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={checkAiStatus}
+                className="shrink-0 font-medium underline underline-offset-2 hover:text-amber-950"
+              >
+                Recheck
+              </button>
             </div>
           )}
 
@@ -268,7 +310,23 @@ export function CateringAssistant() {
                             : "rounded-bl-sm border border-border bg-secondary/80 text-secondary-foreground"
                       )}
                     >
-                      {msg.text}
+                      <p>{msg.text}</p>
+                      {msg.isError && msg.retryPrompt && (
+                        <button
+                          type="button"
+                          disabled={isLoading}
+                          onClick={() =>
+                            sendMessage(msg.retryPrompt, {
+                              isRetry: true,
+                              errorMessageId: msg.id,
+                            })
+                          }
+                          className="mt-2 inline-flex items-center gap-1 rounded-md border border-destructive/30 bg-background/80 px-2 py-1 text-[11px] font-medium text-destructive transition-colors hover:bg-background disabled:opacity-50"
+                        >
+                          <RotateCcw className="size-3" />
+                          Retry
+                        </button>
+                      )}
                     </div>
 
                     {msg.role === "model" &&
@@ -279,6 +337,7 @@ export function CateringAssistant() {
                             <Link
                               key={pkg.id}
                               href={`/packages/${pkg.id}`}
+                              onClick={() => setOpen(false)}
                               className="group flex items-center justify-between gap-2 rounded-xl border border-border bg-card p-2.5 text-left transition-colors hover:border-primary/50 hover:bg-secondary/40"
                             >
                               <div className="min-w-0 flex-1">
@@ -289,7 +348,7 @@ export function CateringAssistant() {
                                   {pkg.category && (
                                     <Badge
                                       variant="secondary"
-                                      className="h-4 px-1.5 text-[10px]"
+                                      className="h-4 shrink-0 px-1.5 text-[10px]"
                                     >
                                       {pkg.category}
                                     </Badge>
@@ -300,6 +359,14 @@ export function CateringAssistant() {
                                   {" · "}
                                   Min {pkg.minGuests ?? 1} guests
                                 </p>
+                                {typeof pkg.estimatedTotal === "number" &&
+                                  pkg.guestCount && (
+                                    <p className="mt-0.5 text-[11px] font-medium text-primary">
+                                      Exact total: ৳
+                                      {Number(pkg.estimatedTotal).toLocaleString()}{" "}
+                                      for {pkg.guestCount} guests
+                                    </p>
+                                  )}
                               </div>
                               <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" />
                             </Link>

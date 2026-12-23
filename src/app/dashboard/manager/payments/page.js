@@ -5,12 +5,15 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Eye,
   Receipt,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiGet } from "@/lib/api-client";
+import { TransactionDetailsDialog } from "@/components/payments/TransactionDetailsDialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -55,6 +58,7 @@ function getStatusClass(status) {
 export default function ManagerPaymentsPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [selectedTransaction, setSelectedTransaction] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -198,7 +202,8 @@ export default function ManagerPaymentsPage() {
                           <TableHead>Amount</TableHead>
                           <TableHead>Status</TableHead>
                           <TableHead>Method</TableHead>
-                          <TableHead className="pr-4 text-right">Date</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead className="pr-4 text-right">Details</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -228,8 +233,19 @@ export default function ManagerPaymentsPage() {
                             <TableCell className="text-muted-foreground">
                               {p.cardType || p.paymentMethod || "—"}
                             </TableCell>
-                            <TableCell className="pr-4 text-right text-muted-foreground">
+                            <TableCell className="text-muted-foreground">
                               {formatDate(p.paidAt || p.createdAt)}
+                            </TableCell>
+                            <TableCell className="pr-4 text-right">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setSelectedTransaction(p)}
+                              >
+                                <Eye className="size-3.5" />
+                                View
+                              </Button>
                             </TableCell>
                           </TableRow>
                         ))}
@@ -304,6 +320,14 @@ export default function ManagerPaymentsPage() {
           </Tabs>
         </>
       )}
+
+      <TransactionDetailsDialog
+        payment={selectedTransaction}
+        open={Boolean(selectedTransaction)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedTransaction(null);
+        }}
+      />
     </div>
   );
 }

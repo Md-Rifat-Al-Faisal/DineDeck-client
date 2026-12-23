@@ -36,6 +36,10 @@ function PaymentCancelContent() {
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
   const tranId = searchParams.get("tranId") || "";
+  const bookingId = searchParams.get("bookingId") || "";
+  const bookingsHref = bookingId
+    ? `/dashboard/customer/bookings/${encodeURIComponent(bookingId)}`
+    : "/dashboard/customer/bookings";
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-lg items-center justify-center px-4 py-12">
@@ -80,8 +84,8 @@ function PaymentCancelContent() {
             <Link
               href={
                 user
-                  ? "/dashboard/customer/bookings"
-                  : "/login?next=/dashboard/customer/bookings"
+                  ? bookingsHref
+                  : `/login?next=${encodeURIComponent(bookingsHref)}`
               }
               className={buttonVariants({
                 variant: "default",

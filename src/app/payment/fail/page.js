@@ -22,6 +22,8 @@ const REASON_MESSAGES = {
     "SSLCommerz payment validation could not confirm this transaction.",
   invalid_callback:
     "The payment gateway callback returned incomplete or unrecognized parameters.",
+  transaction_refunded:
+    "This transaction was previously refunded and cannot be re-settled.",
 };
 
 function PaymentFailFallback() {
@@ -43,7 +45,11 @@ function PaymentFailContent() {
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
   const tranId = searchParams.get("tranId") || "";
+  const bookingId = searchParams.get("bookingId") || "";
   const reason = searchParams.get("reason") || "";
+  const retryHref = bookingId
+    ? `/dashboard/customer/bookings/${encodeURIComponent(bookingId)}`
+    : "/dashboard/customer/bookings";
 
   const reasonText =
     REASON_MESSAGES[reason] ||
@@ -93,8 +99,8 @@ function PaymentFailContent() {
               <Link
                 href={
                   user
-                    ? "/dashboard/customer/bookings"
-                    : "/login?next=/dashboard/customer/bookings"
+                    ? retryHref
+                    : `/login?next=${encodeURIComponent(retryHref)}`
                 }
                 className={buttonVariants({
                   variant: "default",
