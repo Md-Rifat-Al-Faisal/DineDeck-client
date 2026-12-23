@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { UI } from "@/lib/ui-theme";
 
 const PHONE_PATTERN = /^[0-9+\-\s()]{7,25}$/;
 
@@ -151,10 +152,10 @@ function RegisterForm() {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center px-4 py-12 sm:px-6">
-      <Card className="w-full max-w-md border-border/80 shadow-sm">
+    <div className={UI.page.centered}>
+      <Card className={UI.card.auth}>
         <CardHeader className="space-y-1.5 text-center">
-          <CardTitle className="font-serif text-2xl font-semibold">
+          <CardTitle className="font-heading text-2xl font-semibold">
             Create your account
           </CardTitle>
           <CardDescription>
@@ -367,7 +368,7 @@ export default function RegisterPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
+        <div className={UI.page.centered}>
           <Loader2 className="size-6 animate-spin text-primary" />
         </div>
       }

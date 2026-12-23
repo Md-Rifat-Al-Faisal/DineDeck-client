@@ -16,6 +16,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { UI } from "@/lib/ui-theme";
 import { cn } from "cn";
 
 function renderNavIcon(icon) {
@@ -87,16 +88,16 @@ export function DashboardShell({ title, roleLabel, navItems = [], children }) {
 
   const renderSidebarBody = (onNavigate) => (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-2 border-b border-sidebar-border px-5 py-4">
+      <div className={UI.sidebar.brandBar}>
         <Link
           href="/"
           onClick={onNavigate}
           className="flex items-center gap-2.5 text-sidebar-foreground transition-opacity hover:opacity-85"
         >
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <span className={UI.sidebar.brandIcon}>
             <UtensilsCrossed className="size-4" />
           </span>
-          <span className="font-serif text-lg font-semibold tracking-tight">
+          <span className={UI.sidebar.brandText}>
             DineDeck
           </span>
         </Link>
@@ -107,7 +108,7 @@ export function DashboardShell({ title, roleLabel, navItems = [], children }) {
         ) : null}
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+      <nav className={UI.sidebar.nav}>
         {navItems.map((item) => {
           const active = isNavActive(item.href);
           return (
@@ -116,10 +117,8 @@ export function DashboardShell({ title, roleLabel, navItems = [], children }) {
               href={item.href}
               onClick={onNavigate}
               className={cn(
-                "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                active
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                UI.sidebar.link,
+                active ? UI.sidebar.linkActive : UI.sidebar.linkInactive
               )}
             >
               {renderNavIcon(item.icon)}
@@ -129,9 +128,9 @@ export function DashboardShell({ title, roleLabel, navItems = [], children }) {
         })}
       </nav>
 
-      <div className="mt-auto space-y-3 border-t border-sidebar-border p-4">
+      <div className={UI.sidebar.footer}>
         {user ? (
-          <div className="flex items-center gap-3 rounded-lg border border-sidebar-border/80 bg-background/60 px-3 py-2.5">
+          <div className={UI.sidebar.userCard}>
             <SidebarUserAvatar user={user} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-foreground">
@@ -172,13 +171,13 @@ export function DashboardShell({ title, roleLabel, navItems = [], children }) {
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-sidebar-border lg:bg-sidebar lg:text-sidebar-foreground">
+    <div className={UI.sidebar.shell}>
+      <aside className={UI.sidebar.aside}>
         {renderSidebarBody(undefined)}
       </aside>
 
-      <div className="flex min-h-screen flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border/80 bg-background/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+      <div className={UI.sidebar.mainOffset}>
+        <header className={UI.sidebar.topbar}>
           <div className="flex items-center gap-3">
             <div className="lg:hidden">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -195,7 +194,7 @@ export function DashboardShell({ title, roleLabel, navItems = [], children }) {
                 </SheetTrigger>
                 <SheetContent
                   side="left"
-                  className="w-72 gap-0 bg-sidebar p-0 text-sidebar-foreground"
+                  className={UI.sidebar.mobileSheet}
                 >
                   <SheetHeader className="sr-only">
                     <SheetTitle>{title || "Dashboard Navigation"}</SheetTitle>
@@ -206,7 +205,7 @@ export function DashboardShell({ title, roleLabel, navItems = [], children }) {
             </div>
 
             <div className="flex min-w-0 items-center gap-2.5">
-              <h1 className="truncate font-serif text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+              <h1 className={UI.sidebar.topbarTitle}>
                 {title || "Dashboard"}
               </h1>
             </div>
@@ -227,8 +226,8 @@ export function DashboardShell({ title, roleLabel, navItems = [], children }) {
           ) : null}
         </header>
 
-        <div className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="mx-auto w-full max-w-6xl">{children}</div>
+        <div className={UI.sidebar.contentWrap}>
+          <div className={UI.sidebar.contentInner}>{children}</div>
         </div>
       </div>
     </div>

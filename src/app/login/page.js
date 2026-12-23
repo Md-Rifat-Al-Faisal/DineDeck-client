@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { UI } from "@/lib/ui-theme";
 
 function LoginForm() {
   const router = useRouter();
@@ -73,10 +74,10 @@ function LoginForm() {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12 sm:px-6">
-      <Card className="w-full max-w-md border-border/80 shadow-sm">
+    <div className={UI.page.centered}>
+      <Card className={UI.card.auth}>
         <CardHeader className="space-y-1.5 text-center">
-          <CardTitle className="font-serif text-2xl font-semibold">
+          <CardTitle className="font-heading text-2xl font-semibold">
             Welcome back
           </CardTitle>
           <CardDescription>
@@ -211,7 +212,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
+        <div className={UI.page.centered}>
           <Loader2 className="size-6 animate-spin text-primary" />
         </div>
       }

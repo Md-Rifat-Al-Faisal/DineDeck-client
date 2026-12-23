@@ -44,6 +44,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 
 const BOOKING_STATUS_OPTIONS = [
   { value: "all", label: "All Booking Statuses" },
@@ -74,22 +75,6 @@ function formatDate(value) {
     month: "short",
     day: "numeric",
   });
-}
-
-function getStatusBadgeClass(status) {
-  switch (status) {
-    case "completed":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-    case "cancelled":
-    case "rejected":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
-    case "confirmed":
-    case "preparation":
-    case "in_progress":
-      return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400";
-    default:
-      return "";
-  }
 }
 
 function AdminBookingsContent() {
@@ -246,13 +231,13 @@ function AdminBookingsContent() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className={UI.page.dashboard}>
+      <div className={UI.section.dashboardHeader}>
         <div className="space-y-1">
-          <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h2 className={UI.section.dashboardTitle}>
             All Bookings Monitor
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className={UI.section.dashboardSubtitle}>
             Inspect platform-wide event bookings, filter by caterer, payment, or
             event date, and apply admin moderation.
           </p>
@@ -265,16 +250,16 @@ function AdminBookingsContent() {
         ) : null}
       </div>
 
-      <Card className="border-border/80">
+      <Card className={UI.card.default}>
         <CardContent className="space-y-4 pt-6">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className={UI.input.searchIcon} />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search customer name..."
-                className="pl-9"
+                className={UI.input.withIcon}
               />
             </div>
 
@@ -333,9 +318,9 @@ function AdminBookingsContent() {
               ))}
             </div>
           ) : bookings.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 px-6 py-12 text-center">
+            <div className={UI.card.emptyDashed}>
               <CalendarCheck className="mb-3 size-8 text-muted-foreground/50" />
-              <p className="font-serif text-base font-medium text-foreground">
+              <p className="font-heading text-base font-medium text-foreground">
                 No bookings found
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -400,12 +385,11 @@ function AdminBookingsContent() {
                           {String(booking.status || "").replace("_", " ")}
                         </Badge>
                         <Badge
-                          variant={
-                            booking.paymentStatus === "paid"
-                              ? "default"
-                              : "secondary"
-                          }
-                          className="capitalize"
+                          variant="outline"
+                          className={`capitalize ${getStatusBadgeClass(
+                            booking.paymentStatus || "unpaid",
+                            "unpaid"
+                          )}`}
                         >
                           {booking.paymentStatus}
                         </Badge>

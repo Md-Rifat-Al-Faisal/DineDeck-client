@@ -18,6 +18,7 @@ import { apiGet, apiPost } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { UI } from "@/lib/ui-theme";
 import { cn } from "cn";
 
 const STARTER_PROMPTS = [
@@ -64,7 +65,6 @@ export function CateringAssistant() {
         setStatusChecked(true);
       }
     } catch {
-      // Allow re-checking on subsequent opens if the status request failed transiently
       setStatusChecked(false);
     }
   }
@@ -194,20 +194,20 @@ export function CateringAssistant() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end">
+    <div className={UI.assistant.root}>
       {open ? (
         <div
           role="dialog"
           aria-label="DineDeck AI Catering Assistant"
-          className="flex h-[520px] max-h-[80vh] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl"
+          className={UI.assistant.panel}
         >
-          <div className="flex items-center justify-between border-b border-border bg-secondary/70 px-4 py-3">
+          <div className={UI.assistant.header}>
             <div className="flex items-center gap-2.5">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+              <div className={UI.assistant.brandIcon}>
                 <Sparkles className="size-4" />
               </div>
               <div>
-                <h2 className="font-serif text-sm font-semibold leading-tight text-foreground">
+                <h2 className="font-heading text-sm font-semibold leading-tight text-foreground">
                   DineDeck Assistant
                 </h2>
                 <p className="text-[11px] text-muted-foreground">
@@ -244,9 +244,9 @@ export function CateringAssistant() {
           </div>
 
           {!configured && (
-            <div className="flex items-start justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
+            <div className={UI.assistant.warningBanner}>
               <div className="flex items-start gap-2">
-                <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-700" />
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                 <span>
                   AI assistant is not configured yet. Live responses may be unavailable.
                 </span>
@@ -254,7 +254,7 @@ export function CateringAssistant() {
               <button
                 type="button"
                 onClick={checkAiStatus}
-                className="shrink-0 font-medium underline underline-offset-2 hover:text-amber-950"
+                className="shrink-0 font-medium underline underline-offset-2"
               >
                 Recheck
               </button>
@@ -264,7 +264,7 @@ export function CateringAssistant() {
           <div className="flex-1 space-y-3 overflow-y-auto px-3.5 py-3.5">
             {messages.length === 0 ? (
               <div className="flex h-full flex-col justify-between gap-4 py-2">
-                <div className="rounded-xl border border-border bg-card p-3.5 text-sm text-foreground shadow-xs">
+                <div className={UI.assistant.welcomeCard}>
                   <p className="font-medium">Welcome to DineDeck Concierge</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     Ask about catering packages, guest budgets, menu pairings, or how our pay-after-completion booking flow works.
@@ -282,7 +282,7 @@ export function CateringAssistant() {
                         type="button"
                         onClick={() => sendMessage(prompt)}
                         disabled={isLoading}
-                        className="rounded-xl border border-border bg-card px-3 py-2 text-left text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-secondary/70 disabled:opacity-50"
+                        className={UI.assistant.promptButton}
                       >
                         {prompt}
                       </button>
@@ -302,12 +302,12 @@ export function CateringAssistant() {
                   >
                     <div
                       className={cn(
-                        "max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap",
+                        UI.assistant.bubbleBase,
                         msg.role === "user"
-                          ? "rounded-br-sm bg-primary text-primary-foreground"
+                          ? UI.assistant.userBubble
                           : msg.isError
-                            ? "rounded-bl-sm border border-destructive/30 bg-destructive/10 text-destructive"
-                            : "rounded-bl-sm border border-border bg-secondary/80 text-secondary-foreground"
+                            ? UI.assistant.errorBubble
+                            : UI.assistant.modelBubble
                       )}
                     >
                       <p>{msg.text}</p>
@@ -338,7 +338,7 @@ export function CateringAssistant() {
                               key={pkg.id}
                               href={`/packages/${pkg.id}`}
                               onClick={() => setOpen(false)}
-                              className="group flex items-center justify-between gap-2 rounded-xl border border-border bg-card p-2.5 text-left transition-colors hover:border-primary/50 hover:bg-secondary/40"
+                              className={UI.assistant.suggestionCard}
                             >
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5">
@@ -433,7 +433,7 @@ export function CateringAssistant() {
           type="button"
           onClick={handleOpen}
           aria-label="Open DineDeck AI Catering Assistant"
-          className="h-11 rounded-full px-4 shadow-lg"
+          className={UI.assistant.fab}
         >
           <Sparkles className="size-4" />
           <MessageSquare className="size-4" />

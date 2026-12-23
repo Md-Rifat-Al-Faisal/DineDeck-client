@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { UI } from "@/lib/ui-theme";
 
 const FOOD_CATEGORIES = [
   "Appetizer",
@@ -313,13 +314,13 @@ export default function ManagerPackagesPage() {
     "Select category";
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className={UI.page.dashboard}>
+      <div className={UI.section.dashboardHeader}>
         <div className="space-y-1">
-          <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h2 className={UI.section.dashboardTitle}>
             My Catering Packages
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className={UI.section.dashboardSubtitle}>
             Create fixed-price catering packages with embedded course-by-course
             menus.
           </p>
@@ -333,10 +334,10 @@ export default function ManagerPackagesPage() {
       {loading ? (
         <PackagesSkeleton />
       ) : packages.length === 0 ? (
-        <Card className="border-border/80 bg-secondary/30 p-10 text-center">
+        <Card className={UI.card.empty}>
           <div className="mx-auto max-w-md space-y-3">
             <Package className="mx-auto size-10 text-muted-foreground/50" />
-            <h3 className="font-serif text-xl font-medium text-foreground">
+            <h3 className="font-heading text-xl font-medium text-foreground">
               No catering packages yet
             </h3>
             <p className="text-sm text-muted-foreground">
@@ -358,7 +359,7 @@ export default function ManagerPackagesPage() {
             return (
               <Card
                 key={pkg.id}
-                className="flex flex-col overflow-hidden border-border/80 pt-0"
+                className={UI.card.hover}
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
                   {pkg.image ? (
@@ -403,7 +404,7 @@ export default function ManagerPackagesPage() {
                       </span>
                     </div>
 
-                    <h3 className="line-clamp-1 font-serif text-lg font-semibold text-foreground">
+                    <h3 className={`line-clamp-1 ${UI.section.cardTitle}`}>
                       {pkg.name}
                     </h3>
 

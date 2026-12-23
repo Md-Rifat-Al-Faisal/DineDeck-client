@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UI } from "@/lib/ui-theme";
 
 const HERO_IMAGE =
   "https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1400&q=80";
@@ -101,7 +102,7 @@ function CategoryCard({ category, index }) {
         href={`/packages?category=${encodeURIComponent(category.slug)}`}
         className="group block h-full"
       >
-        <Card className="flex h-full flex-col overflow-hidden border-border/80 pt-0 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+        <Card className={UI.card.hover}>
           <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
             {category.image && !imgError ? (
               <img
@@ -118,7 +119,7 @@ function CategoryCard({ category, index }) {
           </div>
           <CardContent className="flex flex-1 flex-col gap-1.5 pt-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-serif text-lg font-semibold text-foreground transition-colors group-hover:text-primary">
+              <h3 className={`${UI.section.cardTitle} transition-colors group-hover:text-primary`}>
                 {category.name}
               </h3>
               <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-1 group-hover:text-primary" />
@@ -196,8 +197,8 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col">
-      <section className="relative overflow-hidden border-b border-border/70 bg-gradient-to-b from-secondary/50 via-background to-background">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-24">
+      <section className={UI.hero.wrapper}>
+        <div className={UI.hero.container}>
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
@@ -206,18 +207,18 @@ export default function HomePage() {
           >
             <Badge
               variant="secondary"
-              className="gap-1.5 border border-border bg-background/80 px-3 py-1 text-xs font-medium"
+              className={UI.hero.badge}
             >
               <Sparkles className="size-3.5 text-primary" />
               Fixed-Price Event Catering in Dhaka
             </Badge>
 
-            <h1 className="font-serif text-4xl font-semibold tracking-tight text-foreground sm:text-5xl lg:text-[3.4rem] lg:leading-[1.12]">
+            <h1 className={UI.hero.title}>
               Curated Catering,{" "}
-              <span className="text-primary">Zero Price Haggling.</span>
+              <span className={UI.hero.highlight}>Zero Price Haggling.</span>
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            <p className={UI.hero.subtitle}>
               Compare verified per-person packages, lock in immutable menu
               snapshots, track 4-stage kitchen execution live, and pay securely
               only after your event is completed.
@@ -226,7 +227,7 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/packages"
-                className={buttonVariants({ size: "lg", className: "h-11 px-6" })}
+                className={buttonVariants({ size: "lg", className: UI.button.heroCta })}
               >
                 <span>Explore Packages</span>
                 <ArrowRight className="size-4" />
@@ -236,35 +237,35 @@ export default function HomePage() {
                 className={buttonVariants({
                   variant: "outline",
                   size: "lg",
-                  className: "h-11 px-6",
+                  className: UI.button.heroCta,
                 })}
               >
                 Become a Partner
               </Link>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 border-t border-border/80 pt-6 text-sm">
+            <div className={UI.hero.statsGrid}>
               <div>
-                <p className="font-serif text-xl font-semibold text-foreground">
+                <p className={UI.hero.statValue}>
                   100%
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className={UI.hero.statLabel}>
                   Upfront Per-Person Pricing
                 </p>
               </div>
               <div>
-                <p className="font-serif text-xl font-semibold text-foreground">
+                <p className={UI.hero.statValue}>
                   4-Stage
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className={UI.hero.statLabel}>
                   Live Execution Tracking
                 </p>
               </div>
               <div>
-                <p className="font-serif text-xl font-semibold text-foreground">
+                <p className={UI.hero.statValue}>
                   Post-Event
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className={UI.hero.statLabel}>
                   SSLCommerz Settlement
                 </p>
               </div>
@@ -277,7 +278,7 @@ export default function HomePage() {
             transition={{ duration: 0.65, delay: 0.12 }}
             className="lg:col-span-6"
           >
-            <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-muted shadow-lg">
+            <div className={UI.hero.mediaFrame}>
               <div className="aspect-[4/3] w-full">
                 <img
                   src={HERO_IMAGE}
@@ -285,13 +286,13 @@ export default function HomePage() {
                   className="h-full w-full object-cover"
                 />
               </div>
-              <div className="absolute inset-x-4 bottom-4 rounded-xl border border-border/60 bg-background/92 p-4 backdrop-blur-md sm:inset-x-6 sm:bottom-6">
+              <div className={UI.hero.mediaOverlay}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="text-xs font-medium uppercase tracking-wider text-primary">
                       Pay-After-Completion Guarantee
                     </p>
-                    <p className="font-serif text-base font-semibold text-foreground">
+                    <p className="font-heading text-base font-semibold text-foreground">
                       Settle your bill only after service is completed
                     </p>
                   </div>
@@ -303,13 +304,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <section className={UI.section.default}>
+        <div className={UI.section.header}>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            <p className={UI.section.eyebrow}>
               Browse by Occasion
             </p>
-            <h2 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
+            <h2 className={UI.section.title}>
               Catering Categories
             </h2>
           </div>
@@ -364,14 +365,14 @@ export default function HomePage() {
         )}
       </section>
 
-      <section className="border-y border-border/70 bg-secondary/30">
-        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <section className={UI.section.mutedBand}>
+        <div className={UI.section.default}>
+          <div className={UI.section.header}>
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+              <p className={UI.section.eyebrow}>
                 Chef-Crafted Selections
               </p>
-              <h2 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
+              <h2 className={UI.section.title}>
                 Featured Packages
               </h2>
             </div>
@@ -448,15 +449,15 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mb-10 max-w-2xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+      <section className={UI.section.default}>
+        <div className={UI.section.intro}>
+          <p className={UI.section.eyebrow}>
             Simple &amp; Accountable
           </p>
-          <h2 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
+          <h2 className={UI.section.title}>
             How Pay-After-Completion Works
           </h2>
-          <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+          <p className={UI.section.subtitle}>
             Designed to protect both event hosts and catering teams with clear
             milestones from booking to final settlement.
           </p>
@@ -473,18 +474,18 @@ export default function HomePage() {
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.45, delay: index * 0.08 }}
               >
-                <Card className="h-full border-border/80 bg-card">
+                <Card className={`h-full ${UI.card.default}`}>
                   <CardContent className="flex h-full flex-col gap-4 pt-2">
                     <div className="flex items-center justify-between">
                       <span className="flex size-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
                         <Icon className="size-5" />
                       </span>
-                      <span className="font-serif text-2xl font-semibold text-primary/40">
+                      <span className="font-heading text-2xl font-semibold text-primary/40">
                         {item.step}
                       </span>
                     </div>
                     <div className="space-y-1.5">
-                      <h3 className="font-serif text-lg font-semibold text-foreground">
+                      <h3 className={UI.section.cardTitle}>
                         {item.title}
                       </h3>
                       <p className="text-sm leading-relaxed text-muted-foreground">
@@ -499,13 +500,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-t border-border/70 bg-secondary/30">
-        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mb-10 max-w-2xl space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+      <section className={UI.section.topBand}>
+        <div className={UI.section.default}>
+          <div className={UI.section.intro}>
+            <p className={UI.section.eyebrow}>
               Built on Clarity
             </p>
-            <h2 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
+            <h2 className={UI.section.title}>
               Trust &amp; Transparency Highlights
             </h2>
           </div>
@@ -523,10 +524,10 @@ export default function HomePage() {
                 >
                   <Card className="h-full border-border/80 bg-background">
                     <CardContent className="space-y-3 pt-2">
-                      <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <div className={UI.card.kpiIcon}>
                         <Icon className="size-5" />
                       </div>
-                      <h3 className="font-serif text-base font-semibold text-foreground">
+                      <h3 className="font-heading text-base font-semibold text-foreground">
                         {item.title}
                       </h3>
                       <p className="text-sm leading-relaxed text-muted-foreground">
@@ -541,13 +542,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-7xl px-4 pt-16 pb-4 sm:px-6 lg:px-8">
-        <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <section className={UI.section.compactTop}>
+        <div className={UI.section.header}>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            <p className={UI.section.eyebrow}>
               Verified Post-Payment Feedback
             </p>
-            <h2 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
+            <h2 className={UI.section.title}>
               Client Testimonials
             </h2>
           </div>
@@ -642,13 +643,13 @@ export default function HomePage() {
         )}
       </section>
 
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className={UI.section.default}>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: 0.5 }}
-          className="relative overflow-hidden rounded-2xl border border-border bg-card p-8 shadow-sm sm:p-12"
+          className={UI.hero.ctaBanner}
         >
           <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
             <div className="max-w-2xl space-y-3">
@@ -656,10 +657,10 @@ export default function HomePage() {
                 <ChefHat className="size-3.5" />
                 For Catering Businesses
               </div>
-              <h2 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
+              <h2 className={UI.section.title}>
                 Partner with DineDeck to Grow Your Catering Kitchen
               </h2>
-              <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+              <p className={UI.section.subtitle}>
                 Join our curated network of Dhaka caterers. Publish fixed-price
                 packages, manage 4-stage event execution from one dashboard, and
                 receive verified SSLCommerz payouts.
@@ -668,7 +669,7 @@ export default function HomePage() {
             <div className="flex shrink-0 flex-wrap gap-3">
               <Link
                 href="/contact?type=partner"
-                className={buttonVariants({ size: "lg", className: "h-11 px-6" })}
+                className={buttonVariants({ size: "lg", className: UI.button.heroCta })}
               >
                 <span>Apply as Catering Partner</span>
                 <ArrowRight className="size-4" />
@@ -678,7 +679,7 @@ export default function HomePage() {
                 className={buttonVariants({
                   variant: "outline",
                   size: "lg",
-                  className: "h-11 px-6",
+                  className: UI.button.heroCta,
                 })}
               >
                 Learn How We Vet

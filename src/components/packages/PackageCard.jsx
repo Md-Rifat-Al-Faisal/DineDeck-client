@@ -6,6 +6,7 @@ import { ArrowRight, Building2, Star, Users, UtensilsCrossed } from "lucide-reac
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { UI } from "@/lib/ui-theme";
 
 export function PackageCard({ pkg }) {
   const [failedSrc, setFailedSrc] = useState("");
@@ -21,7 +22,7 @@ export function PackageCard({ pkg }) {
   const imageSrc = pkg?.image && pkg.image !== failedSrc ? pkg.image : "";
 
   return (
-    <Card className="group/card flex h-full flex-col overflow-hidden border-border/80 pt-0 transition-shadow duration-300 hover:shadow-md">
+    <Card className={UI.card.hover}>
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
         {imageSrc ? (
           <img
@@ -73,7 +74,7 @@ export function PackageCard({ pkg }) {
             <Building2 className="size-3.5 shrink-0 text-primary" />
             <span className="truncate">{businessName}</span>
           </p>
-          <h3 className="font-serif text-lg font-semibold leading-snug text-foreground line-clamp-1">
+          <h3 className={`${UI.section.cardTitle} leading-snug line-clamp-1`}>
             {pkg?.name}
           </h3>
         </div>

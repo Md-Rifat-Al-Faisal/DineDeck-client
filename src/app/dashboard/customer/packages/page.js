@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UI } from "@/lib/ui-theme";
 
 const PAGE_LIMIT = 9;
 
@@ -179,13 +180,13 @@ export default function CustomerExplorePackagesPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className={UI.page.dashboard}>
+      <div className={UI.section.dashboardHeader}>
         <div className="flex flex-col gap-1">
-          <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground">
+          <h2 className={UI.section.dashboardTitle}>
             Explore Catering Packages
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className={UI.section.dashboardSubtitle}>
             Browse curated chef-crafted packages ({totalCount} available) or open
             the full catalog with advanced price filters.
           </p>

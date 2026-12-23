@@ -5,6 +5,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { CateringAssistant } from "@/components/ai/CateringAssistant";
+import { UI } from "@/lib/ui-theme";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -51,12 +52,12 @@ export default function RootLayout({ children }) {
       lang="en"
       className={`${plusJakartaSans.variable} ${playfairDisplay.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
+      <body className={UI.page.shell}>
         <AuthProvider>
           <Suspense fallback={null}>
             <Navbar />
           </Suspense>
-          <main className="min-h-[calc(100vh-4rem)]">{children}</main>
+          <main className={UI.page.main}>{children}</main>
           <Suspense fallback={null}>
             <Footer />
           </Suspense>

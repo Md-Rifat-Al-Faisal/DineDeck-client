@@ -30,6 +30,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 
 const STATUS_LABELS = {
   pending: "Pending",
@@ -46,16 +47,6 @@ function formatDate(value) {
     month: "short",
     day: "numeric",
   });
-}
-
-function getStatusBadgeClass(status) {
-  switch (status) {
-    case "rejected":
-    case "cancelled":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
-    default:
-      return "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300";
-  }
 }
 
 export default function ManagerRequestsPage() {
@@ -143,12 +134,12 @@ export default function ManagerRequestsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className={UI.page.dashboard}>
       <div className="space-y-1">
-        <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h2 className={UI.section.dashboardTitle}>
           Booking Requests
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className={UI.section.dashboardSubtitle}>
           Review incoming customer requests and accept or decline events based on
           your kitchen capacity.
         </p>
@@ -161,10 +152,10 @@ export default function ManagerRequestsPage() {
           ))}
         </div>
       ) : requests.length === 0 ? (
-        <Card className="border-border/80 bg-secondary/30 p-10 text-center">
+        <Card className={UI.card.empty}>
           <div className="mx-auto max-w-md space-y-3">
             <ClipboardList className="mx-auto size-10 text-muted-foreground/50" />
-            <h3 className="font-serif text-xl font-medium text-foreground">
+            <h3 className="font-heading text-xl font-medium text-foreground">
               No booking requests yet
             </h3>
             <p className="text-sm text-muted-foreground">
@@ -176,16 +167,16 @@ export default function ManagerRequestsPage() {
       ) : (
         <div className="space-y-4">
           {requests.map((b) => (
-            <Card key={b.id} className="border-border/80">
+            <Card key={b.id} className={UI.card.default}>
               <CardContent className="flex flex-col justify-between gap-4 pt-1 lg:flex-row lg:items-center">
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <h3 className="font-serif text-lg font-semibold text-foreground">
+                    <h3 className={UI.section.cardTitle}>
                       {b.packageNameSnapshot || "Catering Package"}
                     </h3>
                     <Badge
                       variant="outline"
-                      className={getStatusBadgeClass(b.status)}
+                      className={getStatusBadgeClass(b.status, "pending")}
                     >
                       {STATUS_LABELS[b.status] || b.status}
                     </Badge>

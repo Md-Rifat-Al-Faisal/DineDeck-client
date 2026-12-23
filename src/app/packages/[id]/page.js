@@ -35,6 +35,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { UI } from "@/lib/ui-theme";
 
 const FOOD_CATEGORY_ORDER = [
   "Appetizer",
@@ -121,7 +122,7 @@ function MenuItemCard({ item }) {
 
 function PackageDetailsSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className={UI.page.container}>
       <Skeleton className="mb-6 h-8 w-40" />
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
@@ -339,7 +340,7 @@ function PackageDetailsContent() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+    <div className={UI.page.detailContainer}>
       <div className="mb-6">
         <Link
           href="/packages"
@@ -383,7 +384,7 @@ function PackageDetailsContent() {
               </Badge>
             </div>
 
-            <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            <h1 className={UI.section.pageTitle}>
               {pkg.name}
             </h1>
 
@@ -405,10 +406,10 @@ function PackageDetailsContent() {
 
           <section className="space-y-5">
             <div className="space-y-1">
-              <h2 className="font-serif text-2xl font-semibold text-foreground">
+              <h2 className={UI.section.blockTitle}>
                 Embedded Menu Items
               </h2>
-              <p className="text-sm text-muted-foreground">
+              <p className={UI.section.dashboardSubtitle}>
                 Fixed course breakdown locked into your booking snapshot.
               </p>
             </div>
@@ -443,10 +444,10 @@ function PackageDetailsContent() {
           <Separator />
 
           <section className="space-y-4">
-            <h2 className="font-serif text-2xl font-semibold text-foreground">
+            <h2 className={UI.section.blockTitle}>
               Caterer Profile
             </h2>
-            <Card className="border-border/80">
+            <Card className={UI.card.default}>
               <CardContent className="space-y-4 pt-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1">
@@ -500,10 +501,10 @@ function PackageDetailsContent() {
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-serif text-2xl font-semibold text-foreground">
+                <h2 className={UI.section.blockTitle}>
                   Verified Customer Reviews
                 </h2>
-                <p className="text-sm text-muted-foreground">
+                <p className={UI.section.dashboardSubtitle}>
                   Submitted only after completed and paid events.
                 </p>
               </div>
@@ -556,10 +557,10 @@ function PackageDetailsContent() {
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:col-span-4">
-          <Card className="border-border/80 shadow-sm">
+          <Card className={UI.card.elevated}>
             <CardHeader className="space-y-3 border-b border-border/70 pb-4">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="font-serif text-xl font-semibold">
+                <CardTitle className="font-heading text-xl font-semibold">
                   Book This Package
                 </CardTitle>
                 <Badge variant="secondary" className="gap-1 text-xs">
@@ -597,11 +598,11 @@ function PackageDetailsContent() {
                     />
                   </div>
 
-                  <div className="rounded-xl border border-border/80 bg-secondary/40 p-4">
+                  <div className={UI.card.subtle}>
                     <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                       Estimated Total
                     </p>
-                    <p className="mt-1 font-serif text-2xl font-semibold text-foreground">
+                    <p className="mt-1 font-heading text-2xl font-semibold text-foreground">
                       ৳{estimatedTotal.toLocaleString()}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -696,11 +697,11 @@ function PackageDetailsContent() {
                     />
                   </div>
 
-                  <div className="rounded-xl border border-border/80 bg-secondary/40 p-4">
+                  <div className={UI.card.subtle}>
                     <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                       Estimated Total
                     </p>
-                    <p className="mt-1 font-serif text-2xl font-semibold text-foreground">
+                    <p className="mt-1 font-heading text-2xl font-semibold text-foreground">
                       ৳{estimatedTotal.toLocaleString()}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">

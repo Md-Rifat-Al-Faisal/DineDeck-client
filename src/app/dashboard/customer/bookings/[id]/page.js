@@ -44,6 +44,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 import { cn } from "cn";
 
 const PROGRESS_STAGES = [
@@ -93,36 +94,9 @@ function formatDate(value, withTime = false) {
   );
 }
 
-function getStatusBadgeClass(status) {
-  switch (status) {
-    case "completed":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-    case "confirmed":
-    case "preparation":
-    case "in_progress":
-      return "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300";
-    case "cancelled":
-    case "rejected":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
-    default:
-      return "border-border bg-secondary text-secondary-foreground";
-  }
-}
-
-function getPaymentBadgeClass(paymentStatus) {
-  switch (paymentStatus) {
-    case "paid":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-    case "failed":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
-    default:
-      return "border-border bg-muted text-muted-foreground";
-  }
-}
-
 function BookingDetailsSkeleton() {
   return (
-    <div className="space-y-6">
+    <div className={UI.page.dashboard}>
       <Skeleton className="h-8 w-40" />
       <Skeleton className="h-36 w-full rounded-xl" />
       <Skeleton className="h-28 w-full rounded-xl" />
@@ -368,7 +342,7 @@ function BookingDetailsContent() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className={UI.page.dashboard}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/dashboard/customer/bookings"
@@ -407,7 +381,7 @@ function BookingDetailsContent() {
             existingReview ? (
               <Badge
                 variant="outline"
-                className="h-7 gap-1.5 border-emerald-500/30 bg-emerald-500/10 px-3 text-emerald-700 dark:text-emerald-400"
+                className={`h-7 gap-1.5 px-3 ${UI.badge.paid}`}
               >
                 <CheckCircle2 className="size-3.5" />
                 Review Submitted
@@ -428,7 +402,7 @@ function BookingDetailsContent() {
       </div>
 
       {canPay ? (
-        <Card className="border-primary/40 bg-accent/45">
+        <Card className={UI.card.highlighted}>
           <CardContent className="flex flex-col justify-between gap-4 pt-1 sm:flex-row sm:items-center">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-primary">
@@ -483,7 +457,10 @@ function BookingDetailsContent() {
               </Badge>
               <Badge
                 variant="outline"
-                className={getPaymentBadgeClass(booking.paymentStatus)}
+                className={getStatusBadgeClass(
+                  booking.paymentStatus,
+                  "unpaid"
+                )}
               >
                 Payment:{" "}
                 {PAYMENT_LABELS[booking.paymentStatus] || booking.paymentStatus}

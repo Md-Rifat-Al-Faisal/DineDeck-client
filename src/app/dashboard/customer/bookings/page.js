@@ -24,6 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 
 const STATUS_TABS = [
   { value: "all", label: "All" },
@@ -62,33 +63,6 @@ function formatDate(value) {
     month: "short",
     day: "numeric",
   });
-}
-
-function getStatusBadgeClass(status) {
-  switch (status) {
-    case "completed":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-    case "confirmed":
-    case "preparation":
-    case "in_progress":
-      return "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300";
-    case "cancelled":
-    case "rejected":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
-    default:
-      return "border-border bg-secondary text-secondary-foreground";
-  }
-}
-
-function getPaymentBadgeClass(paymentStatus) {
-  switch (paymentStatus) {
-    case "paid":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-    case "failed":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
-    default:
-      return "border-border bg-muted text-muted-foreground";
-  }
 }
 
 export default function CustomerBookingsPage() {
@@ -134,13 +108,13 @@ export default function CustomerBookingsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className={UI.page.dashboard}>
+      <div className={UI.section.dashboardHeader}>
         <div className="space-y-1">
-          <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h2 className={UI.section.dashboardTitle}>
             My Bookings
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className={UI.section.dashboardSubtitle}>
             Track your catering requests, event preparation stages, and
             pay-after-completion status.
           </p>
@@ -177,10 +151,10 @@ export default function CustomerBookingsPage() {
           </CardContent>
         </Card>
       ) : bookings.length === 0 ? (
-        <Card className="border-border/80 bg-secondary/30 p-10 text-center">
+        <Card className={UI.card.empty}>
           <div className="mx-auto max-w-md space-y-3">
             <CalendarDays className="mx-auto size-10 text-muted-foreground/50" />
-            <h3 className="font-serif text-xl font-medium text-foreground">
+            <h3 className="font-heading text-xl font-medium text-foreground">
               No bookings found
             </h3>
             <p className="text-sm text-muted-foreground">
@@ -198,7 +172,7 @@ export default function CustomerBookingsPage() {
         </Card>
       ) : (
         <>
-          <Card className="hidden border-border/80 md:block">
+          <Card className={`hidden md:block ${UI.table.card}`}>
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
@@ -242,7 +216,10 @@ export default function CustomerBookingsPage() {
                       <TableCell>
                         <Badge
                           variant="outline"
-                          className={getPaymentBadgeClass(b.paymentStatus)}
+                          className={getStatusBadgeClass(
+                            b.paymentStatus,
+                            "unpaid"
+                          )}
                         >
                           {PAYMENT_LABELS[b.paymentStatus] || b.paymentStatus}
                         </Badge>
@@ -293,7 +270,10 @@ export default function CustomerBookingsPage() {
                     </Badge>
                     <Badge
                       variant="outline"
-                      className={getPaymentBadgeClass(b.paymentStatus)}
+                      className={getStatusBadgeClass(
+                        b.paymentStatus,
+                        "unpaid"
+                      )}
                     >
                       Payment:{" "}
                       {PAYMENT_LABELS[b.paymentStatus] || b.paymentStatus}

@@ -26,6 +26,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UI } from "@/lib/ui-theme";
 import { cn } from "cn";
 
 const NAV_LINKS = [
@@ -103,21 +104,21 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className={UI.nav.shell}>
+      <div className={UI.nav.container}>
         <Link
           href="/"
-          className="flex items-center gap-2.5 text-foreground transition-opacity hover:opacity-85"
+          className={UI.nav.brand}
         >
-          <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <span className={UI.nav.brandIcon}>
             <UtensilsCrossed className="size-5" />
           </span>
-          <span className="font-serif text-xl font-semibold tracking-tight">
+          <span className={UI.nav.brandText}>
             DineDeck
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className={UI.nav.links}>
           {NAV_LINKS.map((item) => {
             const active = isLinkActive(item.href);
             return (
@@ -125,10 +126,8 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-secondary text-foreground"
-                    : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                  UI.nav.link,
+                  active ? UI.nav.linkActive : UI.nav.linkInactive
                 )}
               >
                 {item.label}
@@ -148,7 +147,7 @@ export function Navbar() {
                 render={
                   <Button
                     variant="ghost"
-                    className="h-10 gap-2.5 rounded-full border border-border/70 bg-background/80 pr-3 pl-1.5 hover:bg-muted/70"
+                    className={UI.nav.userTrigger}
                   />
                 }
               >
@@ -225,7 +224,7 @@ export function Navbar() {
             </SheetTrigger>
             <SheetContent side="right" className="w-72">
               <SheetHeader className="border-b border-border pb-4 text-left">
-                <SheetTitle className="flex items-center gap-2 font-serif text-lg">
+                <SheetTitle className="flex items-center gap-2 font-heading text-lg">
                   <UtensilsCrossed className="size-4 text-primary" />
                   DineDeck
                 </SheetTitle>
@@ -240,10 +239,8 @@ export function Navbar() {
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
                       className={cn(
-                        "rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                        active
-                          ? "bg-secondary text-foreground"
-                          : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                        UI.nav.mobileLink,
+                        active ? UI.nav.linkActive : UI.nav.linkInactive
                       )}
                     >
                       {item.label}

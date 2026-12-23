@@ -44,6 +44,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { UI } from "@/lib/ui-theme";
 
 const EMPTY_MANAGER_FORM = {
   name: "",
@@ -197,13 +198,13 @@ export default function AdminManagersPage() {
     : [];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className={UI.page.dashboard}>
+      <div className={UI.section.dashboardHeader}>
         <div className="space-y-1">
-          <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h2 className={UI.section.dashboardTitle}>
             Catering Managers
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className={UI.section.dashboardSubtitle}>
             Onboard catering partners, inspect their packages and bookings, and
             manage account access.
           </p>
@@ -214,16 +215,16 @@ export default function AdminManagersPage() {
         </Button>
       </div>
 
-      <Card className="border-border/80">
+      <Card className={UI.card.default}>
         <CardContent className="space-y-4 pt-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative w-full sm:max-w-sm">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className={UI.input.searchIcon} />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by name, email, or business..."
-                className="pl-9"
+                className={UI.input.withIcon}
               />
             </div>
 
@@ -246,9 +247,9 @@ export default function AdminManagersPage() {
               ))}
             </div>
           ) : managers.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 px-6 py-12 text-center">
+            <div className={UI.card.emptyDashed}>
               <Briefcase className="mb-3 size-8 text-muted-foreground/50" />
-              <p className="font-serif text-base font-medium text-foreground">
+              <p className="font-heading text-base font-medium text-foreground">
                 No catering managers found
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -291,11 +292,9 @@ export default function AdminManagersPage() {
                       </TableCell>
                       <TableCell>
                         <Badge
-                          variant={mgr.isActive ? "default" : "secondary"}
+                          variant="outline"
                           className={
-                            mgr.isActive
-                              ? "bg-emerald-600/15 text-emerald-700 hover:bg-emerald-600/20 dark:text-emerald-400"
-                              : ""
+                            mgr.isActive ? UI.badge.active : UI.badge.inactive
                           }
                         >
                           {mgr.isActive ? "Active" : "Inactive"}

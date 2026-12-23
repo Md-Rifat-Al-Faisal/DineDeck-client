@@ -40,6 +40,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { UI } from "@/lib/ui-theme";
 
 const PROMOTE_ROLES = [
   {
@@ -180,26 +181,26 @@ export default function AdminCustomersPage() {
     PROMOTE_ROLES.find((r) => r.value === selectedRole) || PROMOTE_ROLES[0];
 
   return (
-    <div className="space-y-6">
+    <div className={UI.page.dashboard}>
       <div className="space-y-1">
-        <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h2 className={UI.section.dashboardTitle}>
           Customers &amp; Role Management
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className={UI.section.dashboardSubtitle}>
           Inspect registered customer profiles, control account access, and
           assign Catering Manager or Administrator roles.
         </p>
       </div>
 
-      <Card className="border-border/80">
+      <Card className={UI.card.default}>
         <CardContent className="space-y-4 pt-6">
           <div className="relative w-full sm:max-w-sm">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className={UI.input.searchIcon} />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search customers by name or email..."
-              className="pl-9"
+              className={UI.input.withIcon}
             />
           </div>
 
@@ -210,9 +211,9 @@ export default function AdminCustomersPage() {
               ))}
             </div>
           ) : customers.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 px-6 py-12 text-center">
+            <div className={UI.card.emptyDashed}>
               <Users className="mb-3 size-8 text-muted-foreground/50" />
-              <p className="font-serif text-base font-medium text-foreground">
+              <p className="font-heading text-base font-medium text-foreground">
                 No customers found
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -249,11 +250,9 @@ export default function AdminCustomersPage() {
                       </TableCell>
                       <TableCell>
                         <Badge
-                          variant={cust.isActive ? "default" : "secondary"}
+                          variant="outline"
                           className={
-                            cust.isActive
-                              ? "bg-emerald-600/15 text-emerald-700 hover:bg-emerald-600/20 dark:text-emerald-400"
-                              : ""
+                            cust.isActive ? UI.badge.active : UI.badge.inactive
                           }
                         >
                           {cust.isActive ? "Active" : "Inactive"}

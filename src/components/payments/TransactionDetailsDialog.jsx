@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { getStatusBadgeClass } from "@/lib/ui-theme";
 
 function formatDateTime(value) {
   if (!value) return "—";
@@ -26,21 +27,6 @@ function formatDateTime(value) {
     hour: "numeric",
     minute: "2-digit",
   });
-}
-
-function getStatusBadgeClass(status) {
-  switch (status) {
-    case "paid":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-    case "refunded":
-      return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400";
-    case "pending":
-      return "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300";
-    case "failed":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
-    default:
-      return "";
-  }
 }
 
 export function TransactionDetailsDialog({ payment, open, onOpenChange }) {

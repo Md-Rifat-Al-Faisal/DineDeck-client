@@ -25,6 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 
 const PAYMENT_STATUS_LABELS = {
   paid: "Paid",
@@ -42,17 +43,6 @@ function formatDate(value) {
     month: "short",
     day: "numeric",
   });
-}
-
-function getStatusClass(status) {
-  switch (status) {
-    case "paid":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-    case "failed":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
-    default:
-      return "border-border bg-secondary text-secondary-foreground";
-  }
 }
 
 export default function ManagerPaymentsPage() {
@@ -121,12 +111,12 @@ export default function ManagerPaymentsPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className={UI.page.dashboard}>
       <div className="space-y-1">
-        <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h2 className={UI.section.dashboardTitle}>
           Revenue &amp; Payments
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className={UI.section.dashboardSubtitle}>
           Track settled SSLCommerz transactions and completed events awaiting
           customer payment.
         </p>
@@ -147,17 +137,17 @@ export default function ManagerPaymentsPage() {
             {kpiCards.map((kpi) => {
               const Icon = kpi.icon;
               return (
-                <Card key={kpi.label} className="border-border/80">
-                  <CardContent className="flex items-start justify-between gap-3 pt-1">
+                <Card key={kpi.label} className={UI.card.kpi}>
+                  <CardContent className={UI.card.kpiBody}>
                     <div className="space-y-1">
-                      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      <p className={UI.card.kpiLabel}>
                         {kpi.label}
                       </p>
-                      <p className="font-serif text-2xl font-semibold text-foreground">
+                      <p className={UI.card.kpiValue}>
                         {kpi.value}
                       </p>
                     </div>
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <span className={UI.card.kpiIcon}>
                       <Icon className="size-5" />
                     </span>
                   </CardContent>
@@ -178,10 +168,10 @@ export default function ManagerPaymentsPage() {
 
             <TabsContent value="received">
               {payments.length === 0 ? (
-                <Card className="border-border/80 bg-secondary/30 p-10 text-center">
+                <Card className={UI.card.empty}>
                   <div className="mx-auto max-w-md space-y-2">
                     <CreditCard className="mx-auto size-10 text-muted-foreground/50" />
-                    <h3 className="font-serif text-lg font-medium text-foreground">
+                    <h3 className="font-heading text-lg font-medium text-foreground">
                       No received payments yet
                     </h3>
                     <p className="text-sm text-muted-foreground">
@@ -191,7 +181,7 @@ export default function ManagerPaymentsPage() {
                   </div>
                 </Card>
               ) : (
-                <Card className="border-border/80">
+                <Card className={UI.table.card}>
                   <CardContent className="p-0">
                     <Table>
                       <TableHeader>
@@ -225,7 +215,10 @@ export default function ManagerPaymentsPage() {
                             <TableCell>
                               <Badge
                                 variant="outline"
-                                className={getStatusClass(p.status)}
+                                className={getStatusBadgeClass(
+                                  p.status,
+                                  "pending"
+                                )}
                               >
                                 {PAYMENT_STATUS_LABELS[p.status] || p.status}
                               </Badge>
@@ -258,10 +251,10 @@ export default function ManagerPaymentsPage() {
 
             <TabsContent value="awaiting">
               {awaitingBookings.length === 0 ? (
-                <Card className="border-border/80 bg-secondary/30 p-10 text-center">
+                <Card className={UI.card.empty}>
                   <div className="mx-auto max-w-md space-y-2">
                     <CheckCircle2 className="mx-auto size-10 text-muted-foreground/50" />
-                    <h3 className="font-serif text-lg font-medium text-foreground">
+                    <h3 className="font-heading text-lg font-medium text-foreground">
                       No unpaid completed events
                     </h3>
                     <p className="text-sm text-muted-foreground">
@@ -271,7 +264,7 @@ export default function ManagerPaymentsPage() {
                   </div>
                 </Card>
               ) : (
-                <Card className="border-border/80">
+                <Card className={UI.table.card}>
                   <CardContent className="p-0">
                     <Table>
                       <TableHeader>

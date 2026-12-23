@@ -7,6 +7,7 @@ import { Mail, MapPin, Phone, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { UI } from "@/lib/ui-theme";
 
 const QUICK_LINKS = [
   { href: "/", label: "Home" },
@@ -42,15 +43,15 @@ export function Footer() {
   };
 
   return (
-    <footer className="border-t border-border bg-secondary/40 text-foreground">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <footer className={UI.nav.footer}>
+      <div className={UI.nav.footerContainer}>
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <Link href="/" className="inline-flex items-center gap-2.5">
               <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <UtensilsCrossed className="size-4" />
               </span>
-              <span className="font-serif text-lg font-semibold tracking-tight">
+              <span className="font-heading text-lg font-semibold tracking-tight">
                 DineDeck
               </span>
             </Link>
@@ -65,7 +66,7 @@ export function Footer() {
                 rel="noreferrer"
                 title="DineDeck on X (Demo placeholder)"
                 aria-label="DineDeck on X (Demo placeholder)"
-                className="flex size-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                className={UI.nav.footerSocial}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -81,7 +82,7 @@ export function Footer() {
                 rel="noreferrer"
                 title="DineDeck on Instagram (Demo placeholder)"
                 aria-label="DineDeck on Instagram (Demo placeholder)"
-                className="flex size-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                className={UI.nav.footerSocial}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -104,7 +105,7 @@ export function Footer() {
                 rel="noreferrer"
                 title="DineDeck on Facebook (Demo placeholder)"
                 aria-label="DineDeck on Facebook (Demo placeholder)"
-                className="flex size-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                className={UI.nav.footerSocial}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -123,7 +124,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="font-serif text-sm font-semibold uppercase tracking-wider text-foreground">
+            <h3 className={UI.nav.footerHeading}>
               Quick Links
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
@@ -141,7 +142,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="font-serif text-sm font-semibold uppercase tracking-wider text-foreground">
+            <h3 className={UI.nav.footerHeading}>
               Account
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
@@ -159,7 +160,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="font-serif text-sm font-semibold uppercase tracking-wider text-foreground">
+            <h3 className={UI.nav.footerHeading}>
               Dhaka Studio
             </h3>
             <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
@@ -179,10 +180,10 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 rounded-xl border border-border/80 bg-background/70 p-5 sm:p-6">
+        <div className={UI.nav.footerCard}>
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="space-y-1">
-              <h3 className="font-serif text-base font-semibold text-foreground">
+              <h3 className="font-heading text-base font-semibold text-foreground">
                 Subscribe to DineDeck Updates
               </h3>
               <p className="text-xs text-muted-foreground sm:text-sm">
@@ -201,7 +202,7 @@ export function Footer() {
                 onChange={(e) => setNewsletterEmail(e.target.value)}
                 placeholder="you@example.com"
                 aria-label="Newsletter email address"
-                className="bg-background"
+                className={UI.input.surface}
               />
               <Button type="submit" className="shrink-0">
                 Subscribe
@@ -210,7 +211,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row">
+        <div className={UI.nav.footerBottom}>
           <p>&copy; 2026 DineDeck. All rights reserved.</p>
           <p>Crafted for memorable gatherings in Dhaka.</p>
         </div>

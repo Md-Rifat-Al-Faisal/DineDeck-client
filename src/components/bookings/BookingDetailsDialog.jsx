@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { getStatusBadgeClass } from "@/lib/ui-theme";
 
 const STATUS_LABELS = {
   pending: "Pending",
@@ -52,22 +53,6 @@ function formatDate(value, withTime = false) {
           day: "numeric",
         }
   );
-}
-
-function getStatusClass(status) {
-  switch (status) {
-    case "completed":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-    case "confirmed":
-    case "preparation":
-    case "in_progress":
-      return "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300";
-    case "cancelled":
-    case "rejected":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
-    default:
-      return "";
-  }
 }
 
 export function BookingDetailsDialog({ booking, open, onOpenChange }) {
@@ -140,11 +125,17 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
                 ) : null}
                 <Badge
                   variant="outline"
-                  className={getStatusClass(record.status)}
+                  className={getStatusBadgeClass(record.status)}
                 >
                   {STATUS_LABELS[record.status] || record.status}
                 </Badge>
-                <Badge variant="outline" className="capitalize">
+                <Badge
+                  variant="outline"
+                  className={`capitalize ${getStatusBadgeClass(
+                    record.paymentStatus || "unpaid",
+                    "unpaid"
+                  )}`}
+                >
                   Payment: {record.paymentStatus || "unpaid"}
                 </Badge>
               </div>

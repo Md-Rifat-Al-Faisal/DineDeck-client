@@ -41,6 +41,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 
 const STATUS_LABELS = {
   pending: "Pending",
@@ -60,16 +61,6 @@ const PAYMENT_LABELS = {
   refunded: "Refunded",
 };
 
-const PIE_COLORS = [
-  "#B45309",
-  "#D97706",
-  "#0F766E",
-  "#2563EB",
-  "#16A34A",
-  "#DC2626",
-  "#78716C",
-];
-
 function formatEventDate(value) {
   if (!value) return "TBD";
   const parsed = new Date(value);
@@ -79,22 +70,6 @@ function formatEventDate(value) {
     month: "short",
     day: "numeric",
   });
-}
-
-function getStatusBadgeClass(status) {
-  switch (status) {
-    case "completed":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-    case "confirmed":
-    case "preparation":
-    case "in_progress":
-      return "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300";
-    case "cancelled":
-    case "rejected":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
-    default:
-      return "border-border bg-secondary text-secondary-foreground";
-  }
 }
 
 function OverviewSkeleton() {
@@ -208,7 +183,7 @@ export default function CustomerOverviewPage() {
 
   if (error && !analytics) {
     return (
-      <Card className="border-destructive/40 bg-destructive/5">
+      <Card className={UI.card.error}>
         <CardContent className="flex flex-col items-center justify-center gap-4 py-12 text-center">
           <AlertCircle className="size-10 text-destructive" />
           <div className="space-y-1">
@@ -271,13 +246,13 @@ export default function CustomerOverviewPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className={UI.page.dashboard}>
+      <div className={UI.section.dashboardHeader}>
         <div className="space-y-1">
-          <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h2 className={UI.section.dashboardTitle}>
             Event &amp; Spending Overview
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className={UI.section.dashboardSubtitle}>
             Track your catering requests, active preparation stages, and
             verified SSLCommerz settlements.
           </p>
@@ -295,18 +270,18 @@ export default function CustomerOverviewPage() {
         {kpiCards.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <Card key={kpi.label} className="border-border/80">
-              <CardContent className="flex items-start justify-between gap-3 pt-1">
+            <Card key={kpi.label} className={UI.card.kpi}>
+              <CardContent className={UI.card.kpiBody}>
                 <div className="space-y-1">
-                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  <p className={UI.card.kpiLabel}>
                     {kpi.label}
                   </p>
-                  <p className="font-serif text-2xl font-semibold text-foreground">
+                  <p className={UI.card.kpiValue}>
                     {kpi.value}
                   </p>
-                  <p className="text-xs text-muted-foreground">{kpi.subtext}</p>
+                  <p className={UI.card.kpiSubtext}>{kpi.subtext}</p>
                 </div>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <span className={UI.card.kpiIcon}>
                   <Icon className="size-5" />
                 </span>
               </CardContent>
@@ -316,9 +291,9 @@ export default function CustomerOverviewPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border-border/80">
+        <Card className={UI.card.default}>
           <CardHeader>
-            <CardTitle className="font-serif text-lg">
+            <CardTitle className="font-heading text-lg">
               Monthly Spending
             </CardTitle>
             <CardDescription>
@@ -327,7 +302,7 @@ export default function CustomerOverviewPage() {
           </CardHeader>
           <CardContent>
             {monthlySpending.length === 0 ? (
-              <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 p-6 text-center">
+              <div className={UI.card.chartEmpty}>
                 <CreditCard className="mb-2 size-8 text-muted-foreground/50" />
                 <p className="text-sm font-medium text-foreground">
                   No spending history yet
@@ -359,7 +334,7 @@ export default function CustomerOverviewPage() {
                     />
                     <Bar
                       dataKey="amount"
-                      fill="#B45309"
+                      fill={UI.chart.primary}
                       radius={[6, 6, 0, 0]}
                     />
                   </BarChart>
@@ -369,9 +344,9 @@ export default function CustomerOverviewPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/80">
+        <Card className={UI.card.default}>
           <CardHeader>
-            <CardTitle className="font-serif text-lg">
+            <CardTitle className="font-heading text-lg">
               Booking Status Distribution
             </CardTitle>
             <CardDescription>
@@ -380,7 +355,7 @@ export default function CustomerOverviewPage() {
           </CardHeader>
           <CardContent>
             {statusDistribution.length === 0 ? (
-              <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 p-6 text-center">
+              <div className={UI.card.chartEmpty}>
                 <CalendarDays className="mb-2 size-8 text-muted-foreground/50" />
                 <p className="text-sm font-medium text-foreground">
                   No booking activity yet
@@ -406,7 +381,7 @@ export default function CustomerOverviewPage() {
                       {statusDistribution.map((entry, idx) => (
                         <Cell
                           key={entry.status}
-                          fill={PIE_COLORS[idx % PIE_COLORS.length]}
+                          fill={UI.chart.series[idx % UI.chart.series.length]}
                         />
                       ))}
                     </Pie>
@@ -422,10 +397,10 @@ export default function CustomerOverviewPage() {
         </Card>
       </div>
 
-      <Card className="border-border/80">
+      <Card className={UI.card.default}>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <CardTitle className="font-serif text-lg">
+            <CardTitle className="font-heading text-lg">
               Recent Bookings
             </CardTitle>
             <CardDescription>
@@ -480,7 +455,13 @@ export default function CustomerOverviewPage() {
                       >
                         {STATUS_LABELS[b.status] || b.status}
                       </Badge>
-                      <Badge variant="secondary" className="text-[11px]">
+                      <Badge
+                        variant="outline"
+                        className={getStatusBadgeClass(
+                          b.paymentStatus || "unpaid",
+                          "unpaid"
+                        )}
+                      >
                         {PAYMENT_LABELS[b.paymentStatus] ||
                           b.paymentStatus ||
                           "Unpaid"}

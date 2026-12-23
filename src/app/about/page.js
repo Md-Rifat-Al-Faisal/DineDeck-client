@@ -11,6 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { UI } from "@/lib/ui-theme";
 
 export const metadata = {
   title: "About DineDeck — Transparent Fixed-Price Event Catering",
@@ -54,16 +55,16 @@ const ECOSYSTEM_ROLES = [
 export default function AboutPage() {
   return (
     <div className="flex flex-col">
-      <section className="border-b border-border/70 bg-secondary/40">
+      <section className={UI.section.heroBand}>
         <div className="mx-auto max-w-5xl px-4 py-16 text-center sm:px-6 lg:px-8 lg:py-20">
           <Badge
             variant="secondary"
-            className="mb-4 gap-1.5 border border-border bg-background/80 px-3 py-1"
+            className={`mb-4 ${UI.hero.badge}`}
           >
             <Sparkles className="size-3.5 text-primary" />
             Our Story &amp; Mission
           </Badge>
-          <h1 className="font-serif text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+          <h1 className="font-heading text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
             Replacing Catering Guesswork with Culinary Clarity
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -74,13 +75,13 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className={UI.section.narrow}>
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
           <div className="space-y-4 lg:col-span-6">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            <p className={UI.section.eyebrow}>
               Why DineDeck Exists
             </p>
-            <h2 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
+            <h2 className={UI.section.title}>
               Transparent Fixed Per-Person Catering Without Phone-Call Haggling
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -126,16 +127,16 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="border-y border-border/70 bg-secondary/30">
-        <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mb-10 max-w-2xl space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+      <section className={UI.section.mutedBand}>
+        <div className={UI.section.narrow}>
+          <div className={UI.section.intro}>
+            <p className={UI.section.eyebrow}>
               How the Platform Works Together
             </p>
-            <h2 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
+            <h2 className={UI.section.title}>
               Three-Role Ecosystem Overview
             </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+            <p className={UI.section.subtitle}>
               Every participant on DineDeck has clear responsibilities and
               safeguards built into the platform.
             </p>

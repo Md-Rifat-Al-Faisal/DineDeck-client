@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 
 const STAGE_LABELS = {
   confirmed: "Confirmed",
@@ -49,20 +50,6 @@ function formatDate(value) {
     month: "short",
     day: "numeric",
   });
-}
-
-function getStageBadgeClass(status) {
-  if (status === "completed") {
-    return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-  }
-  return "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300";
-}
-
-function getPaymentBadgeClass(paymentStatus) {
-  if (paymentStatus === "paid") {
-    return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-  }
-  return "border-border bg-secondary text-secondary-foreground";
 }
 
 export default function ManagerEventsPage() {
@@ -129,12 +116,12 @@ export default function ManagerEventsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className={UI.page.dashboard}>
       <div className="space-y-1">
-        <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h2 className={UI.section.dashboardTitle}>
           Active &amp; Completed Events
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className={UI.section.dashboardSubtitle}>
           Advance confirmed events sequentially from preparation through
           completion to unlock customer payment.
         </p>
@@ -147,10 +134,10 @@ export default function ManagerEventsPage() {
           ))}
         </div>
       ) : events.length === 0 ? (
-        <Card className="border-border/80 bg-secondary/30 p-10 text-center">
+        <Card className={UI.card.empty}>
           <div className="mx-auto max-w-md space-y-3">
             <CalendarCheck className="mx-auto size-10 text-muted-foreground/50" />
-            <h3 className="font-serif text-xl font-medium text-foreground">
+            <h3 className="font-heading text-xl font-medium text-foreground">
               No active or completed events
             </h3>
             <p className="text-sm text-muted-foreground">
@@ -167,22 +154,25 @@ export default function ManagerEventsPage() {
             const isPaid = ev.paymentStatus === "paid";
 
             return (
-              <Card key={ev.id} className="border-border/80">
+              <Card key={ev.id} className={UI.card.default}>
                 <CardContent className="flex flex-col justify-between gap-4 pt-1 lg:flex-row lg:items-center">
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-serif text-lg font-semibold text-foreground">
+                      <h3 className={UI.section.cardTitle}>
                         {ev.packageNameSnapshot || "Catering Package"}
                       </h3>
                       <Badge
                         variant="outline"
-                        className={getStageBadgeClass(ev.status)}
+                        className={getStatusBadgeClass(ev.status)}
                       >
                         {STAGE_LABELS[ev.status] || ev.status}
                       </Badge>
                       <Badge
                         variant="outline"
-                        className={getPaymentBadgeClass(ev.paymentStatus)}
+                        className={getStatusBadgeClass(
+                          ev.paymentStatus || "unpaid",
+                          "unpaid"
+                        )}
                       >
                         {isPaid ? "Paid" : "Unpaid"}
                       </Badge>

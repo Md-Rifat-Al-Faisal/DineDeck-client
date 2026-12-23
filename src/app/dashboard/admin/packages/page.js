@@ -45,6 +45,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { UI } from "@/lib/ui-theme";
 
 const FOOD_CATEGORIES = [
   "Appetizer",
@@ -334,27 +335,27 @@ export default function AdminPackagesPage() {
   const activeCategories = categories.filter((c) => c.isActive !== false);
 
   return (
-    <div className="space-y-6">
+    <div className={UI.page.dashboard}>
       <div className="space-y-1">
-        <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h2 className={UI.section.dashboardTitle}>
           Platform Packages Moderation
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className={UI.section.dashboardSubtitle}>
           Inspect complete embedded menus, edit package data, feature top
           offerings, or moderate marketplace visibility.
         </p>
       </div>
 
-      <Card className="border-border/80">
+      <Card className={UI.card.default}>
         <CardContent className="space-y-4 pt-6">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className={UI.input.searchIcon} />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search packages by name..."
-                className="pl-9"
+                className={UI.input.withIcon}
               />
             </div>
 
@@ -392,9 +393,9 @@ export default function AdminPackagesPage() {
               ))}
             </div>
           ) : packages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 px-6 py-12 text-center">
+            <div className={UI.card.emptyDashed}>
               <Package className="mb-3 size-8 text-muted-foreground/50" />
-              <p className="font-serif text-base font-medium text-foreground">
+              <p className="font-heading text-base font-medium text-foreground">
                 No packages found
               </p>
               <p className="mt-1 text-xs text-muted-foreground">

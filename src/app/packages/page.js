@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UI } from "@/lib/ui-theme";
 
 const SORT_OPTIONS = [
   { value: "newest", label: "Newest First" },
@@ -318,22 +319,22 @@ function PackagesCatalogContent() {
   const totalPages = Math.max(pagination.totalPages || 0, 1);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mb-8 space-y-2 border-b border-border/70 pb-6">
+    <div className={UI.page.container}>
+      <div className={UI.section.pageHeader}>
         <Badge variant="secondary" className="gap-1.5">
           <UtensilsCrossed className="size-3.5 text-primary" />
           Fixed-Price Catering Catalog
         </Badge>
-        <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        <h1 className={UI.section.pageTitle}>
           Explore Catering Packages
         </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+        <p className={`max-w-2xl ${UI.section.subtitle}`}>
           Filter verified Dhaka catering menus by occasion, per-person budget,
           and guest requirements with zero hidden fees.
         </p>
       </div>
 
-      <Card className="mb-8 border-border/80 bg-card/80">
+      <Card className={UI.card.filter}>
         <CardContent className="space-y-4 pt-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
@@ -506,9 +507,9 @@ function PackagesCatalogContent() {
       {loading ? (
         <PackagesCatalogSkeleton />
       ) : error ? (
-        <Card className="border-border/80 bg-secondary/30 p-10 text-center">
+        <Card className={UI.card.empty}>
           <div className="mx-auto max-w-md space-y-3">
-            <p className="font-serif text-lg font-medium text-foreground">
+            <p className="font-heading text-lg font-medium text-foreground">
               Unable to load packages
             </p>
             <p className="text-sm text-muted-foreground">{error}</p>
@@ -536,10 +537,10 @@ function PackagesCatalogContent() {
           </div>
         </Card>
       ) : packages.length === 0 ? (
-        <Card className="border-border/80 bg-secondary/30 p-12 text-center">
+        <Card className={`${UI.card.empty} p-12`}>
           <div className="mx-auto max-w-md space-y-3">
             <UtensilsCrossed className="mx-auto size-10 text-muted-foreground/50" />
-            <p className="font-serif text-xl font-medium text-foreground">
+            <p className="font-heading text-xl font-medium text-foreground">
               No matching packages found
             </p>
             <p className="text-sm text-muted-foreground">
@@ -607,7 +608,7 @@ export default function PackagesPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className={UI.page.container}>
           <div className="mb-8 space-y-3">
             <Skeleton className="h-6 w-48" />
             <Skeleton className="h-10 w-80" />

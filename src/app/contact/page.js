@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { UI } from "@/lib/ui-theme";
 
 const INQUIRY_LABELS = {
   general: "General Support",
@@ -127,15 +128,15 @@ function ContactContent() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
-      <div className="mb-10 max-w-2xl space-y-2">
+    <div className={UI.page.narrowContainer}>
+      <div className={UI.section.intro}>
         <Badge variant="secondary" className="mb-1">
           Dhaka Operations &amp; Partner Desk
         </Badge>
-        <h1 className="font-serif text-4xl font-semibold tracking-tight text-foreground">
+        <h1 className={UI.section.pageTitle}>
           Contact DineDeck
         </h1>
-        <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+        <p className={UI.section.subtitle}>
           Have a question about an upcoming event booking or want to onboard
           your catering kitchen onto DineDeck? Reach out to our team below.
         </p>
@@ -143,7 +144,7 @@ function ContactContent() {
 
       <div className="grid gap-8 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-5">
-          <Card className="border-border/80 bg-card">
+          <Card className={UI.card.default}>
             <CardHeader>
               <CardTitle className="font-serif text-xl font-semibold">
                 Dhaka Office
@@ -184,7 +185,7 @@ function ContactContent() {
             </CardContent>
           </Card>
 
-          <Card className="border-primary/25 bg-accent/50">
+          <Card className={UI.card.highlighted}>
             <CardContent className="space-y-2.5 pt-2">
               <div className="flex items-center gap-2 font-serif text-base font-semibold text-foreground">
                 <ShieldCheck className="size-5 shrink-0 text-primary" />
@@ -201,7 +202,7 @@ function ContactContent() {
         </div>
 
         <div className="lg:col-span-7">
-          <Card className="border-border/80 bg-card shadow-sm">
+          <Card className={UI.card.elevated}>
             <CardHeader>
               <CardTitle className="font-serif text-2xl font-semibold">
                 Send an Inquiry
@@ -214,7 +215,7 @@ function ContactContent() {
               {submittedRef ? (
                 <div
                   role="status"
-                  className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-800 dark:text-emerald-300"
+                  className={`mb-5 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs ${UI.badge.paid}`}
                 >
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
                   <span>

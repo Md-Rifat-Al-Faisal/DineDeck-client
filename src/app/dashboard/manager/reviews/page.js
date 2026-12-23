@@ -7,6 +7,7 @@ import { apiGet } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UI } from "@/lib/ui-theme";
 
 function formatDate(value) {
   if (!value) return "—";
@@ -77,12 +78,12 @@ export default function ManagerReviewsPage() {
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div className={UI.page.dashboard}>
       <div className="space-y-1">
-        <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h2 className={UI.section.dashboardTitle}>
           Customer Reviews
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className={UI.section.dashboardSubtitle}>
           Verified feedback submitted by customers after completed and paid
           catering events.
         </p>
@@ -96,18 +97,18 @@ export default function ManagerReviewsPage() {
         </div>
       ) : (
         <>
-          <Card className="border-border/80">
+          <Card className={UI.card.kpi}>
             <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-1">
               <div className="flex items-center gap-4">
-                <div className="flex size-14 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <div className="flex size-14 items-center justify-center rounded-2xl bg-status-warning-soft text-status-warning">
                   <Star className="size-7 fill-current" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  <p className={UI.card.kpiLabel}>
                     Overall Rating
                   </p>
                   <div className="flex items-baseline gap-2">
-                    <span className="font-serif text-3xl font-semibold text-foreground">
+                    <span className="font-heading text-3xl font-semibold text-foreground">
                       {ratingSummary.averageRating.toFixed(1)}
                     </span>
                     <span className="text-sm text-muted-foreground">/ 5.0</span>
@@ -116,10 +117,10 @@ export default function ManagerReviewsPage() {
               </div>
 
               <div className="text-left sm:text-right">
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <p className={UI.card.kpiLabel}>
                   Verified Reviews
                 </p>
-                <p className="font-serif text-2xl font-semibold text-foreground">
+                <p className={UI.card.kpiValue}>
                   {ratingSummary.reviewCount}
                 </p>
               </div>
@@ -127,10 +128,10 @@ export default function ManagerReviewsPage() {
           </Card>
 
           {reviews.length === 0 ? (
-            <Card className="border-border/80 bg-secondary/30 p-10 text-center">
+            <Card className={UI.card.empty}>
               <div className="mx-auto max-w-md space-y-3">
                 <MessageSquareQuote className="mx-auto size-10 text-muted-foreground/50" />
-                <h3 className="font-serif text-xl font-medium text-foreground">
+                <h3 className="font-heading text-xl font-medium text-foreground">
                   No customer reviews yet
                 </h3>
                 <p className="text-sm text-muted-foreground">

@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 
 const PAYMENT_STATUS_LABELS = {
   paid: "Paid",
@@ -34,17 +35,6 @@ function formatDate(value) {
     month: "short",
     day: "numeric",
   });
-}
-
-function getStatusClass(status) {
-  switch (status) {
-    case "paid":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-    case "failed":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
-    default:
-      return "border-border bg-secondary text-secondary-foreground";
-  }
 }
 
 export default function CustomerPaymentsPage() {
@@ -77,19 +67,19 @@ export default function CustomerPaymentsPage() {
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div className={UI.page.dashboard}>
       <div className="space-y-1">
-        <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h2 className={UI.section.dashboardTitle}>
           Payment History
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className={UI.section.dashboardSubtitle}>
           All SSLCommerz payment transactions linked to your completed catering
           bookings.
         </p>
       </div>
 
       {loading ? (
-        <Card className="border-border/80">
+        <Card className={UI.card.default}>
           <CardContent className="space-y-3 pt-4">
             {Array.from({ length: 5 }).map((_, idx) => (
               <Skeleton key={idx} className="h-12 w-full rounded-lg" />
@@ -97,10 +87,10 @@ export default function CustomerPaymentsPage() {
           </CardContent>
         </Card>
       ) : payments.length === 0 ? (
-        <Card className="border-border/80 bg-secondary/30 p-10 text-center">
+        <Card className={UI.card.empty}>
           <div className="mx-auto max-w-md space-y-3">
             <CreditCard className="mx-auto size-10 text-muted-foreground/50" />
-            <h3 className="font-serif text-xl font-medium text-foreground">
+            <h3 className="font-heading text-xl font-medium text-foreground">
               No payment transactions yet
             </h3>
             <p className="text-sm text-muted-foreground">
@@ -116,7 +106,7 @@ export default function CustomerPaymentsPage() {
           </div>
         </Card>
       ) : (
-        <Card className="border-border/80">
+        <Card className={UI.table.card}>
           <CardContent className="p-0">
             <Table>
               <TableHeader>
@@ -147,7 +137,7 @@ export default function CustomerPaymentsPage() {
                     <TableCell>
                       <Badge
                         variant="outline"
-                        className={getStatusClass(p.status)}
+                        className={getStatusBadgeClass(p.status, "pending")}
                       >
                         {PAYMENT_STATUS_LABELS[p.status] || p.status}
                       </Badge>

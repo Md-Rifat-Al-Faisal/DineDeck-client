@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UI } from "@/lib/ui-theme";
 
 export default function AdminProfilePage() {
   const { refreshUser } = useAuth();
@@ -112,17 +113,17 @@ export default function AdminProfilePage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className={UI.page.profile}>
       <div className="space-y-1">
-        <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h2 className={UI.section.dashboardTitle}>
           Admin Profile
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className={UI.section.dashboardSubtitle}>
           Update your administrator display name, contact details, and avatar.
         </p>
       </div>
 
-      <Card className="border-border/80">
+      <Card className={UI.card.default}>
         <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/70 pb-4">
           <div className="flex items-center gap-3.5">
             <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-primary">

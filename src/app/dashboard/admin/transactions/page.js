@@ -34,6 +34,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 
 function formatDate(value) {
   if (!value) return "—";
@@ -44,21 +45,6 @@ function formatDate(value) {
     month: "short",
     day: "numeric",
   });
-}
-
-function getPaymentStatusClass(status) {
-  switch (status) {
-    case "paid":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
-    case "refunded":
-      return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400";
-    case "pending":
-      return "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300";
-    case "failed":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
-    default:
-      return "";
-  }
 }
 
 export default function AdminTransactionsPage() {
@@ -140,12 +126,12 @@ export default function AdminTransactionsPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className={UI.page.dashboard}>
       <div className="space-y-1">
-        <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <h2 className={UI.section.dashboardTitle}>
           Payment Transactions
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className={UI.section.dashboardSubtitle}>
           Monitor verified SSLCommerz settlements, inspect individual receipts,
           and track completed events awaiting customer payment.
         </p>
@@ -155,17 +141,17 @@ export default function AdminTransactionsPage() {
         {kpiCards.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <Card key={kpi.label} className="border-border/80">
-              <CardContent className="flex items-start justify-between gap-3 pt-1">
+            <Card key={kpi.label} className={UI.card.kpi}>
+              <CardContent className={UI.card.kpiBody}>
                 <div className="space-y-1">
-                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  <p className={UI.card.kpiLabel}>
                     {kpi.label}
                   </p>
-                  <p className="font-serif text-2xl font-semibold text-foreground">
+                  <p className={UI.card.kpiValue}>
                     {kpi.value}
                   </p>
                 </div>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <span className={UI.card.kpiIcon}>
                   <Icon className="size-5" />
                 </span>
               </CardContent>
@@ -185,16 +171,16 @@ export default function AdminTransactionsPage() {
         </TabsList>
 
         <TabsContent value="transactions">
-          <Card className="border-border/80">
+          <Card className={UI.card.default}>
             <CardContent className="space-y-4 pt-6">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="relative w-full sm:max-w-sm">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Search className={UI.input.searchIcon} />
                   <Input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search by transaction ID..."
-                    className="pl-9"
+                    className={UI.input.withIcon}
                   />
                 </div>
 
@@ -219,9 +205,9 @@ export default function AdminTransactionsPage() {
                   ))}
                 </div>
               ) : payments.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 px-6 py-12 text-center">
+                <div className={UI.card.emptyDashed}>
                   <CreditCard className="mb-3 size-8 text-muted-foreground/50" />
-                  <p className="font-serif text-base font-medium text-foreground">
+                  <p className="font-heading text-base font-medium text-foreground">
                     No transactions found
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -274,8 +260,9 @@ export default function AdminTransactionsPage() {
                         <TableCell>
                           <Badge
                             variant="outline"
-                            className={`capitalize ${getPaymentStatusClass(
-                              payment.status
+                            className={`capitalize ${getStatusBadgeClass(
+                              payment.status,
+                              "pending"
                             )}`}
                           >
                             {payment.status}
@@ -305,7 +292,7 @@ export default function AdminTransactionsPage() {
         </TabsContent>
 
         <TabsContent value="awaiting">
-          <Card className="border-border/80">
+          <Card className={UI.card.default}>
             <CardContent className="pt-6">
               {loading ? (
                 <div className="space-y-3">
@@ -314,9 +301,9 @@ export default function AdminTransactionsPage() {
                   ))}
                 </div>
               ) : awaitingBookings.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 px-6 py-12 text-center">
+                <div className={UI.card.emptyDashed}>
                   <CheckCircle2 className="mb-3 size-8 text-muted-foreground/50" />
-                  <p className="font-serif text-base font-medium text-foreground">
+                  <p className="font-heading text-base font-medium text-foreground">
                     All completed events are settled
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -361,7 +348,13 @@ export default function AdminTransactionsPage() {
                           ৳{Number(booking.totalAmount || 0).toLocaleString()}
                         </TableCell>
                         <TableCell>
-                          <Badge variant="secondary" className="capitalize">
+                          <Badge
+                            variant="outline"
+                            className={`capitalize ${getStatusBadgeClass(
+                              booking.paymentStatus || "unpaid",
+                              "unpaid"
+                            )}`}
+                          >
                             {booking.paymentStatus || "unpaid"}
                           </Badge>
                         </TableCell>
