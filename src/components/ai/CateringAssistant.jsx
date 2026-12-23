@@ -41,6 +41,19 @@ export function CateringAssistant() {
     }
   }, [messages, isLoading, open]);
 
+  useEffect(() => {
+    if (!open) return;
+
+    function handleKeyDown(e) {
+      if (e.key === "Escape") {
+        setOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open]);
+
   async function handleOpen() {
     setOpen(true);
     if (statusChecked) {
@@ -177,6 +190,7 @@ export function CateringAssistant() {
                   size="xs"
                   onClick={handleClear}
                   disabled={isLoading}
+                  aria-label="Clear conversation"
                   className="text-muted-foreground hover:text-foreground"
                 >
                   <Trash2 className="size-3" />
@@ -311,32 +325,47 @@ export function CateringAssistant() {
 
           <form
             onSubmit={handleSubmit}
-            className="flex items-center gap-2 border-t border-border bg-card px-3 py-2.5"
+            className="border-t border-border bg-card px-3 py-2.5"
           >
-            <Input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              maxLength={800}
-              placeholder="Ask about menus, guests, budgets..."
-              disabled={isLoading}
-              aria-label="Message DineDeck Assistant"
-              className="h-9 flex-1 bg-background text-xs"
-            />
-            <Button
-              type="submit"
-              size="icon"
-              disabled={isLoading || !input.trim()}
-              aria-label="Send message"
-              className="size-9 shrink-0"
-            >
-              <Send className="size-3.5" />
-            </Button>
+            <div className="flex items-center gap-2">
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                maxLength={800}
+                placeholder="Ask about menus, guests, budgets..."
+                disabled={isLoading}
+                aria-label="Message DineDeck Assistant"
+                className="h-9 flex-1 bg-background text-xs"
+              />
+              <Button
+                type="submit"
+                size="icon"
+                disabled={isLoading || !input.trim()}
+                aria-label="Send message"
+                className="size-9 shrink-0"
+              >
+                <Send className="size-3.5" />
+              </Button>
+            </div>
+            {input.length >= 650 && (
+              <p
+                className={cn(
+                  "mt-1 text-right text-[11px]",
+                  input.length >= 780
+                    ? "font-medium text-destructive"
+                    : "text-muted-foreground"
+                )}
+              >
+                {input.length}/800
+              </p>
+            )}
           </form>
         </div>
       ) : (
         <Button
           type="button"
           onClick={handleOpen}
+          aria-label="Open DineDeck AI Catering Assistant"
           className="h-11 rounded-full px-4 shadow-lg"
         >
           <Sparkles className="size-4" />

@@ -18,9 +18,31 @@ const playfairDisplay = Playfair_Display({
 });
 
 export const metadata = {
-  title: "DineDeck — Curated Catering & Event Dining",
+  metadataBase: new URL("https://dine-deck-client.vercel.app"),
+  title: {
+    default: "DineDeck — Curated Catering & Event Dining",
+    template: "%s | DineDeck",
+  },
   description:
     "Discover bespoke catering menus, chef-crafted event dining packages, and seamless celebration planning with DineDeck.",
+  keywords: [
+    "DineDeck",
+    "catering Dhaka",
+    "event catering",
+    "wedding catering",
+    "corporate catering",
+    "pay after completion catering",
+    "curated menus",
+  ],
+  openGraph: {
+    title: "DineDeck — Curated Catering & Event Dining",
+    description:
+      "Discover bespoke catering menus, chef-crafted event dining packages, and seamless celebration planning with DineDeck.",
+    url: "https://dine-deck-client.vercel.app",
+    siteName: "DineDeck",
+    locale: "en_US",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }) {

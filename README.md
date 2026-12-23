@@ -92,5 +92,6 @@ npm run build
 
 ## Deployment Links
 
-- **Live Client URL**: `TBD (Phase 10)`
-- **Server Repository**: `TBD (Phase 10)`
+- **Live Client URL**: [https://dine-deck-client.vercel.app](https://dine-deck-client.vercel.app)
+- **Live API URL**: [https://dinedeck-server.onrender.com](https://dinedeck-server.onrender.com)
+- **Server Repository**: [https://github.com/Md-Rifat-Al-Faisal/DineDeck-server](https://github.com/Md-Rifat-Al-Faisal/DineDeck-server)
