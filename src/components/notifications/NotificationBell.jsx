@@ -145,7 +145,7 @@ export function NotificationBell() {
       <DropdownMenuContent align="end" className="w-80 p-0">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex items-center justify-between px-3.5 py-2.5">
-            <span className="font-serif text-sm font-semibold text-foreground">
+            <span className="font-heading text-sm font-semibold text-foreground">
               Notifications
             </span>
             {unreadCount > 0 ? (

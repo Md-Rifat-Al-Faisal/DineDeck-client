@@ -166,7 +166,7 @@ export default function ManagerOverviewPage() {
         <CardContent className="flex flex-col items-center justify-center gap-4 py-12 text-center">
           <AlertCircle className="size-10 text-destructive" />
           <div className="space-y-1">
-            <h2 className="font-serif text-xl font-semibold text-foreground">
+            <h2 className="font-heading text-xl font-semibold text-foreground">
               Unable to Load Manager Analytics
             </h2>
             <p className="max-w-md text-sm text-muted-foreground">{error}</p>
@@ -394,7 +394,7 @@ export default function ManagerOverviewPage() {
           {topPackages.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 px-6 py-10 text-center">
               <TrendingUp className="mb-3 size-8 text-muted-foreground/50" />
-              <p className="font-serif text-base font-medium text-foreground">
+              <p className="font-heading text-base font-medium text-foreground">
                 No package booking data yet
               </p>
               <p className="mt-1 max-w-md text-xs text-muted-foreground">
@@ -410,7 +410,7 @@ export default function ManagerOverviewPage() {
                   className="flex flex-col justify-between gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-serif text-sm font-semibold text-primary">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-heading text-sm font-semibold text-primary">
                       #{idx + 1}
                     </span>
                     <div>
@@ -423,7 +423,7 @@ export default function ManagerOverviewPage() {
                       </p>
                     </div>
                   </div>
-                  <Badge variant="secondary" className="w-fit font-serif text-sm">
+                  <Badge variant="secondary" className="w-fit font-heading text-sm">
                     ৳{Number(pkg.totalRevenue || 0).toLocaleString()} paid
                   </Badge>
                 </div>

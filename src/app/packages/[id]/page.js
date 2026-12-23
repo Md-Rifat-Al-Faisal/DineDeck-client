@@ -82,7 +82,7 @@ function StarRating({ rating }) {
           key={idx}
           className={`size-4 ${
             idx < rounded
-              ? "fill-amber-400 text-amber-400"
+              ? "fill-gold text-gold"
               : "text-muted-foreground/30"
           }`}
         />
@@ -91,25 +91,32 @@ function StarRating({ rating }) {
   );
 }
 
-function MenuItemCard({ item }) {
+function TastingMenuRow({ item }) {
   const [imgError, setImgError] = useState(false);
 
   return (
-    <div className="flex items-start gap-3.5 rounded-xl border border-border/80 bg-card p-3.5">
+    <div className="flex items-start gap-3.5 py-3">
       {item.image && !imgError ? (
         <img
           src={item.image}
           alt={item.name}
           onError={() => setImgError(true)}
-          className="size-16 shrink-0 rounded-lg object-cover bg-muted"
+          className="size-14 shrink-0 rounded-lg border border-border/70 object-cover bg-muted"
         />
-      ) : (
-        <div className="flex size-16 shrink-0 items-center justify-center rounded-lg bg-secondary/70 text-muted-foreground">
-          <UtensilsCrossed className="size-5 opacity-45" />
-        </div>
-      )}
+      ) : null}
       <div className="min-w-0 flex-1 space-y-1">
-        <h4 className="font-medium text-foreground">{item.name}</h4>
+        <div className="flex items-baseline gap-2">
+          <h4 className="font-heading text-base font-semibold text-foreground">
+            {item.name}
+          </h4>
+          <span
+            aria-hidden="true"
+            className="hidden flex-1 border-b border-dotted border-gold/45 sm:block"
+          />
+          <span className="shrink-0 text-[11px] font-medium uppercase tracking-wider text-sage">
+            Included
+          </span>
+        </div>
         {item.description ? (
           <p className="text-sm leading-relaxed text-muted-foreground">
             {item.description}
@@ -252,7 +259,7 @@ function PackageDetailsContent() {
         <Card className="w-full border-border/80 p-8">
           <div className="space-y-4">
             <UtensilsCrossed className="mx-auto size-10 text-muted-foreground/50" />
-            <h1 className="font-serif text-2xl font-semibold text-foreground">
+            <h1 className="font-heading text-2xl font-semibold text-foreground">
               Package Unavailable
             </h1>
             <p className="text-sm text-muted-foreground">
@@ -340,387 +347,469 @@ function PackageDetailsContent() {
   }
 
   return (
-    <div className={UI.page.detailContainer}>
-      <div className="mb-6">
-        <Link
-          href="/packages"
-          className={buttonVariants({ variant: "ghost", size: "sm" })}
-        >
-          <ArrowLeft className="size-4" />
-          Back to Packages
-        </Link>
-      </div>
-
-      <div className="grid items-start gap-8 lg:grid-cols-12">
-        <div className="space-y-8 lg:col-span-8">
-          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-border/80 bg-muted">
-            {pkg.image && !coverError ? (
-              <img
-                src={pkg.image}
-                alt={pkg.name}
-                onError={() => setCoverError(true)}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-secondary/70 text-muted-foreground">
-                <UtensilsCrossed className="size-12 opacity-40" />
-              </div>
-            )}
+    <div className="pb-24 lg:pb-12">
+      <section className="relative overflow-hidden border-b border-gold/25 bg-forest text-forest-foreground">
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+          <div className="mb-6">
+            <Link
+              href="/packages"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-forest-foreground/80 transition-colors hover:text-gold"
+            >
+              <ArrowLeft className="size-4" />
+              Back to Catering Catalog
+            </Link>
           </div>
 
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              {pkg.category?.name ? (
-                <Badge variant="secondary">{pkg.category.name}</Badge>
-              ) : null}
-              {pkg.isFeatured ? <Badge>Featured</Badge> : null}
-              <Badge variant="outline" className="gap-1.5">
-                <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                {reviewCount > 0
-                  ? `${avgRating.toFixed(1)} (${reviewCount} ${
-                      reviewCount === 1 ? "review" : "reviews"
-                    })`
-                  : "No reviews yet"}
-              </Badge>
+          <div className="grid items-center gap-8 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-7">
+              <div className="flex flex-wrap items-center gap-2.5">
+                {pkg.category?.name ? (
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+                    <span className="h-px w-5 bg-gold" aria-hidden="true" />
+                    {pkg.category.name}
+                  </span>
+                ) : null}
+                {pkg.isFeatured ? (
+                  <Badge className="border border-gold/40 bg-gold/20 text-gold">
+                    Featured Menu
+                  </Badge>
+                ) : null}
+              </div>
+
+              <h1 className="font-heading text-3xl font-semibold tracking-tight text-forest-foreground sm:text-4xl lg:text-5xl">
+                {pkg.name}
+              </h1>
+
+              <p className="max-w-2xl text-sm leading-relaxed text-forest-foreground/80 sm:text-base">
+                {pkg.description}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-4 pt-2 text-sm">
+                <span className="font-heading text-2xl font-semibold tabular-nums text-gold">
+                  ৳{pricePerPerson.toLocaleString()}
+                  <span className="font-sans text-xs font-normal text-forest-foreground/75">
+                    /person
+                  </span>
+                </span>
+                <span className="h-4 w-px bg-forest-foreground/20" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 text-forest-foreground/85 tabular-nums">
+                  <Users className="size-4 text-gold" />
+                  Min {minGuests} guests
+                </span>
+                <span className="h-4 w-px bg-forest-foreground/20" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 text-forest-foreground/85 tabular-nums">
+                  <Star className="size-4 fill-gold text-gold" />
+                  {reviewCount > 0
+                    ? `${avgRating.toFixed(1)} (${reviewCount} ${
+                        reviewCount === 1 ? "review" : "reviews"
+                      })`
+                    : "New listing"}
+                </span>
+              </div>
             </div>
 
-            <h1 className={UI.section.pageTitle}>
-              {pkg.name}
-            </h1>
+            <div className="lg:col-span-5">
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-gold/30 bg-forest shadow-2xl">
+                {pkg.image && !coverError ? (
+                  <img
+                    src={pkg.image}
+                    alt={pkg.name}
+                    onError={() => setCoverError(true)}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-forest/70 text-forest-foreground/40">
+                    <UtensilsCrossed className="size-12" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-            <p className="text-base leading-relaxed text-muted-foreground">
-              {pkg.description}
-            </p>
-
+      <div className={UI.page.detailContainer}>
+        <div className="grid items-start gap-8 lg:grid-cols-12">
+          <div className="space-y-8 lg:col-span-8">
             {pkg.additionalInfo ? (
-              <div className="flex items-start gap-2.5 rounded-xl border border-border/80 bg-secondary/40 p-4 text-sm text-foreground">
-                <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-                <p className="leading-relaxed text-muted-foreground">
+              <div className="flex items-start gap-3 rounded-xl border border-gold/35 bg-gold-soft/45 p-4 text-sm text-foreground">
+                <Info className="mt-0.5 size-4 shrink-0 text-forest" />
+                <p className="leading-relaxed text-foreground/90">
                   {pkg.additionalInfo}
                 </p>
               </div>
             ) : null}
-          </div>
 
-          <Separator />
+            <section className="space-y-5">
+              <Card className="border-gold/35 bg-card shadow-sm">
+                <CardHeader className="border-b border-gold/30 pb-5 text-center">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-gold">
+                    Fixed-Price Tasting Menu
+                  </p>
+                  <CardTitle className="font-heading text-2xl font-semibold text-forest sm:text-3xl">
+                    Curated Course Breakdown
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground sm:text-sm">
+                    Every dish below is locked into your immutable booking
+                    snapshot.
+                  </p>
+                </CardHeader>
 
-          <section className="space-y-5">
-            <div className="space-y-1">
-              <h2 className={UI.section.blockTitle}>
-                Embedded Menu Items
-              </h2>
-              <p className={UI.section.dashboardSubtitle}>
-                Fixed course breakdown locked into your booking snapshot.
-              </p>
-            </div>
-
-            {groupedMenuItems.length === 0 ? (
-              <Card className="border-border/80 bg-secondary/30 p-6 text-center">
-                <p className="text-sm text-muted-foreground">
-                  No menu items listed for this package yet.
-                </p>
-              </Card>
-            ) : (
-              <div className="space-y-6">
-                {groupedMenuItems.map((group) => (
-                  <div key={group.category} className="space-y-3">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-primary">
-                      {group.category}
-                    </h3>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {group.items.map((item, idx) => (
-                        <MenuItemCard
-                          key={`${group.category}-${item.name}-${idx}`}
-                          item={item}
-                        />
+                <CardContent className="pt-6">
+                  {groupedMenuItems.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-muted-foreground">
+                      No menu items listed for this package yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-7">
+                      {groupedMenuItems.map((group) => (
+                        <div key={group.category} className="space-y-2">
+                          <div className="flex items-center gap-3">
+                            <span className="h-px flex-1 bg-gold/40" aria-hidden="true" />
+                            <h3 className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">
+                              {group.category}
+                            </h3>
+                            <span className="h-px flex-1 bg-gold/40" aria-hidden="true" />
+                          </div>
+                          <div className="divide-y divide-border/60">
+                            {group.items.map((item, idx) => (
+                              <TastingMenuRow
+                                key={`${group.category}-${item.name}-${idx}`}
+                                item={item}
+                              />
+                            ))}
+                          </div>
+                        </div>
                       ))}
                     </div>
-                  </div>
-                ))}
+                  )}
+                </CardContent>
+              </Card>
+            </section>
+
+            <section className="space-y-4">
+              <div className="space-y-1">
+                <p className={UI.section.eyebrow}>Culinary Partner</p>
+                <h2 className={UI.section.blockTitle}>Caterer Profile</h2>
               </div>
-            )}
-          </section>
-
-          <Separator />
-
-          <section className="space-y-4">
-            <h2 className={UI.section.blockTitle}>
-              Caterer Profile
-            </h2>
-            <Card className={UI.card.default}>
-              <CardContent className="space-y-4 pt-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <Building2 className="size-4 text-primary" />
-                      <h3 className="font-serif text-xl font-semibold text-foreground">
-                        {pkg.manager?.businessName ||
-                          pkg.manager?.name ||
-                          "Verified Catering Partner"}
-                      </h3>
+              <Card className={UI.card.default}>
+                <CardContent className="space-y-4 pt-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Building2 className="size-4 text-gold" />
+                        <h3 className="font-heading text-xl font-semibold text-foreground">
+                          {pkg.manager?.businessName ||
+                            pkg.manager?.name ||
+                            "Verified Catering Partner"}
+                        </h3>
+                      </div>
+                      {pkg.manager?.name ? (
+                        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <User className="size-3.5" />
+                          <span>Managed by {pkg.manager.name}</span>
+                        </p>
+                      ) : null}
                     </div>
-                    {pkg.manager?.name ? (
-                      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <User className="size-3.5" />
-                        <span>Managed by {pkg.manager.name}</span>
-                      </p>
+                    <Badge
+                      variant="outline"
+                      className="gap-1 border-status-success/35 bg-status-success-soft text-status-success"
+                    >
+                      <CheckCircle2 className="size-3.5" />
+                      Admin Verified
+                    </Badge>
+                  </div>
+
+                  {pkg.manager?.businessDescription ? (
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      {pkg.manager.businessDescription}
+                    </p>
+                  ) : null}
+
+                  <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border/70 pt-3 text-sm text-muted-foreground">
+                    {pkg.manager?.phone ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Phone className="size-3.5 text-forest" />
+                        {pkg.manager.phone}
+                      </span>
+                    ) : null}
+                    {pkg.manager?.address ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="size-3.5 text-forest" />
+                        {pkg.manager.address}
+                      </span>
                     ) : null}
                   </div>
-                  <Badge variant="secondary" className="gap-1">
-                    <CheckCircle2 className="size-3.5 text-primary" />
-                    Admin Verified
+                </CardContent>
+              </Card>
+            </section>
+
+            <Separator />
+
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <p className={UI.section.eyebrow}>Host Feedback</p>
+                  <h2 className={UI.section.blockTitle}>
+                    Verified Customer Reviews
+                  </h2>
+                  <p className={UI.section.dashboardSubtitle}>
+                    Submitted only after completed and paid events.
+                  </p>
+                </div>
+                {reviewCount > 0 ? (
+                  <div className="flex items-center gap-2 rounded-xl border border-gold/40 bg-card px-3.5 py-2 shadow-xs">
+                    <StarRating rating={avgRating} />
+                    <span className="text-sm font-semibold tabular-nums text-foreground">
+                      {avgRating.toFixed(1)}
+                    </span>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      ({reviewCount})
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+
+              {reviews.length === 0 ? (
+                <Card className={UI.card.empty}>
+                  <p className="text-sm text-muted-foreground">
+                    No verified reviews yet for this package.
+                  </p>
+                </Card>
+              ) : (
+                <div className="space-y-3">
+                  {reviews.map((review) => (
+                    <Card key={review.id} className="border-border/80 bg-card">
+                      <CardContent className="space-y-2.5 pt-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <span className="font-medium text-foreground">
+                              {review.customer?.name || "Verified Customer"}
+                            </span>
+                            <StarRating rating={review.rating} />
+                          </div>
+                          {review.createdAt ? (
+                            <span className="text-xs text-muted-foreground">
+                              {formatReviewDate(review.createdAt)}
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="text-sm leading-relaxed text-muted-foreground">
+                          {review.comment}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          <aside
+            id="booking-form"
+            className="scroll-mt-24 lg:sticky lg:top-24 lg:col-span-4"
+          >
+            <Card className="border-gold/40 bg-card shadow-md">
+              <CardHeader className="space-y-3 border-b border-border/70 pb-4">
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="font-heading text-xl font-semibold text-forest">
+                    Book This Package
+                  </CardTitle>
+                  <Badge
+                    variant="outline"
+                    className="gap-1 border-gold/40 bg-gold-soft/50 text-xs text-forest"
+                  >
+                    <ShieldCheck className="size-3.5 text-forest" />
+                    Pay After Event
                   </Badge>
                 </div>
-
-                {pkg.manager?.businessDescription ? (
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    {pkg.manager.businessDescription}
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="font-heading text-2xl font-bold tabular-nums text-foreground">
+                    ৳{pricePerPerson.toLocaleString()}
+                    <span className="font-sans text-sm font-normal text-muted-foreground">
+                      /person
+                    </span>
                   </p>
-                ) : null}
-
-                <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border/70 pt-3 text-sm text-muted-foreground">
-                  {pkg.manager?.phone ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Phone className="size-3.5 text-primary" />
-                      {pkg.manager.phone}
-                    </span>
-                  ) : null}
-                  {pkg.manager?.address ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="size-3.5 text-primary" />
-                      {pkg.manager.address}
-                    </span>
-                  ) : null}
-                </div>
-              </CardContent>
-            </Card>
-          </section>
-
-          <Separator />
-
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className={UI.section.blockTitle}>
-                  Verified Customer Reviews
-                </h2>
-                <p className={UI.section.dashboardSubtitle}>
-                  Submitted only after completed and paid events.
-                </p>
-              </div>
-              {reviewCount > 0 ? (
-                <div className="flex items-center gap-2 rounded-xl border border-border/80 bg-secondary/40 px-3.5 py-2">
-                  <StarRating rating={avgRating} />
-                  <span className="text-sm font-semibold text-foreground">
-                    {avgRating.toFixed(1)}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    ({reviewCount})
+                  <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-muted-foreground">
+                    <Users className="size-3.5 text-sage" />
+                    Min {minGuests} guests
                   </span>
                 </div>
-              ) : null}
-            </div>
+              </CardHeader>
 
-            {reviews.length === 0 ? (
-              <Card className="border-border/80 bg-secondary/30 p-8 text-center">
-                <p className="text-sm text-muted-foreground">
-                  No verified reviews yet
-                </p>
-              </Card>
-            ) : (
-              <div className="space-y-3">
-                {reviews.map((review) => (
-                  <Card key={review.id} className="border-border/80">
-                    <CardContent className="space-y-2.5 pt-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <span className="font-medium text-foreground">
-                            {review.customer?.name || "Verified Customer"}
-                          </span>
-                          <StarRating rating={review.rating} />
-                        </div>
-                        {review.createdAt ? (
-                          <span className="text-xs text-muted-foreground">
-                            {formatReviewDate(review.createdAt)}
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        {review.comment}
-                      </p>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
-
-        <aside className="lg:sticky lg:top-24 lg:col-span-4">
-          <Card className={UI.card.elevated}>
-            <CardHeader className="space-y-3 border-b border-border/70 pb-4">
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="font-heading text-xl font-semibold">
-                  Book This Package
-                </CardTitle>
-                <Badge variant="secondary" className="gap-1 text-xs">
-                  <ShieldCheck className="size-3.5 text-primary" />
-                  Pay After Completion
-                </Badge>
-              </div>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-2xl font-bold text-foreground">
-                  ৳{pricePerPerson.toLocaleString()}
-                  <span className="text-sm font-normal text-muted-foreground">
-                    /person
-                  </span>
-                </p>
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                  <Users className="size-3.5 text-primary" />
-                  Min {minGuests} guests
-                </span>
-              </div>
-            </CardHeader>
-
-            <CardContent className="space-y-5 pt-5">
-              {!user ? (
-                <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="guest-calc-count">
-                      Estimate Guests (Min {minGuests})
-                    </Label>
-                    <Input
-                      id="guest-calc-count"
-                      type="number"
-                      min={minGuests}
-                      value={guestCount}
-                      onChange={(e) => setGuestCount(e.target.value)}
-                    />
-                  </div>
-
-                  <div className={UI.card.subtle}>
-                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                      Estimated Total
-                    </p>
-                    <p className="mt-1 font-heading text-2xl font-semibold text-foreground">
-                      ৳{estimatedTotal.toLocaleString()}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Final total is calculated and verified by the server.
-                    </p>
-                  </div>
-
-                  <Link
-                    href={`/login?next=/packages/${id}`}
-                    className={buttonVariants({
-                      variant: "default",
-                      className: "w-full",
-                    })}
-                  >
-                    Sign in to Book
-                  </Link>
-                </div>
-              ) : user.role === "manager" || user.role === "admin" ? (
-                <div className="rounded-xl border border-border/80 bg-muted/60 p-4 text-sm text-muted-foreground">
-                  Booking requests are available for Customer accounts only.
-                </div>
-              ) : (
-                <form onSubmit={handleBookingSubmit} className="space-y-4">
-                  <div className="space-y-1.5">
-                    <Label>Event Type</Label>
-                    <Select value={eventType} onValueChange={setEventType}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue>{eventType}</SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {EVENT_TYPES.map((type) => (
-                          <SelectItem key={type} value={type}>
-                            {type}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="booking-event-date">Event Date</Label>
-                    <div className="relative">
-                      <Calendar className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <CardContent className="space-y-5 pt-5">
+                {!user ? (
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="guest-calc-count">
+                        Estimate Guests (Min {minGuests})
+                      </Label>
                       <Input
-                        id="booking-event-date"
-                        type="date"
-                        min={minDate}
-                        value={eventDate}
-                        onChange={(e) => setEventDate(e.target.value)}
-                        className="pl-8"
+                        id="guest-calc-count"
+                        type="number"
+                        min={minGuests}
+                        value={guestCount}
+                        onChange={(e) => setGuestCount(e.target.value)}
+                      />
+                    </div>
+
+                    <div className={UI.card.subtle}>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Estimated Total
+                      </p>
+                      <p className="mt-1 font-heading text-2xl font-semibold tabular-nums text-forest">
+                        ৳{estimatedTotal.toLocaleString()}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Final total is calculated and verified by the server.
+                      </p>
+                    </div>
+
+                    <Link
+                      href={`/login?next=/packages/${id}`}
+                      className={buttonVariants({
+                        variant: "terracotta",
+                        size: "lg",
+                        className: "w-full",
+                      })}
+                    >
+                      Sign in to Book
+                    </Link>
+                  </div>
+                ) : user.role === "manager" || user.role === "admin" ? (
+                  <div className="rounded-xl border border-border/80 bg-secondary/45 p-4 text-sm text-muted-foreground">
+                    Booking requests are available for Customer accounts only.
+                  </div>
+                ) : (
+                  <form onSubmit={handleBookingSubmit} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="booking-event-type">Event Type</Label>
+                      <Select value={eventType} onValueChange={setEventType}>
+                        <SelectTrigger
+                          id="booking-event-type"
+                          className="h-10 w-full bg-card"
+                        >
+                          <SelectValue>{eventType}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {EVENT_TYPES.map((type) => (
+                            <SelectItem key={type} value={type}>
+                              {type}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="booking-event-date">Event Date</Label>
+                      <div className="relative">
+                        <Calendar className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          id="booking-event-date"
+                          type="date"
+                          min={minDate}
+                          value={eventDate}
+                          onChange={(e) => setEventDate(e.target.value)}
+                          className="pl-9"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="booking-location">
+                        Event Venue / Address
+                      </Label>
+                      <Input
+                        id="booking-location"
+                        type="text"
+                        value={location}
+                        onChange={(e) => setLocation(e.target.value)}
+                        placeholder="e.g. Banani Road 11, Dhaka"
                         required
                       />
                     </div>
-                  </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="booking-location">Event Venue / Address</Label>
-                    <Input
-                      id="booking-location"
-                      type="text"
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      placeholder="e.g. Banani Road 11, Dhaka"
-                      required
-                    />
-                  </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="booking-guests">
+                        Guest Count (Min {minGuests})
+                      </Label>
+                      <Input
+                        id="booking-guests"
+                        type="number"
+                        min={minGuests}
+                        value={guestCount}
+                        onChange={(e) => setGuestCount(e.target.value)}
+                        required
+                      />
+                    </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="booking-guests">
-                      Guest Count (Min {minGuests})
-                    </Label>
-                    <Input
-                      id="booking-guests"
-                      type="number"
-                      min={minGuests}
-                      value={guestCount}
-                      onChange={(e) => setGuestCount(e.target.value)}
-                      required
-                    />
-                  </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="booking-notes">
+                        Special Instructions (Optional)
+                      </Label>
+                      <Textarea
+                        id="booking-notes"
+                        rows={3}
+                        value={specialInstructions}
+                        onChange={(e) => setSpecialInstructions(e.target.value)}
+                        placeholder="Dietary notes, serving time, or setup details..."
+                      />
+                    </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="booking-notes">
-                      Special Instructions (Optional)
-                    </Label>
-                    <Textarea
-                      id="booking-notes"
-                      rows={3}
-                      value={specialInstructions}
-                      onChange={(e) => setSpecialInstructions(e.target.value)}
-                      placeholder="Dietary notes, serving time, or setup details..."
-                    />
-                  </div>
+                    <div className={UI.card.subtle}>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Estimated Total
+                      </p>
+                      <p className="mt-1 font-heading text-2xl font-semibold tabular-nums text-forest">
+                        ৳{estimatedTotal.toLocaleString()}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Final total is calculated and verified by the server.
+                      </p>
+                    </div>
 
-                  <div className={UI.card.subtle}>
-                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                      Estimated Total
-                    </p>
-                    <p className="mt-1 font-heading text-2xl font-semibold text-foreground">
-                      ৳{estimatedTotal.toLocaleString()}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Final total is calculated and verified by the server.
-                    </p>
-                  </div>
+                    <Button
+                      type="submit"
+                      variant="terracotta"
+                      size="lg"
+                      className="w-full"
+                      disabled={submitting}
+                    >
+                      {submitting
+                        ? "Submitting Request..."
+                        : "Submit Booking Request"}
+                    </Button>
+                  </form>
+                )}
+              </CardContent>
+            </Card>
+          </aside>
+        </div>
+      </div>
 
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    disabled={submitting}
-                  >
-                    {submitting ? "Submitting Request..." : "Submit Booking Request"}
-                  </Button>
-                </form>
-              )}
-            </CardContent>
-          </Card>
-        </aside>
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-gold/30 bg-background/95 px-4 py-3 shadow-lg backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate font-heading text-lg font-semibold tabular-nums text-forest">
+              ৳{pricePerPerson.toLocaleString()}/person
+            </p>
+            <p className="text-xs tabular-nums text-muted-foreground">
+              Min {minGuests} guests · Pay after event
+            </p>
+          </div>
+          <a
+            href="#booking-form"
+            className={buttonVariants({
+              variant: "terracotta",
+              size: "default",
+              className: "shrink-0",
+            })}
+          >
+            Book Now
+          </a>
+        </div>
       </div>
     </div>
   );

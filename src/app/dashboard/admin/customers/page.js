@@ -308,7 +308,7 @@ export default function AdminCustomersPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif">Change User Role</DialogTitle>
+            <DialogTitle className="font-heading">Change User Role</DialogTitle>
             <DialogDescription>
               Assign a privileged role to{" "}
               <span className="font-medium text-foreground">
@@ -370,7 +370,7 @@ export default function AdminCustomersPage() {
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif">Customer Profile</DialogTitle>
+            <DialogTitle className="font-heading">Customer Profile</DialogTitle>
             <DialogDescription>
               Registered account details and booking activity summary
             </DialogDescription>
@@ -385,7 +385,7 @@ export default function AdminCustomersPage() {
             <div className="space-y-4 text-sm">
               <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-secondary/30 p-3.5">
                 <div className="min-w-0">
-                  <p className="truncate font-serif text-base font-semibold text-foreground">
+                  <p className="truncate font-heading text-base font-semibold text-foreground">
                     {customerDetails.user.name}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">

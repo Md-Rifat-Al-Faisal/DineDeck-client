@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
   ArrowUpRight,
   Loader2,
-  MessageSquare,
   RotateCcw,
   Send,
   Sparkles,
@@ -28,6 +28,7 @@ const STARTER_PROMPTS = [
 ];
 
 export function CateringAssistant() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [statusChecked, setStatusChecked] = useState(false);
   const [configured, setConfigured] = useState(true);
@@ -37,14 +38,16 @@ export function CateringAssistant() {
   const messagesEndRef = useRef(null);
   const nextIdRef = useRef(0);
 
-  useEffect(() => {
-    if (open) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [messages, isLoading, open]);
+  const isDashboard = pathname?.startsWith("/dashboard");
 
   useEffect(() => {
-    if (!open) return;
+    if (open && !isDashboard) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isLoading, open, isDashboard]);
+
+  useEffect(() => {
+    if (!open || isDashboard) return;
 
     function handleKeyDown(e) {
       if (e.key === "Escape") {
@@ -54,7 +57,11 @@ export function CateringAssistant() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open]);
+  }, [open, isDashboard]);
+
+  if (isDashboard) {
+    return null;
+  }
 
   async function checkAiStatus() {
     try {
@@ -207,10 +214,10 @@ export function CateringAssistant() {
                 <Sparkles className="size-4" />
               </div>
               <div>
-                <h2 className="font-heading text-sm font-semibold leading-tight text-foreground">
-                  DineDeck Assistant
+                <h2 className="font-heading text-sm font-semibold leading-tight text-forest-foreground">
+                  DineDeck Concierge
                 </h2>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-[11px] text-forest-foreground/75">
                   Grounded in live catalog
                 </p>
               </div>
@@ -224,7 +231,7 @@ export function CateringAssistant() {
                   onClick={handleClear}
                   disabled={isLoading}
                   aria-label="Clear conversation"
-                  className="text-muted-foreground hover:text-foreground"
+                  className="text-forest-foreground/80 hover:bg-forest-foreground/10 hover:text-forest-foreground"
                 >
                   <Trash2 className="size-3" />
                   Clear
@@ -236,7 +243,7 @@ export function CateringAssistant() {
                 size="icon-sm"
                 onClick={() => setOpen(false)}
                 aria-label="Close assistant"
-                className="text-muted-foreground hover:text-foreground"
+                className="text-forest-foreground/80 hover:bg-forest-foreground/10 hover:text-forest-foreground"
               >
                 <X className="size-4" />
               </Button>
@@ -248,7 +255,8 @@ export function CateringAssistant() {
               <div className="flex items-start gap-2">
                 <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                 <span>
-                  AI assistant is not configured yet. Live responses may be unavailable.
+                  AI assistant is not configured yet. Live responses may be
+                  unavailable.
                 </span>
               </div>
               <button
@@ -265,14 +273,17 @@ export function CateringAssistant() {
             {messages.length === 0 ? (
               <div className="flex h-full flex-col justify-between gap-4 py-2">
                 <div className={UI.assistant.welcomeCard}>
-                  <p className="font-medium">Welcome to DineDeck Concierge</p>
+                  <p className="font-heading text-base font-semibold text-forest">
+                    Welcome to DineDeck Concierge
+                  </p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    Ask about catering packages, guest budgets, menu pairings, or how our pay-after-completion booking flow works.
+                    Ask about catering packages, guest budgets, menu pairings,
+                    or how our pay-after-completion booking flow works.
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">
                     Try asking
                   </p>
                   <div className="flex flex-col gap-1.5">
@@ -342,7 +353,7 @@ export function CateringAssistant() {
                             >
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5">
-                                  <span className="truncate text-xs font-semibold text-foreground group-hover:text-primary">
+                                  <span className="truncate text-xs font-semibold text-foreground group-hover:text-forest">
                                     {pkg.name}
                                   </span>
                                   {pkg.category && (
@@ -354,21 +365,20 @@ export function CateringAssistant() {
                                     </Badge>
                                   )}
                                 </div>
-                                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                  ৳{Number(pkg.pricePerPerson || 0).toLocaleString()}/person
-                                  {" · "}
-                                  Min {pkg.minGuests ?? 1} guests
+                                <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
+                                  ৳{Number(pkg.pricePerPerson || 0).toLocaleString()}
+                                  /person · Min {pkg.minGuests ?? 1} guests
                                 </p>
                                 {typeof pkg.estimatedTotal === "number" &&
                                   pkg.guestCount && (
-                                    <p className="mt-0.5 text-[11px] font-medium text-primary">
+                                    <p className="mt-0.5 text-[11px] font-medium tabular-nums text-forest">
                                       Exact total: ৳
                                       {Number(pkg.estimatedTotal).toLocaleString()}{" "}
                                       for {pkg.guestCount} guests
                                     </p>
                                   )}
                               </div>
-                              <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" />
+                              <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-forest" />
                             </Link>
                           ))}
                         </div>
@@ -378,8 +388,8 @@ export function CateringAssistant() {
 
                 {isLoading && (
                   <div className="flex items-start">
-                    <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-border bg-secondary/80 px-3.5 py-2.5 text-xs text-muted-foreground">
-                      <Loader2 className="size-3.5 animate-spin text-primary" />
+                    <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-border bg-card px-3.5 py-2.5 text-xs text-muted-foreground">
+                      <Loader2 className="size-3.5 animate-spin text-forest" />
                       <span>Checking live catalog...</span>
                     </div>
                   </div>
@@ -406,7 +416,8 @@ export function CateringAssistant() {
               />
               <Button
                 type="submit"
-                size="icon"
+                size="icon-sm"
+                variant="terracotta"
                 disabled={isLoading || !input.trim()}
                 aria-label="Send message"
                 className="size-9 shrink-0"
@@ -417,7 +428,7 @@ export function CateringAssistant() {
             {input.length >= 650 && (
               <p
                 className={cn(
-                  "mt-1 text-right text-[11px]",
+                  "mt-1 text-right text-[11px] tabular-nums",
                   input.length >= 780
                     ? "font-medium text-destructive"
                     : "text-muted-foreground"
@@ -435,9 +446,8 @@ export function CateringAssistant() {
           aria-label="Open DineDeck AI Catering Assistant"
           className={UI.assistant.fab}
         >
-          <Sparkles className="size-4" />
-          <MessageSquare className="size-4" />
-          <span>Ask DineDeck AI</span>
+          <Sparkles className="size-4 text-gold" />
+          <span>Concierge</span>
         </Button>
       )}
     </div>

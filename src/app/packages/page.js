@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ChevronLeft,
@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
 import { PackageCard } from "@/components/packages/PackageCard";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -28,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UI } from "@/lib/ui-theme";
+import { cn } from "cn";
 
 const SORT_OPTIONS = [
   { value: "newest", label: "Newest First" },
@@ -48,7 +48,7 @@ function PackagesCatalogSkeleton() {
             <Skeleton className="h-5 w-3/4" />
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-2/3" />
-            <Skeleton className="h-9 w-full rounded-lg" />
+            <Skeleton className="h-10 w-full rounded-lg" />
           </CardContent>
         </Card>
       ))}
@@ -57,6 +57,8 @@ function PackagesCatalogSkeleton() {
 }
 
 function PackagesCatalogContent() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const [categories, setCategories] = useState([]);
@@ -69,10 +71,22 @@ function PackagesCatalogContent() {
   const [category, setCategory] = useState(
     () => searchParams.get("category") || ""
   );
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [sort, setSort] = useState("newest");
-  const [page, setPage] = useState(1);
+  const [minPrice, setMinPrice] = useState(
+    () => searchParams.get("minPrice") || ""
+  );
+  const [maxPrice, setMaxPrice] = useState(
+    () => searchParams.get("maxPrice") || ""
+  );
+  const [sort, setSort] = useState(() => {
+    const initialSort = searchParams.get("sort");
+    return SORT_OPTIONS.some((o) => o.value === initialSort)
+      ? initialSort
+      : "newest";
+  });
+  const [page, setPage] = useState(() => {
+    const parsed = Number.parseInt(searchParams.get("page") || "1", 10);
+    return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+  });
   const [reloadKey, setReloadKey] = useState(0);
   const [catalogState, setCatalogState] = useState({
     key: "",
@@ -124,6 +138,24 @@ function PackagesCatalogContent() {
       clearTimeout(timer);
     };
   }, [searchInput, search]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (category) params.set("category", category);
+    if (minPrice !== "") params.set("minPrice", minPrice);
+    if (maxPrice !== "") params.set("maxPrice", maxPrice);
+    if (sort && sort !== "newest") params.set("sort", sort);
+    if (page > 1) params.set("page", String(page));
+
+    const nextQs = params.toString();
+    const currentQs = searchParams.toString();
+    if (nextQs !== currentQs) {
+      router.replace(nextQs ? `${pathname}?${nextQs}` : pathname, {
+        scroll: false,
+      });
+    }
+  }, [search, category, minPrice, maxPrice, sort, page, pathname, router, searchParams]);
 
   const invalidPriceRange =
     minPrice !== "" &&
@@ -299,11 +331,6 @@ function PackagesCatalogContent() {
     setReloadKey((k) => k + 1);
   }, []);
 
-  const selectedCategoryLabel =
-    category === ""
-      ? "All Categories"
-      : categories.find((c) => c.slug === category)?.name || category;
-
   const selectedSortLabel =
     SORT_OPTIONS.find((opt) => opt.value === sort)?.label || "Newest First";
 
@@ -319,287 +346,285 @@ function PackagesCatalogContent() {
   const totalPages = Math.max(pagination.totalPages || 0, 1);
 
   return (
-    <div className={UI.page.container}>
-      <div className={UI.section.pageHeader}>
-        <Badge variant="secondary" className="gap-1.5">
-          <UtensilsCrossed className="size-3.5 text-primary" />
-          Fixed-Price Catering Catalog
-        </Badge>
-        <h1 className={UI.section.pageTitle}>
-          Explore Catering Packages
-        </h1>
-        <p className={`max-w-2xl ${UI.section.subtitle}`}>
-          Filter verified Dhaka catering menus by occasion, per-person budget,
-          and guest requirements with zero hidden fees.
-        </p>
-      </div>
-
-      <Card className={UI.card.filter}>
-        <CardContent className="space-y-4 pt-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-              <SlidersHorizontal className="size-4 text-primary" />
-              <span>Filter &amp; Sort Packages</span>
-            </div>
-            {hasActiveFilters ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleResetFilters}
-              >
-                <RotateCcw className="size-3.5" />
-                Clear Filters
-              </Button>
-            ) : null}
+    <div>
+      <section className="border-b border-gold/25 bg-forest text-forest-foreground">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
+          <div className="max-w-2xl space-y-3">
+            <p className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-gold">
+              <span className="h-px w-6 bg-gold" aria-hidden="true" />
+              Fixed-Price Catering Catalog
+            </p>
+            <h1 className="font-heading text-3xl font-semibold tracking-tight text-forest-foreground sm:text-4xl lg:text-5xl">
+              Explore Catering Packages
+            </h1>
+            <p className="text-sm leading-relaxed text-forest-foreground/80 sm:text-base">
+              Filter verified Dhaka catering menus by occasion, per-person
+              budget, and guest minimums with zero hidden fees.
+            </p>
           </div>
+        </div>
+      </section>
 
-          <form
-            onSubmit={handleApplySearch}
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12"
-          >
-            <div className="space-y-1.5 lg:col-span-4">
-              <Label htmlFor="package-search">Search Packages</Label>
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+      <div className={UI.page.container}>
+        <Card className={UI.card.filter}>
+          <CardContent className="space-y-5 pt-5">
+            {categories.length > 0 ? (
+              <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                <button
+                  type="button"
+                  onClick={() => handleCategoryChange("all")}
+                  className={cn(
+                    "inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-xs font-medium transition-colors sm:text-sm",
+                    category === ""
+                      ? "border-forest bg-forest text-forest-foreground shadow-xs"
+                      : "border-border bg-background text-muted-foreground hover:border-gold/60 hover:text-forest"
+                  )}
+                >
+                  All Occasions
+                </button>
+                {categories.map((cat) => {
+                  const active = category === cat.slug;
+                  return (
+                    <button
+                      key={cat.id || cat.slug}
+                      type="button"
+                      onClick={() => handleCategoryChange(cat.slug)}
+                      className={cn(
+                        "inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-xs font-medium transition-colors sm:text-sm",
+                        active
+                          ? "border-forest bg-forest text-forest-foreground shadow-xs"
+                          : "border-border bg-background text-muted-foreground hover:border-gold/60 hover:text-forest"
+                      )}
+                    >
+                      {cat.name}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                <SlidersHorizontal className="size-3.5 text-gold" />
+                <span>Refine Results</span>
+              </div>
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleResetFilters}
+                  className="text-terracotta hover:text-terracotta-hover"
+                >
+                  <RotateCcw className="size-3.5" />
+                  Clear Filters
+                </Button>
+              ) : null}
+            </div>
+
+            <form
+              onSubmit={handleApplySearch}
+              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12"
+            >
+              <div className="space-y-1.5 sm:col-span-2 lg:col-span-5">
+                <Label htmlFor="package-search">Search Menus</Label>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="package-search"
+                      type="text"
+                      value={searchInput}
+                      onChange={(e) => setSearchInput(e.target.value)}
+                      placeholder="e.g. Kacchi, Holud, Corporate Lunch..."
+                      className="pl-9"
+                    />
+                  </div>
+                  <Button type="submit" variant="default">
+                    Search
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:col-span-1 lg:col-span-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="min-price">Min Price (৳)</Label>
                   <Input
-                    id="package-search"
-                    type="text"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="e.g. Royal Wedding, Kacchi..."
-                    className="pl-8"
+                    id="min-price"
+                    type="number"
+                    min={0}
+                    value={minPrice}
+                    onChange={handleMinPriceChange}
+                    placeholder="0"
                   />
                 </div>
-                <Button type="submit" variant="secondary">
-                  Apply
-                </Button>
+                <div className="space-y-1.5">
+                  <Label htmlFor="max-price">Max Price (৳)</Label>
+                  <Input
+                    id="max-price"
+                    type="number"
+                    min={0}
+                    value={maxPrice}
+                    onChange={handleMaxPriceChange}
+                    placeholder="5000"
+                  />
+                </div>
               </div>
-            </div>
 
-            <div className="space-y-1.5 lg:col-span-3">
-              <Label>Category</Label>
-              <Select
-                value={category || "all"}
-                onValueChange={handleCategoryChange}
+              <div className="space-y-1.5 sm:col-span-1 lg:col-span-3">
+                <Label htmlFor="package-sort">Sort By</Label>
+                <Select value={sort} onValueChange={handleSortChange}>
+                  <SelectTrigger id="package-sort" className="h-10 w-full bg-card">
+                    <SelectValue>{selectedSortLabel}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SORT_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </form>
+
+            {invalidPriceRange ? (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
               >
-                <SelectTrigger className="w-full">
-                  <SelectValue>{selectedCategoryLabel}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
-                  {categories.map((cat) => (
-                    <SelectItem key={cat.id || cat.slug} value={cat.slug}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 lg:col-span-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="min-price">Min Price (৳)</Label>
-                <Input
-                  id="min-price"
-                  type="number"
-                  min={0}
-                  value={minPrice}
-                  onChange={handleMinPriceChange}
-                  placeholder="0"
-                />
+                <AlertCircle className="size-4 shrink-0" />
+                <span>
+                  Minimum price (৳{minPrice}) cannot be greater than maximum
+                  price (৳{maxPrice}).
+                </span>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="max-price">Max Price (৳)</Label>
-                <Input
-                  id="max-price"
-                  type="number"
-                  min={0}
-                  value={maxPrice}
-                  onChange={handleMaxPriceChange}
-                  placeholder="5000"
-                />
-              </div>
-            </div>
+            ) : null}
+          </CardContent>
+        </Card>
 
-            <div className="space-y-1.5 lg:col-span-2">
-              <Label>Sort By</Label>
-              <Select value={sort} onValueChange={handleSortChange}>
-                <SelectTrigger className="w-full">
-                  <SelectValue>{selectedSortLabel}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {SORT_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </form>
-
-          {invalidPriceRange ? (
-            <div
-              role="alert"
-              className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
-            >
-              <AlertCircle className="size-4 shrink-0" />
-              <span>
-                Minimum price (৳{minPrice}) cannot be greater than maximum price
-                (৳{maxPrice}).
-              </span>
-            </div>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            {loading ? (
+              "Loading catering packages..."
+            ) : (
+              <>
+                Showing{" "}
+                <span className="font-semibold tabular-nums text-foreground">
+                  {packages.length}
+                </span>{" "}
+                of{" "}
+                <span className="font-semibold tabular-nums text-foreground">
+                  {pagination.total}
+                </span>{" "}
+                {pagination.total === 1 ? "package" : "packages"}
+              </>
+            )}
+          </p>
+          {!loading && pagination.total > 0 ? (
+            <p className="text-xs font-medium tabular-nums text-muted-foreground">
+              Page {pagination.page} of {totalPages}
+            </p>
           ) : null}
+        </div>
 
-          {categories.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <Button
-                type="button"
-                size="xs"
-                variant={category === "" ? "default" : "outline"}
-                onClick={() => handleCategoryChange("all")}
-              >
-                All Categories
-              </Button>
-              {categories.map((cat) => (
+        {loading ? (
+          <PackagesCatalogSkeleton />
+        ) : error ? (
+          <Card className={UI.card.empty}>
+            <div className="mx-auto max-w-md space-y-3">
+              <p className="font-heading text-lg font-medium text-foreground">
+                Unable to load packages
+              </p>
+              <p className="text-sm text-muted-foreground">{error}</p>
+              {invalidPriceRange ? (
                 <Button
-                  key={cat.id || cat.slug}
                   type="button"
-                  size="xs"
-                  variant={category === cat.slug ? "default" : "outline"}
-                  onClick={() => handleCategoryChange(cat.slug)}
+                  variant="outline"
+                  size="sm"
+                  onClick={handleResetFilters}
                 >
-                  {cat.name}
+                  <RotateCcw className="size-4" />
+                  Clear Price Range
                 </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRetry}
+                >
+                  <RefreshCw className="size-4" />
+                  Retry
+                </Button>
+              )}
+            </div>
+          </Card>
+        ) : packages.length === 0 ? (
+          <Card className={`${UI.card.empty} p-12`}>
+            <div className="mx-auto max-w-md space-y-3">
+              <UtensilsCrossed className="mx-auto size-10 text-muted-foreground/50" />
+              <p className="font-heading text-xl font-medium text-foreground">
+                No matching packages found
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Try adjusting your search keywords, category selection, or
+                per-person price range.
+              </p>
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  onClick={handleResetFilters}
+                >
+                  <RotateCcw className="size-4" />
+                  Clear Filters
+                </Button>
+              ) : null}
+            </div>
+          </Card>
+        ) : (
+          <>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {packages.map((pkg) => (
+                <PackageCard key={pkg.id} pkg={pkg} />
               ))}
             </div>
-          ) : null}
-        </CardContent>
-      </Card>
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          {loading ? (
-            "Loading packages..."
-          ) : (
-            <>
-              Showing{" "}
-              <span className="font-semibold text-foreground">
-                {packages.length}
-              </span>{" "}
-              of{" "}
-              <span className="font-semibold text-foreground">
-                {pagination.total}
-              </span>{" "}
-              {pagination.total === 1 ? "package" : "packages"}
-            </>
-          )}
-        </p>
-        {!loading && pagination.total > 0 ? (
-          <p className="text-xs font-medium text-muted-foreground">
-            Page {pagination.page} of {totalPages}
-          </p>
-        ) : null}
-      </div>
+            {totalPages > 1 ? (
+              <div className="mt-10 flex items-center justify-between gap-4 border-t border-border/80 pt-6">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="size-4" />
+                  Previous
+                </Button>
 
-      {loading ? (
-        <PackagesCatalogSkeleton />
-      ) : error ? (
-        <Card className={UI.card.empty}>
-          <div className="mx-auto max-w-md space-y-3">
-            <p className="font-heading text-lg font-medium text-foreground">
-              Unable to load packages
-            </p>
-            <p className="text-sm text-muted-foreground">{error}</p>
-            {invalidPriceRange ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleResetFilters}
-              >
-                <RotateCcw className="size-4" />
-                Clear Price Range
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleRetry}
-              >
-                <RefreshCw className="size-4" />
-                Retry
-              </Button>
-            )}
-          </div>
-        </Card>
-      ) : packages.length === 0 ? (
-        <Card className={`${UI.card.empty} p-12`}>
-          <div className="mx-auto max-w-md space-y-3">
-            <UtensilsCrossed className="mx-auto size-10 text-muted-foreground/50" />
-            <p className="font-heading text-xl font-medium text-foreground">
-              No matching packages found
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Try adjusting your search keywords, category selection, or
-              per-person price range.
-            </p>
-            {hasActiveFilters ? (
-              <Button
-                type="button"
-                variant="default"
-                size="sm"
-                onClick={handleResetFilters}
-              >
-                <RotateCcw className="size-4" />
-                Clear Filters
-              </Button>
+                <span className="text-sm font-medium tabular-nums text-muted-foreground">
+                  Page <span className="text-foreground">{pagination.page}</span>{" "}
+                  of <span className="text-foreground">{totalPages}</span>
+                </span>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next
+                  <ChevronRight className="size-4" />
+                </Button>
+              </div>
             ) : null}
-          </div>
-        </Card>
-      ) : (
-        <>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {packages.map((pkg) => (
-              <PackageCard key={pkg.id} pkg={pkg} />
-            ))}
-          </div>
-
-          {totalPages > 1 ? (
-            <div className="mt-10 flex items-center justify-between gap-4 border-t border-border/70 pt-6">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                <ChevronLeft className="size-4" />
-                Previous
-              </Button>
-
-              <span className="text-sm font-medium text-muted-foreground">
-                Page <span className="text-foreground">{pagination.page}</span> of{" "}
-                <span className="text-foreground">{totalPages}</span>
-              </span>
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              >
-                Next
-                <ChevronRight className="size-4" />
-              </Button>
-            </div>
-          ) : null}
-        </>
-      )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

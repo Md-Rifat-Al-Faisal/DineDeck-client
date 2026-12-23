@@ -1,9 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, LayoutDashboard, LogOut, Menu, User, UtensilsCrossed } from "lucide-react";
+import {
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  User,
+  UtensilsCrossed,
+} from "lucide-react";
 import { toast } from "sonner";
 import { getDashboardPath, useAuth } from "@/context/AuthContext";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
@@ -66,7 +73,7 @@ function UserAvatar({ user, sizeClass = "size-8 text-xs" }) {
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-primary/15 font-semibold text-primary",
+        "flex shrink-0 items-center justify-center rounded-full bg-forest/12 font-semibold text-forest",
         sizeClass
       )}
     >
@@ -80,6 +87,15 @@ export function Navbar() {
   const router = useRouter();
   const { user, loading, isAuthenticated, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   if (pathname?.startsWith("/dashboard")) {
     return null;
@@ -104,33 +120,41 @@ export function Navbar() {
   };
 
   return (
-    <header className={UI.nav.shell}>
+    <header
+      className={cn(
+        UI.nav.shell,
+        scrolled ? UI.nav.shellScrolled : UI.nav.shellTop
+      )}
+    >
       <div className={UI.nav.container}>
-        <Link
-          href="/"
-          className={UI.nav.brand}
-        >
+        <Link href="/" className={UI.nav.brand}>
           <span className={UI.nav.brandIcon}>
-            <UtensilsCrossed className="size-5" />
+            <UtensilsCrossed className="size-4 text-gold" />
           </span>
-          <span className={UI.nav.brandText}>
-            DineDeck
-          </span>
+          <span className={UI.nav.brandText}>DineDeck</span>
         </Link>
 
-        <nav className={UI.nav.links}>
+        <nav aria-label="Primary navigation" className={UI.nav.links}>
           {NAV_LINKS.map((item) => {
             const active = isLinkActive(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   UI.nav.link,
                   active ? UI.nav.linkActive : UI.nav.linkInactive
                 )}
               >
-                {item.label}
+                <span>{item.label}</span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute inset-x-3.5 -bottom-[13px] h-0.5 rounded-full bg-gold transition-all duration-200",
+                    active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
+                  )}
+                />
               </Link>
             );
           })}
@@ -143,56 +167,56 @@ export function Navbar() {
             <>
               <NotificationBell />
               <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    className={UI.nav.userTrigger}
-                  />
-                }
-              >
-                <UserAvatar user={user} sizeClass="size-7 text-xs" />
-                <span className="max-w-28 truncate text-sm font-medium text-foreground">
-                  {user.name || user.email}
-                </span>
-                <Badge variant="secondary" className="capitalize">
-                  {user.role}
-                </Badge>
-                <ChevronDown className="size-3.5 text-muted-foreground" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="flex flex-col gap-0.5 px-2 py-1.5">
-                    <span className="truncate text-sm font-medium text-foreground">
-                      {user.name || "DineDeck User"}
-                    </span>
-                    <span className="truncate text-xs font-normal text-muted-foreground">
-                      {user.email}
-                    </span>
-                  </DropdownMenuLabel>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => router.push(getDashboardPath(user.role))}
-                >
-                  <LayoutDashboard className="size-4" />
-                  Dashboard
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() =>
-                    router.push(`${getDashboardPath(user.role)}/profile`)
+                <DropdownMenuTrigger
+                  render={
+                    <Button variant="ghost" className={UI.nav.userTrigger} />
                   }
                 >
-                  <User className="size-4" />
-                  Profile
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
-                  <LogOut className="size-4" />
-                  Sign Out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  <UserAvatar user={user} sizeClass="size-7 text-xs" />
+                  <span className="max-w-28 truncate text-sm font-medium text-foreground">
+                    {user.name || user.email}
+                  </span>
+                  <Badge variant="secondary" className="capitalize">
+                    {user.role}
+                  </Badge>
+                  <ChevronDown className="size-3.5 text-muted-foreground" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="flex flex-col gap-0.5 px-2 py-1.5">
+                      <span className="truncate text-sm font-medium text-foreground">
+                        {user.name || "DineDeck User"}
+                      </span>
+                      <span className="truncate text-xs font-normal text-muted-foreground">
+                        {user.email}
+                      </span>
+                    </DropdownMenuLabel>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => router.push(getDashboardPath(user.role))}
+                  >
+                    <LayoutDashboard className="size-4" />
+                    Dashboard
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      router.push(`${getDashboardPath(user.role)}/profile`)
+                    }
+                  >
+                    <User className="size-4" />
+                    Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={handleSignOut}
+                  >
+                    <LogOut className="size-4" />
+                    Sign Out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           ) : (
             <>
@@ -200,13 +224,16 @@ export function Navbar() {
                 href="/login"
                 className={buttonVariants({ variant: "ghost", size: "sm" })}
               >
-                Login
+                Sign In
               </Link>
               <Link
                 href="/register"
-                className={buttonVariants({ variant: "default", size: "sm" })}
+                className={buttonVariants({
+                  variant: "terracotta",
+                  size: "sm",
+                })}
               >
-                Register
+                Get Started
               </Link>
             </>
           )}
@@ -217,20 +244,22 @@ export function Navbar() {
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger
               render={
-                <Button variant="ghost" size="icon" aria-label="Open menu" />
+                <Button variant="ghost" size="icon-sm" aria-label="Open menu" />
               }
             >
               <Menu className="size-5" />
             </SheetTrigger>
-            <SheetContent side="right" className="w-72">
+            <SheetContent side="right" className="w-72 bg-background">
               <SheetHeader className="border-b border-border pb-4 text-left">
-                <SheetTitle className="flex items-center gap-2 font-heading text-lg">
-                  <UtensilsCrossed className="size-4 text-primary" />
+                <SheetTitle className="flex items-center gap-2 font-heading text-lg text-forest">
+                  <span className="flex size-7 items-center justify-center rounded-md bg-forest text-gold">
+                    <UtensilsCrossed className="size-3.5" />
+                  </span>
                   DineDeck
                 </SheetTitle>
               </SheetHeader>
 
-              <div className="flex flex-col gap-1 px-4">
+              <div className="flex flex-col gap-1 px-4 py-3">
                 {NAV_LINKS.map((item) => {
                   const active = isLinkActive(item.href);
                   return (
@@ -240,7 +269,9 @@ export function Navbar() {
                       onClick={() => setMobileOpen(false)}
                       className={cn(
                         UI.nav.mobileLink,
-                        active ? UI.nav.linkActive : UI.nav.linkInactive
+                        active
+                          ? "border-l-2 border-gold bg-secondary/80 text-forest"
+                          : "text-muted-foreground hover:bg-secondary/50 hover:text-forest"
                       )}
                     >
                       {item.label}
@@ -251,7 +282,7 @@ export function Navbar() {
 
               <div className="mt-auto border-t border-border p-4">
                 {loading ? (
-                  <Skeleton className="h-9 w-full rounded-lg" />
+                  <Skeleton className="h-10 w-full rounded-lg" />
                 ) : isAuthenticated && user ? (
                   <div className="flex flex-col gap-2.5">
                     <div className="flex items-center justify-between gap-2 px-1">
@@ -307,18 +338,18 @@ export function Navbar() {
                         className: "w-full",
                       })}
                     >
-                      Login
+                      Sign In
                     </Link>
                     <Link
                       href="/register"
                       onClick={() => setMobileOpen(false)}
                       className={buttonVariants({
-                        variant: "default",
+                        variant: "terracotta",
                         size: "default",
                         className: "w-full",
                       })}
                     >
-                      Register
+                      Get Started
                     </Link>
                   </div>
                 )}

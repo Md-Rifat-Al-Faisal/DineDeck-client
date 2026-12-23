@@ -140,7 +140,7 @@ export default function CustomerProfilePage() {
               )}
             </div>
             <div>
-              <CardTitle className="font-serif text-lg">
+              <CardTitle className="font-heading text-lg">
                 {name || "Customer Account"}
               </CardTitle>
               <CardDescription>{email}</CardDescription>

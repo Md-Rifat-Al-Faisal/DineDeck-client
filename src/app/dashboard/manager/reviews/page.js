@@ -29,7 +29,7 @@ function StarRating({ rating }) {
           key={idx}
           className={
             idx < value
-              ? "size-4 fill-amber-500 text-amber-500"
+              ? "size-4 fill-gold text-gold"
               : "size-4 text-muted-foreground/30"
           }
         />

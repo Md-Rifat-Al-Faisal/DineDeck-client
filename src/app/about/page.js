@@ -5,10 +5,8 @@ import {
   CheckCircle2,
   ChefHat,
   ShieldCheck,
-  Sparkles,
   Users,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { UI } from "@/lib/ui-theme";
@@ -19,10 +17,13 @@ export const metadata = {
     "Learn how DineDeck brings upfront per-person pricing, immutable menu snapshots, and pay-after-completion trust to catering in Dhaka.",
 };
 
+const EDITORIAL_IMAGE =
+  "https://images.unsplash.com/photo-1758810744028-689670b0877c?auto=format&fit=crop&w=1400&q=85";
+
 const ECOSYSTEM_ROLES = [
   {
-    title: "Customers",
-    subtitle: "Event Hosts & Corporate Planners",
+    title: "Event Hosts & Planners",
+    subtitle: "Customers",
     icon: Users,
     points: [
       "Browse fixed per-person catering packages with full dish lists upfront.",
@@ -31,18 +32,18 @@ const ECOSYSTEM_ROLES = [
     ],
   },
   {
-    title: "Admin-Vetted Catering Managers",
-    subtitle: "Verified Kitchen & Banquet Partners",
+    title: "Vetted Catering Kitchens",
+    subtitle: "Authorized Partners",
     icon: ChefHat,
     points: [
       "Onboarded exclusively after DineDeck Admin verification and quality checks.",
       "Publish standardized packages with clear per-person rates and guest minimums.",
-      "Manage Confirmed → Preparation → In Progress → Completed workflows cleanly.",
+      "Manage Confirmed to Preparation, In Progress, and Completed workflows cleanly.",
     ],
   },
   {
     title: "Platform Governance",
-    subtitle: "DineDeck Admin Oversight",
+    subtitle: "DineDeck Oversight",
     icon: ShieldCheck,
     points: [
       "Strict role-based authorization for catering partner accounts.",
@@ -57,17 +58,15 @@ export default function AboutPage() {
     <div className="flex flex-col">
       <section className={UI.section.heroBand}>
         <div className="mx-auto max-w-5xl px-4 py-16 text-center sm:px-6 lg:px-8 lg:py-20">
-          <Badge
-            variant="secondary"
-            className={`mb-4 ${UI.hero.badge}`}
-          >
-            <Sparkles className="size-3.5 text-primary" />
-            Our Story &amp; Mission
-          </Badge>
-          <h1 className="font-heading text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+          <p className="mb-4 inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-gold">
+            <span className="h-px w-6 bg-gold" aria-hidden="true" />
+            Our Story &amp; Standards
+            <span className="h-px w-6 bg-gold" aria-hidden="true" />
+          </p>
+          <h1 className="font-heading text-4xl font-semibold tracking-tight text-forest-foreground sm:text-5xl">
             Replacing Catering Guesswork with Culinary Clarity
           </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-forest-foreground/80 sm:text-lg">
             DineDeck was built in Dhaka to end endless phone-call price
             haggling, vague menu promises, and stressful advance settlements for
             family celebrations and corporate gatherings.
@@ -77,12 +76,34 @@ export default function AboutPage() {
 
       <section className={UI.section.narrow}>
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-4 lg:col-span-6">
+          <div className="lg:col-span-6">
+            <div className="relative overflow-hidden rounded-2xl border border-gold/35 bg-forest shadow-lg">
+              <div className="aspect-[4/3] w-full">
+                <img
+                  src={EDITORIAL_IMAGE}
+                  alt="Festive banquet tables arranged for a curated celebration"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="border-t border-gold/25 bg-forest px-5 py-4 text-forest-foreground">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">
+                  Dhaka Hospitality Standard
+                </p>
+                <p className="mt-0.5 text-sm text-forest-foreground/85">
+                  Every menu is vetted for clarity, portion honesty, and
+                  punctual service execution.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-5 lg:col-span-6">
             <p className={UI.section.eyebrow}>
+              <span className="h-px w-6 bg-gold" aria-hidden="true" />
               Why DineDeck Exists
             </p>
             <h2 className={UI.section.title}>
-              Transparent Fixed Per-Person Catering Without Phone-Call Haggling
+              Fixed Per-Person Catering Without Phone-Call Haggling
             </h2>
             <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
               Planning an event should be about welcoming guests, not chasing
@@ -96,33 +117,33 @@ export default function AboutPage() {
               settle payment securely via SSLCommerz only after your event is
               marked completed.
             </p>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:col-span-6">
-            <Card className="border-border/80 bg-card">
-              <CardContent className="space-y-2 pt-2">
-                <Award className="size-6 text-primary" />
-                <h3 className="font-serif text-lg font-semibold text-foreground">
-                  Fixed-Price Integrity
-                </h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  Server-calculated totals ensure the price you see on the
-                  package card is the exact rate used for your booking.
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="border-border/80 bg-card">
-              <CardContent className="space-y-2 pt-2">
-                <CheckCircle2 className="size-6 text-primary" />
-                <h3 className="font-serif text-lg font-semibold text-foreground">
-                  Pay After Service
-                </h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  Hosts pay only after kitchen execution reaches Completed,
-                  aligning incentives around reliable delivery.
-                </p>
-              </CardContent>
-            </Card>
+            <div className="grid gap-4 pt-2 sm:grid-cols-2">
+              <Card className="border-border/80 bg-card shadow-xs">
+                <CardContent className="space-y-2 pt-4">
+                  <Award className="size-5 text-gold" />
+                  <h3 className="font-heading text-base font-semibold text-foreground">
+                    Fixed-Price Integrity
+                  </h3>
+                  <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                    Server-calculated totals ensure the published rate is the
+                    exact rate locked for your booking.
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="border-border/80 bg-card shadow-xs">
+                <CardContent className="space-y-2 pt-4">
+                  <CheckCircle2 className="size-5 text-forest" />
+                  <h3 className="font-heading text-base font-semibold text-foreground">
+                    Pay After Service
+                  </h3>
+                  <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                    Hosts settle only after kitchen execution reaches Completed,
+                    aligning incentives around delivery.
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </div>
       </section>
@@ -131,11 +152,10 @@ export default function AboutPage() {
         <div className={UI.section.narrow}>
           <div className={UI.section.intro}>
             <p className={UI.section.eyebrow}>
+              <span className="h-px w-6 bg-gold" aria-hidden="true" />
               How the Platform Works Together
             </p>
-            <h2 className={UI.section.title}>
-              Three-Role Ecosystem Overview
-            </h2>
+            <h2 className={UI.section.title}>Three-Role Ecosystem Overview</h2>
             <p className={UI.section.subtitle}>
               Every participant on DineDeck has clear responsibilities and
               safeguards built into the platform.
@@ -146,25 +166,28 @@ export default function AboutPage() {
             {ECOSYSTEM_ROLES.map((role) => {
               const Icon = role.icon;
               return (
-                <Card key={role.title} className="h-full border-border/80 bg-background">
-                  <CardHeader className="space-y-2">
-                    <div className="flex size-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                <Card
+                  key={role.title}
+                  className="h-full border-border/80 bg-card shadow-xs"
+                >
+                  <CardHeader className="space-y-2.5">
+                    <div className="flex size-10 items-center justify-center rounded-xl bg-forest text-gold">
                       <Icon className="size-5" />
                     </div>
                     <div>
-                      <CardTitle className="font-serif text-xl font-semibold">
-                        {role.title}
-                      </CardTitle>
-                      <p className="mt-1 text-xs font-medium text-primary">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
                         {role.subtitle}
                       </p>
+                      <CardTitle className="mt-1 font-heading text-xl font-semibold text-foreground">
+                        {role.title}
+                      </CardTitle>
                     </div>
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-2.5 text-sm text-muted-foreground">
                       {role.points.map((point) => (
-                        <li key={point} className="flex items-start gap-2">
-                          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
+                        <li key={point} className="flex items-start gap-2.5">
+                          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-forest" />
                           <span>{point}</span>
                         </li>
                       ))}
@@ -178,34 +201,45 @@ export default function AboutPage() {
       </section>
 
       <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-border bg-card p-8 sm:flex-row sm:items-center sm:p-10">
-          <div className="space-y-2">
-            <h2 className="font-serif text-2xl font-semibold text-foreground sm:text-3xl">
-              Ready to Plan or Partner with DineDeck?
-            </h2>
-            <p className="max-w-xl text-sm text-muted-foreground sm:text-base">
-              Explore fixed-price packages for your upcoming event or reach out
-              to our Dhaka team to inquire about becoming a verified caterer.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/packages"
-              className={buttonVariants({ size: "lg", className: "h-11 px-6" })}
-            >
-              <span>Browse Packages</span>
-              <ArrowRight className="size-4" />
-            </Link>
-            <Link
-              href="/contact"
-              className={buttonVariants({
-                variant: "outline",
-                size: "lg",
-                className: "h-11 px-6",
-              })}
-            >
-              Contact Us
-            </Link>
+        <div className={UI.hero.ctaBanner}>
+          <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+                Begin Planning
+              </p>
+              <h2 className="font-heading text-2xl font-semibold text-forest-foreground sm:text-3xl">
+                Ready to Plan or Partner with DineDeck?
+              </h2>
+              <p className="max-w-xl text-sm text-forest-foreground/80 sm:text-base">
+                Explore fixed-price packages for your upcoming event or reach
+                out to our Dhaka team to inquire about becoming a verified
+                caterer.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/packages"
+                className={buttonVariants({
+                  variant: "terracotta",
+                  size: "lg",
+                  className: UI.button.heroCta,
+                })}
+              >
+                <span>Browse Packages</span>
+                <ArrowRight className="size-4" />
+              </Link>
+              <Link
+                href="/contact"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "lg",
+                  className:
+                    "h-11 border-gold/45 bg-transparent px-6 text-forest-foreground hover:border-gold hover:bg-forest-foreground/10 hover:text-forest-foreground",
+                })}
+              >
+                Contact Us
+              </Link>
+            </div>
           </div>
         </div>
       </section>

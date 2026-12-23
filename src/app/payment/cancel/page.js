@@ -13,9 +13,9 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getStatusBadgeClass } from "@/lib/ui-theme";
 
 function PaymentCancelFallback() {
   return (
@@ -25,7 +25,7 @@ function PaymentCancelFallback() {
           <Skeleton className="mx-auto size-12 rounded-full" />
           <Skeleton className="mx-auto h-7 w-56" />
           <Skeleton className="h-20 w-full rounded-xl" />
-          <Skeleton className="h-9 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full rounded-lg" />
         </CardContent>
       </Card>
     </div>
@@ -43,17 +43,20 @@ function PaymentCancelContent() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-lg items-center justify-center px-4 py-12">
-      <Card className="w-full border-border/80 shadow-sm">
+      <Card className="w-full border-border/80 bg-card shadow-md">
         <CardHeader className="items-center space-y-3 text-center">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-status-warning-soft text-status-warning">
             <XCircle className="size-8" />
           </div>
-          <Badge variant="secondary" className="mx-auto">
+          <Badge
+            variant="outline"
+            className={`mx-auto ${getStatusBadgeClass("pending")}`}
+          >
             Checkout Cancelled
           </Badge>
-          <CardTitle className="font-serif text-2xl font-semibold">
+          <h1 className="font-heading text-2xl font-semibold text-foreground">
             Payment Cancelled
-          </CardTitle>
+          </h1>
           <CardDescription>
             You cancelled the SSLCommerz checkout session before completing
             payment.
@@ -61,7 +64,7 @@ function PaymentCancelContent() {
         </CardHeader>
 
         <CardContent>
-          <div className="space-y-2 rounded-xl border border-border/80 bg-secondary/35 p-4 text-sm">
+          <div className="space-y-2 rounded-xl border border-border/80 bg-secondary/45 p-4 text-sm">
             {tranId ? (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-muted-foreground">Transaction ID</span>
@@ -79,7 +82,7 @@ function PaymentCancelContent() {
 
         <CardFooter className="flex flex-col gap-2.5 sm:flex-row">
           {authLoading ? (
-            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-11 w-full rounded-lg" />
           ) : (
             <Link
               href={

@@ -98,7 +98,7 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="font-serif text-xl">
+          <DialogTitle className="font-heading text-xl">
             {record?.packageNameSnapshot || "Booking Details"}
           </DialogTitle>
           <DialogDescription>
@@ -168,7 +168,7 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
               </div>
               <div className="rounded-xl border border-border/70 bg-card p-3">
                 <p className="text-xs text-muted-foreground">Fixed Total</p>
-                <p className="mt-1 font-serif text-base font-bold text-foreground">
+                <p className="mt-1 font-heading text-base font-bold tabular-nums text-foreground">
                   ৳{Number(record.totalAmount || 0).toLocaleString()}
                 </p>
               </div>
@@ -257,7 +257,7 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
 
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <h4 className="font-serif text-base font-semibold text-foreground">
+                <h4 className="font-heading text-base font-semibold text-foreground">
                   Included Menu Snapshot ({menuItems.length})
                 </h4>
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -301,7 +301,7 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
               <>
                 <Separator />
                 <div className="space-y-2.5">
-                  <h4 className="font-serif text-base font-semibold text-foreground">
+                  <h4 className="font-heading text-base font-semibold text-foreground">
                     Status Timeline
                   </h4>
                   <ol className="space-y-2.5">
@@ -313,7 +313,10 @@ export function BookingDetailsDialog({ booking, open, onOpenChange }) {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <Badge
                             variant="outline"
-                            className={getStatusClass(entry.status)}
+                            className={getStatusBadgeClass(
+                              entry.status,
+                              "pending"
+                            )}
                           >
                             {STATUS_LABELS[entry.status] || entry.status}
                           </Badge>

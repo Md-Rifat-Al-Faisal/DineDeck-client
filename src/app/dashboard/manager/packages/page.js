@@ -41,7 +41,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { UI } from "@/lib/ui-theme";
+import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 
 const FOOD_CATEGORIES = [
   "Appetizer",
@@ -384,7 +384,7 @@ export default function ManagerPackagesPage() {
                     {pkg.isFeatured ? (
                       <Badge
                         variant="outline"
-                        className="border-amber-500/40 bg-background/90 text-amber-700 dark:text-amber-300"
+                        className={getStatusBadgeClass("pending")}
                       >
                         Featured
                       </Badge>
@@ -415,7 +415,7 @@ export default function ManagerPackagesPage() {
 
                   <div className="space-y-3 border-t border-border/70 pt-3">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="font-serif text-base font-semibold text-foreground">
+                      <span className="font-heading text-base font-semibold text-foreground">
                         ৳{Number(pkg.pricePerPerson || 0).toLocaleString()}
                         <span className="text-xs font-normal text-muted-foreground">
                           {" "}
@@ -471,7 +471,7 @@ export default function ManagerPackagesPage() {
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl">
+            <DialogTitle className="font-heading text-xl">
               {editingId ? "Edit Catering Package" : "Create Catering Package"}
             </DialogTitle>
             <DialogDescription>
@@ -602,7 +602,7 @@ export default function ManagerPackagesPage() {
             <div className="space-y-3 rounded-xl border border-border/80 bg-secondary/25 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h4 className="font-serif text-base font-semibold text-foreground">
+                  <h4 className="font-heading text-base font-semibold text-foreground">
                     Embedded Menu Builder
                   </h4>
                   <p className="text-xs text-muted-foreground">
@@ -753,7 +753,7 @@ export default function ManagerPackagesPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-lg">
+            <DialogTitle className="font-heading text-lg">
               Delete Package
             </DialogTitle>
             <DialogDescription>

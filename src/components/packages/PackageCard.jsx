@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Building2, Star, Users, UtensilsCrossed } from "lucide-react";
+import {
+  ArrowRight,
+  Building2,
+  Star,
+  Users,
+  UtensilsCrossed,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -29,7 +35,7 @@ export function PackageCard({ pkg }) {
             src={imageSrc}
             alt={pkg?.name || "Catering package"}
             onError={() => setFailedSrc(pkg.image)}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover/card:scale-105"
+            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover/card:scale-105"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-secondary/70 text-muted-foreground">
@@ -41,7 +47,7 @@ export function PackageCard({ pkg }) {
           {categoryName ? (
             <Badge
               variant="secondary"
-              className="bg-background/90 text-foreground backdrop-blur-sm"
+              className="border border-border/60 bg-background/92 text-forest backdrop-blur-sm"
             >
               {categoryName}
             </Badge>
@@ -52,15 +58,17 @@ export function PackageCard({ pkg }) {
             {reviewCount > 0 ? (
               <Badge
                 variant="secondary"
-                className="gap-1 bg-background/90 text-foreground backdrop-blur-sm"
+                className="gap-1 border border-gold/40 bg-background/92 text-foreground backdrop-blur-sm"
               >
-                <Star className="size-3 fill-amber-400 text-amber-500" />
-                <span>{averageRating.toFixed(1)}</span>
-                <span className="text-muted-foreground">({reviewCount})</span>
+                <Star className="size-3 fill-gold text-gold" />
+                <span className="tabular-nums">{averageRating.toFixed(1)}</span>
+                <span className="tabular-nums text-muted-foreground">
+                  ({reviewCount})
+                </span>
               </Badge>
             ) : null}
             {pkg?.isFeatured ? (
-              <Badge className="bg-primary text-primary-foreground shadow-xs">
+              <Badge className="bg-forest text-forest-foreground shadow-xs">
                 Featured
               </Badge>
             ) : null}
@@ -71,7 +79,7 @@ export function PackageCard({ pkg }) {
       <CardContent className="flex flex-1 flex-col gap-3 pt-4">
         <div className="space-y-1">
           <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <Building2 className="size-3.5 shrink-0 text-primary" />
+            <Building2 className="size-3.5 shrink-0 text-gold" />
             <span className="truncate">{businessName}</span>
           </p>
           <h3 className={`${UI.section.cardTitle} leading-snug line-clamp-1`}>
@@ -83,17 +91,17 @@ export function PackageCard({ pkg }) {
           {pkg?.description}
         </p>
 
-        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/70 pt-3 text-xs font-medium text-muted-foreground">
-          <span className="text-sm font-semibold text-foreground">
+        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/80 pt-3 text-xs font-medium text-muted-foreground">
+          <span className="text-sm font-semibold tabular-nums text-forest">
             ৳{pricePerPerson.toLocaleString()}/person
           </span>
-          <span className="inline-flex items-center gap-1">
-            <Users className="size-3.5 text-primary" />
+          <span className="inline-flex items-center gap-1 tabular-nums">
+            <Users className="size-3.5 text-sage" />
             Min {minGuests} guests
           </span>
-          <span className="inline-flex items-center gap-1">
-            <UtensilsCrossed className="size-3.5 text-primary" />
-            {menuCount} {menuCount === 1 ? "menu item" : "menu items"}
+          <span className="inline-flex items-center gap-1 tabular-nums">
+            <UtensilsCrossed className="size-3.5 text-sage" />
+            {menuCount} {menuCount === 1 ? "dish" : "dishes"}
           </span>
         </div>
       </CardContent>
@@ -103,11 +111,11 @@ export function PackageCard({ pkg }) {
           href={`/packages/${pkg?.id}`}
           className={buttonVariants({
             variant: "default",
-            className: "w-full justify-between",
+            className: "group/cta w-full justify-between",
           })}
         >
-          <span>View Details</span>
-          <ArrowRight className="size-4" />
+          <span>View Menu &amp; Book</span>
+          <ArrowRight className="size-4 transition-transform duration-200 group-hover/cta:translate-x-1" />
         </Link>
       </CardFooter>
     </Card>

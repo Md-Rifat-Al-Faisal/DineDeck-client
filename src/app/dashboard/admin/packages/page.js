@@ -45,7 +45,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { UI } from "@/lib/ui-theme";
+import { UI, getStatusBadgeClass } from "@/lib/ui-theme";
 
 const FOOD_CATEGORIES = [
   "Appetizer",
@@ -451,12 +451,10 @@ export default function AdminPackagesPage() {
                             <Badge variant="destructive">Hidden by Admin</Badge>
                           ) : (
                             <Badge
-                              variant={pkg.isActive ? "default" : "secondary"}
-                              className={
-                                pkg.isActive
-                                  ? "bg-emerald-600/15 text-emerald-700 hover:bg-emerald-600/20 dark:text-emerald-400"
-                                  : ""
-                              }
+                              variant="outline"
+                              className={getStatusBadgeClass(
+                                pkg.isActive ? "active" : "inactive"
+                              )}
                             >
                               {pkg.isActive ? "Active" : "Inactive"}
                             </Badge>
@@ -464,7 +462,7 @@ export default function AdminPackagesPage() {
                           {pkg.isFeatured ? (
                             <Badge
                               variant="outline"
-                              className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                              className={getStatusBadgeClass("pending")}
                             >
                               Featured
                             </Badge>
@@ -547,7 +545,7 @@ export default function AdminPackagesPage() {
       >
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl">
+            <DialogTitle className="font-heading text-xl">
               Edit Platform Package
             </DialogTitle>
             <DialogDescription>
@@ -680,7 +678,7 @@ export default function AdminPackagesPage() {
 
               <div className="space-y-3 rounded-xl border border-border/80 bg-secondary/25 p-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-serif text-sm font-semibold text-foreground">
+                  <h4 className="font-heading text-sm font-semibold text-foreground">
                     Embedded Menu Items ({editForm.menuItems.length})
                   </h4>
                   <Button
@@ -811,7 +809,7 @@ export default function AdminPackagesPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif">Delete Package</DialogTitle>
+            <DialogTitle className="font-heading">Delete Package</DialogTitle>
             <DialogDescription>
               Are you sure you want to archive{" "}
               <span className="font-medium text-foreground">

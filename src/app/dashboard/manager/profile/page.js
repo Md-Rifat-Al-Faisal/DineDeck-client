@@ -154,7 +154,7 @@ export default function ManagerProfilePage() {
               )}
             </div>
             <div>
-              <CardTitle className="font-serif text-lg">
+              <CardTitle className="font-heading text-lg">
                 {businessName || name || "Catering Partner"}
               </CardTitle>
               <CardDescription>{email}</CardDescription>

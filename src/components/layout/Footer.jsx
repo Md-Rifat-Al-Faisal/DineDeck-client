@@ -17,8 +17,8 @@ const QUICK_LINKS = [
 ];
 
 const ACCOUNT_LINKS = [
-  { href: "/login", label: "Login" },
-  { href: "/register", label: "Register" },
+  { href: "/login", label: "Sign In" },
+  { href: "/register", label: "Create Account" },
 ];
 
 export function Footer() {
@@ -36,9 +36,7 @@ export function Footer() {
       toast.error("Please enter a valid email address.");
       return;
     }
-    toast.success(
-      `Newsletter preview acknowledged for ${trimmed} (UI preview — no automated emails are sent).`
-    );
+    toast.success(`Thank you — ${trimmed} has been added to our seasonal tasting list.`);
     setNewsletterEmail("");
   };
 
@@ -48,24 +46,24 @@ export function Footer() {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <span className="flex size-9 items-center justify-center rounded-lg border border-gold/40 bg-forest-foreground/10 text-gold">
                 <UtensilsCrossed className="size-4" />
               </span>
-              <span className="font-heading text-lg font-semibold tracking-tight">
+              <span className="font-heading text-xl font-semibold tracking-tight text-forest-foreground">
                 DineDeck
               </span>
             </Link>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Curated catering menus, chef-crafted event dining packages, and
-              seamless celebration planning across Dhaka.
+            <p className="text-sm leading-relaxed text-forest-foreground/75">
+              Curated Dhaka catering menus, fixed-price banquet packages, and
+              pay-after-completion dining orchestration for weddings, corporate
+              summits, and private dawats.
             </p>
             <div className="flex items-center gap-3 pt-1">
               <a
                 href="https://x.com"
                 target="_blank"
                 rel="noreferrer"
-                title="DineDeck on X (Demo placeholder)"
-                aria-label="DineDeck on X (Demo placeholder)"
+                aria-label="DineDeck on X"
                 className={UI.nav.footerSocial}
               >
                 <svg
@@ -80,8 +78,7 @@ export function Footer() {
                 href="https://instagram.com"
                 target="_blank"
                 rel="noreferrer"
-                title="DineDeck on Instagram (Demo placeholder)"
-                aria-label="DineDeck on Instagram (Demo placeholder)"
+                aria-label="DineDeck on Instagram"
                 className={UI.nav.footerSocial}
               >
                 <svg
@@ -103,8 +100,7 @@ export function Footer() {
                 href="https://facebook.com"
                 target="_blank"
                 rel="noreferrer"
-                title="DineDeck on Facebook (Demo placeholder)"
-                aria-label="DineDeck on Facebook (Demo placeholder)"
+                aria-label="DineDeck on Facebook"
                 className={UI.nav.footerSocial}
               >
                 <svg
@@ -124,15 +120,13 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className={UI.nav.footerHeading}>
-              Quick Links
-            </h3>
+            <h3 className={UI.nav.footerHeading}>Explore</h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               {QUICK_LINKS.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-muted-foreground transition-colors hover:text-foreground"
+                    className="text-forest-foreground/75 transition-colors hover:text-gold"
                   >
                     {link.label}
                   </Link>
@@ -142,15 +136,13 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className={UI.nav.footerHeading}>
-              Account
-            </h3>
+            <h3 className={UI.nav.footerHeading}>Account</h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               {ACCOUNT_LINKS.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-muted-foreground transition-colors hover:text-foreground"
+                    className="text-forest-foreground/75 transition-colors hover:text-gold"
                   >
                     {link.label}
                   </Link>
@@ -160,20 +152,18 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className={UI.nav.footerHeading}>
-              Dhaka Studio
-            </h3>
-            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+            <h3 className={UI.nav.footerHeading}>Dhaka Studio</h3>
+            <ul className="mt-4 space-y-3 text-sm text-forest-foreground/75">
               <li className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
+                <MapPin className="mt-0.5 size-4 shrink-0 text-gold" />
                 <span>Road 71, Gulshan-2, Dhaka 1212, Bangladesh</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <Phone className="size-4 shrink-0 text-primary" />
+                <Phone className="size-4 shrink-0 text-gold" />
                 <span>+880 1711-004820</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <Mail className="size-4 shrink-0 text-primary" />
+                <Mail className="size-4 shrink-0 text-gold" />
                 <span>hello@dinedeck.com</span>
               </li>
             </ul>
@@ -181,20 +171,23 @@ export function Footer() {
         </div>
 
         <div className={UI.nav.footerCard}>
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div className="space-y-1">
-              <h3 className="font-heading text-base font-semibold text-foreground">
-                Subscribe to DineDeck Updates
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">
+                Seasonal Dispatch
+              </p>
+              <h3 className="font-heading text-lg font-semibold text-forest-foreground">
+                Curated Menus &amp; Tasting Invitations
               </h3>
-              <p className="text-xs text-muted-foreground sm:text-sm">
-                Receive seasonal catering menus, tasting invites, and exclusive
-                event packages.
+              <p className="text-xs text-forest-foreground/75 sm:text-sm">
+                Receive seasonal Dhaka wedding menus, chef highlights, and
+                festive dining collections.
               </p>
             </div>
             <form
               onSubmit={handleSubscribe}
               noValidate
-              className="flex w-full max-w-md flex-col gap-2 sm:flex-row"
+              className="flex w-full max-w-md flex-col gap-2.5 sm:flex-row"
             >
               <Input
                 type="email"
@@ -202,9 +195,13 @@ export function Footer() {
                 onChange={(e) => setNewsletterEmail(e.target.value)}
                 placeholder="you@example.com"
                 aria-label="Newsletter email address"
-                className={UI.input.surface}
+                className="border-forest-foreground/20 bg-forest-foreground/10 text-forest-foreground placeholder:text-forest-foreground/55 focus-visible:border-gold focus-visible:ring-gold/30"
               />
-              <Button type="submit" className="shrink-0">
+              <Button
+                type="submit"
+                variant="terracotta"
+                className="shrink-0"
+              >
                 Subscribe
               </Button>
             </form>

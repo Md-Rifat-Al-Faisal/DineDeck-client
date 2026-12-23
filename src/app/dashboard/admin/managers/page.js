@@ -333,7 +333,7 @@ export default function AdminManagersPage() {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="font-serif">
+            <DialogTitle className="font-heading">
               Add Catering Manager
             </DialogTitle>
             <DialogDescription>
@@ -478,7 +478,7 @@ export default function AdminManagersPage() {
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
         <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="font-serif">
+            <DialogTitle className="font-heading">
               Manager Profile &amp; Activity
             </DialogTitle>
             <DialogDescription>
@@ -496,7 +496,7 @@ export default function AdminManagersPage() {
             <div className="space-y-4 text-sm">
               <div className="flex items-start justify-between gap-3 rounded-xl border border-border/80 bg-secondary/30 p-3.5">
                 <div>
-                  <p className="font-serif text-base font-semibold text-foreground">
+                  <p className="font-heading text-base font-semibold text-foreground">
                     {managerDetails.user.businessName ||
                       managerDetails.user.name}
                   </p>
@@ -518,7 +518,7 @@ export default function AdminManagersPage() {
                   <p className="text-xs text-muted-foreground">
                     Published Packages
                   </p>
-                  <p className="font-serif text-xl font-semibold text-foreground">
+                  <p className="font-heading text-xl font-semibold text-foreground">
                     {Number(
                       managerDetails.stats?.packageCount ??
                         detailPackages.length
@@ -529,7 +529,7 @@ export default function AdminManagersPage() {
                   <p className="text-xs text-muted-foreground">
                     Total Bookings
                   </p>
-                  <p className="font-serif text-xl font-semibold text-foreground">
+                  <p className="font-heading text-xl font-semibold text-foreground">
                     {Number(
                       managerDetails.stats?.bookingCount ??
                         detailBookings.length
@@ -565,7 +565,7 @@ export default function AdminManagersPage() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-serif text-sm font-semibold text-foreground">
+                  <h4 className="font-heading text-sm font-semibold text-foreground">
                     Owned Packages ({detailPackages.length})
                   </h4>
                   <Link
@@ -615,7 +615,7 @@ export default function AdminManagersPage() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-serif text-sm font-semibold text-foreground">
+                  <h4 className="font-heading text-sm font-semibold text-foreground">
                     Bookings ({detailBookings.length})
                   </h4>
                   <Link

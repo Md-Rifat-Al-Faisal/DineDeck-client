@@ -23,9 +23,9 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getStatusBadgeClass } from "@/lib/ui-theme";
 
 function PaymentSuccessFallback() {
   return (
@@ -35,7 +35,7 @@ function PaymentSuccessFallback() {
           <Skeleton className="mx-auto size-12 rounded-full" />
           <Skeleton className="mx-auto h-7 w-56" />
           <Skeleton className="h-28 w-full rounded-xl" />
-          <Skeleton className="h-9 w-full rounded-lg" />
+          <Skeleton className="h-10 w-full rounded-lg" />
         </CardContent>
       </Card>
     </div>
@@ -151,15 +151,18 @@ function PaymentSuccessContent() {
   if (!tranId) {
     headerView = (
       <>
-        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-status-warning-soft text-status-warning">
           <AlertTriangle className="size-7" />
         </div>
-        <Badge variant="secondary" className="mx-auto">
+        <Badge
+          variant="outline"
+          className={`mx-auto ${getStatusBadgeClass("pending")}`}
+        >
           Missing Transaction ID
         </Badge>
-        <CardTitle className="font-serif text-2xl font-semibold">
+        <h1 className="font-heading text-2xl font-semibold text-foreground">
           No Payment Reference Found
-        </CardTitle>
+        </h1>
         <CardDescription>
           This page requires a valid transaction ID from SSLCommerz to verify
           your receipt. Check your bookings dashboard for your current payment
@@ -170,15 +173,15 @@ function PaymentSuccessContent() {
   } else if (isVerifying) {
     headerView = (
       <>
-        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-forest/10 text-forest">
           <Loader2 className="size-7 animate-spin" />
         </div>
         <Badge variant="secondary" className="mx-auto">
           Verifying Transaction
         </Badge>
-        <CardTitle className="font-serif text-2xl font-semibold">
+        <h1 className="font-heading text-2xl font-semibold text-foreground">
           Checking Payment Status...
-        </CardTitle>
+        </h1>
         <CardDescription>
           Please wait while we confirm your transaction status with our verified
           payment records.
@@ -188,15 +191,18 @@ function PaymentSuccessContent() {
   } else if (!user) {
     headerView = (
       <>
-        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-status-warning-soft text-status-warning">
           <Lock className="size-7" />
         </div>
-        <Badge variant="secondary" className="mx-auto">
+        <Badge
+          variant="outline"
+          className={`mx-auto ${getStatusBadgeClass("pending")}`}
+        >
           Sign-In Required
         </Badge>
-        <CardTitle className="font-serif text-2xl font-semibold">
+        <h1 className="font-heading text-2xl font-semibold text-foreground">
           Sign In to Verify Your Receipt
-        </CardTitle>
+        </h1>
         <CardDescription>
           {authStatus === "error"
             ? "We could not reach the session service right now. Sign in or retry to inspect your verified payment status."
@@ -207,18 +213,18 @@ function PaymentSuccessContent() {
   } else if (isConfirmedPaid) {
     headerView = (
       <>
-        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-status-success-soft text-status-success">
           <CheckCircle2 className="size-8" />
         </div>
         <Badge
           variant="outline"
-          className="mx-auto border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+          className={`mx-auto ${getStatusBadgeClass("paid")}`}
         >
           SSLCommerz Payment Verified
         </Badge>
-        <CardTitle className="font-serif text-2xl font-semibold">
+        <h1 className="font-heading text-2xl font-semibold text-foreground">
           Payment Successful
-        </CardTitle>
+        </h1>
         <CardDescription>
           Thank you! Your catering settlement has been verified and recorded.
           You can now leave a verified customer review on your booking page.
@@ -228,18 +234,18 @@ function PaymentSuccessContent() {
   } else if (isPendingSettlement) {
     headerView = (
       <>
-        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-status-warning-soft text-status-warning">
           <Clock className="size-7" />
         </div>
         <Badge
           variant="outline"
-          className="mx-auto border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+          className={`mx-auto ${getStatusBadgeClass("pending")}`}
         >
           Verification Pending
         </Badge>
-        <CardTitle className="font-serif text-2xl font-semibold">
+        <h1 className="font-heading text-2xl font-semibold text-foreground">
           Awaiting Gateway Confirmation
-        </CardTitle>
+        </h1>
         <CardDescription>
           Your transaction record is currently marked pending while SSLCommerz
           completes final validation. Click Recheck Status in a moment.
@@ -249,17 +255,20 @@ function PaymentSuccessContent() {
   } else {
     headerView = (
       <>
-        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-status-danger-soft text-status-danger">
           <AlertTriangle className="size-7" />
         </div>
-        <Badge variant="destructive" className="mx-auto">
+        <Badge
+          variant="outline"
+          className={`mx-auto ${getStatusBadgeClass("failed")}`}
+        >
           {verifiedPayment?.status
             ? `Status: ${verifiedPayment.status.toUpperCase()}`
             : "Payment Unverified"}
         </Badge>
-        <CardTitle className="font-serif text-2xl font-semibold">
+        <h1 className="font-heading text-2xl font-semibold text-foreground">
           Payment Not Confirmed
-        </CardTitle>
+        </h1>
         <CardDescription>
           {verificationError ||
             `This transaction is currently marked "${
@@ -272,20 +281,20 @@ function PaymentSuccessContent() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-lg items-center justify-center px-4 py-12">
-      <Card className="w-full border-border/80 shadow-sm">
+      <Card className="w-full border-gold/35 bg-card shadow-md">
         <CardHeader className="items-center space-y-3 text-center">
           {headerView}
         </CardHeader>
 
         <CardContent className="space-y-4">
           {isVerifying ? (
-            <div className="space-y-2.5 rounded-xl border border-border/80 bg-secondary/30 p-4">
+            <div className="space-y-2.5 rounded-xl border border-border/80 bg-secondary/40 p-4">
               <Skeleton className="h-4 w-3/4" />
               <Skeleton className="h-4 w-1/2" />
               <Skeleton className="h-4 w-2/3" />
             </div>
           ) : (
-            <div className="space-y-2.5 rounded-xl border border-border/80 bg-secondary/35 p-4 text-sm">
+            <div className="space-y-2.5 rounded-xl border border-border/80 bg-secondary/45 p-4 text-sm">
               {verifiedPayment?.packageNameSnapshot ? (
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-muted-foreground">Package</span>
@@ -300,7 +309,7 @@ function PaymentSuccessContent() {
                   <span className="text-muted-foreground">
                     {isConfirmedPaid ? "Verified Amount" : "Transaction Amount"}
                   </span>
-                  <span className="font-serif text-base font-bold text-foreground">
+                  <span className="font-heading text-base font-bold tabular-nums text-forest">
                     ৳{Number(verifiedPayment.amount || 0).toLocaleString()}{" "}
                     {verifiedPayment.currency || "BDT"}
                   </span>
@@ -376,13 +385,13 @@ function PaymentSuccessContent() {
 
         <CardFooter className="flex flex-col gap-2.5 sm:flex-row">
           {authLoading ? (
-            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-11 w-full rounded-lg" />
           ) : user ? (
             <>
               <Link
                 href={bookingDetailsHref}
                 className={buttonVariants({
-                  variant: "default",
+                  variant: "terracotta",
                   size: "lg",
                   className: "w-full sm:flex-1",
                 })}
@@ -407,7 +416,7 @@ function PaymentSuccessContent() {
               <Link
                 href={`/login?next=${encodeURIComponent(currentPagePath)}`}
                 className={buttonVariants({
-                  variant: "default",
+                  variant: "terracotta",
                   size: "lg",
                   className: "w-full sm:flex-1",
                 })}

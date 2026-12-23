@@ -200,7 +200,7 @@ export default function ManagerEventsPage() {
                   </div>
 
                   <div className="flex flex-col items-start justify-between gap-3 border-t border-border/70 pt-3 lg:items-end lg:border-t-0 lg:pt-0">
-                    <p className="font-serif text-xl font-semibold text-foreground">
+                    <p className="font-heading text-xl font-semibold text-foreground">
                       ৳{Number(ev.totalAmount || 0).toLocaleString()}
                     </p>
 

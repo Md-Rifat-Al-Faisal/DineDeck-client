@@ -70,7 +70,7 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-serif text-xl">
+          <DialogTitle className="font-heading text-xl">
             Transaction Details
           </DialogTitle>
           <DialogDescription>
@@ -107,7 +107,7 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
 
               <div className="flex items-center justify-between gap-3">
                 <span className="text-muted-foreground">Amount</span>
-                <span className="font-serif text-base font-bold text-foreground">
+                <span className="font-heading text-base font-bold tabular-nums text-foreground">
                   ৳{Number(record.amount || 0).toLocaleString()}{" "}
                   {record.currency || "BDT"}
                 </span>
@@ -139,7 +139,7 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
               {record.paidAt ? (
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-muted-foreground">Verified Paid At</span>
-                  <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                  <span className="text-xs font-medium text-status-success">
                     {formatDateTime(record.paidAt)}
                   </span>
                 </div>
@@ -148,7 +148,7 @@ export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
               {record.refundedAt ? (
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-muted-foreground">Refunded At</span>
-                  <span className="text-xs text-amber-700 dark:text-amber-400">
+                  <span className="text-xs text-status-warning">
                     {formatDateTime(record.refundedAt)}
                   </span>
                 </div>

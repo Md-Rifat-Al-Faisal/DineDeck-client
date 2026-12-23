@@ -235,7 +235,7 @@ export default function ManagerRequestsPage() {
                       {Number(b.pricePerPersonSnapshot || 0).toLocaleString()}
                       /person)
                     </p>
-                    <p className="font-serif text-xl font-semibold text-foreground">
+                    <p className="font-heading text-xl font-semibold text-foreground">
                       ৳{Number(b.totalAmount || 0).toLocaleString()}
                     </p>
                   </div>
@@ -288,7 +288,7 @@ export default function ManagerRequestsPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-lg">
+            <DialogTitle className="font-heading text-lg">
               {actionDialog?.action === "accept"
                 ? "Accept Booking Request"
                 : "Reject Booking Request"}

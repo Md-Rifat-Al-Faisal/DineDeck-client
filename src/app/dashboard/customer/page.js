@@ -187,7 +187,7 @@ export default function CustomerOverviewPage() {
         <CardContent className="flex flex-col items-center justify-center gap-4 py-12 text-center">
           <AlertCircle className="size-10 text-destructive" />
           <div className="space-y-1">
-            <h2 className="font-serif text-xl font-semibold text-foreground">
+            <h2 className="font-heading text-xl font-semibold text-foreground">
               Unable to Load Overview Metrics
             </h2>
             <p className="max-w-md text-sm text-muted-foreground">{error}</p>
@@ -419,7 +419,7 @@ export default function CustomerOverviewPage() {
           {recentBookings.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 px-6 py-10 text-center">
               <UtensilsCrossed className="mb-3 size-8 text-muted-foreground/50" />
-              <p className="font-serif text-base font-medium text-foreground">
+              <p className="font-heading text-base font-medium text-foreground">
                 No bookings yet
               </p>
               <p className="mt-1 max-w-md text-xs text-muted-foreground">
@@ -486,7 +486,7 @@ export default function CustomerOverviewPage() {
                   </div>
 
                   <div className="flex items-center justify-between gap-4 sm:justify-end">
-                    <span className="font-serif text-base font-semibold text-foreground">
+                    <span className="font-heading text-base font-semibold text-foreground">
                       ৳{Number(b.totalAmount || 0).toLocaleString()}
                     </span>
                     <Link

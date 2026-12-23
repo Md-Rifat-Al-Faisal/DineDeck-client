@@ -63,11 +63,11 @@ export function RoleGuard({ allowedRoles, children }) {
       <div className="flex min-h-[60vh] w-full items-center justify-center px-4 py-16">
         <Card className="w-full max-w-md border-border/80 shadow-sm">
           <CardContent className="flex flex-col items-center gap-4 pt-6 text-center">
-            <div className="flex size-11 items-center justify-center rounded-full bg-amber-100 text-amber-800">
+            <div className="flex size-11 items-center justify-center rounded-full bg-status-warning-soft text-status-warning">
               <AlertCircle className="size-5" />
             </div>
             <div className="space-y-1">
-              <h2 className="font-serif text-lg font-semibold text-foreground">
+              <h2 className="font-heading text-lg font-semibold text-foreground">
                 Session Verification Delayed
               </h2>
               <p className="text-sm text-muted-foreground">

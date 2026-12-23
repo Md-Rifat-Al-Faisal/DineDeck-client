@@ -229,7 +229,7 @@ function BookingDetailsContent() {
       <Card className="border-border/80 p-10 text-center">
         <div className="mx-auto max-w-md space-y-3">
           <UtensilsCrossed className="mx-auto size-10 text-muted-foreground/50" />
-          <h2 className="font-serif text-2xl font-semibold text-foreground">
+          <h2 className="font-heading text-2xl font-semibold text-foreground">
             Booking Not Found
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -407,7 +407,7 @@ function BookingDetailsContent() {
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-primary">
                 <ShieldCheck className="size-5" />
-                <p className="font-serif text-lg font-semibold text-foreground">
+                <p className="font-heading text-lg font-semibold text-foreground">
                   Event Completed — Ready for Settlement
                 </p>
               </div>
@@ -473,7 +473,7 @@ function BookingDetailsContent() {
 
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <div>
-              <CardTitle className="font-serif text-2xl font-semibold sm:text-3xl">
+              <CardTitle className="font-heading text-2xl font-semibold sm:text-3xl">
                 {booking.packageNameSnapshot || "Catering Package"}
               </CardTitle>
               <CardDescription className="mt-1">
@@ -484,7 +484,7 @@ function BookingDetailsContent() {
               <p className="text-xs uppercase tracking-wider text-muted-foreground">
                 Total Amount
               </p>
-              <p className="font-serif text-2xl font-bold text-foreground">
+              <p className="font-heading text-2xl font-bold text-foreground">
                 ৳{Number(booking.totalAmount || 0).toLocaleString()}
               </p>
             </div>
@@ -498,7 +498,7 @@ function BookingDetailsContent() {
                 Catering Service Progress
               </h3>
               {booking.status === "pending" ? (
-                <span className="text-xs text-amber-700 dark:text-amber-400">
+                <span className="text-xs text-status-warning">
                   Awaiting manager confirmation
                 </span>
               ) : isTerminalNegative ? (
@@ -602,7 +602,7 @@ function BookingDetailsContent() {
         <div className="space-y-6 lg:col-span-2">
           <Card className="border-border/80">
             <CardHeader>
-              <CardTitle className="font-serif text-lg">
+              <CardTitle className="font-heading text-lg">
                 Immutable Menu Snapshot
               </CardTitle>
               <CardDescription>
@@ -645,7 +645,7 @@ function BookingDetailsContent() {
 
           <Card className="border-border/80">
             <CardHeader>
-              <CardTitle className="font-serif text-lg">
+              <CardTitle className="font-heading text-lg">
                 Status History Timeline
               </CardTitle>
               <CardDescription>
@@ -690,7 +690,7 @@ function BookingDetailsContent() {
         <div className="space-y-6">
           <Card className="border-border/80">
             <CardHeader>
-              <CardTitle className="font-serif text-lg">
+              <CardTitle className="font-heading text-lg">
                 Caterer Information
               </CardTitle>
               <CardDescription>
@@ -733,7 +733,7 @@ function BookingDetailsContent() {
           {booking.payment ? (
             <Card className="border-border/80">
               <CardHeader>
-                <CardTitle className="font-serif text-lg">
+                <CardTitle className="font-heading text-lg">
                   Payment Record
                 </CardTitle>
               </CardHeader>
@@ -754,7 +754,10 @@ function BookingDetailsContent() {
                   <span className="text-muted-foreground">Status</span>
                   <Badge
                     variant="outline"
-                    className={getPaymentBadgeClass(booking.payment.status)}
+                    className={getStatusBadgeClass(
+                      booking.payment.status,
+                      "pending"
+                    )}
                   >
                     {PAYMENT_LABELS[booking.payment.status] ||
                       booking.payment.status}
@@ -775,7 +778,7 @@ function BookingDetailsContent() {
           {existingReview ? (
             <Card className="border-border/80">
               <CardHeader>
-                <CardTitle className="font-serif text-lg">
+                <CardTitle className="font-heading text-lg">
                   Your Verified Review
                 </CardTitle>
               </CardHeader>
@@ -787,7 +790,7 @@ function BookingDetailsContent() {
                       className={cn(
                         "size-4",
                         idx < Number(existingReview.rating || 0)
-                          ? "fill-amber-400 text-amber-400"
+                          ? "fill-gold text-gold"
                           : "text-muted-foreground/30"
                       )}
                     />
@@ -805,7 +808,7 @@ function BookingDetailsContent() {
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl">
+            <DialogTitle className="font-heading text-xl">
               Cancel Booking Request?
             </DialogTitle>
             <DialogDescription>
@@ -853,7 +856,7 @@ function BookingDetailsContent() {
       <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl">
+            <DialogTitle className="font-heading text-xl">
               Leave Verified Review
             </DialogTitle>
             <DialogDescription>
@@ -881,7 +884,7 @@ function BookingDetailsContent() {
                       className={cn(
                         "size-7 transition-colors",
                         starValue <= rating
-                          ? "fill-amber-400 text-amber-400"
+                          ? "fill-gold text-gold"
                           : "text-muted-foreground/35"
                       )}
                     />

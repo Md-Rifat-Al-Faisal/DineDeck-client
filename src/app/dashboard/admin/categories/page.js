@@ -302,7 +302,7 @@ export default function AdminCategoriesPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif">
+            <DialogTitle className="font-heading">
               {editingCategory ? "Edit Category" : "Create Category"}
             </DialogTitle>
             <DialogDescription>
@@ -407,7 +407,7 @@ export default function AdminCategoriesPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif">Delete Category</DialogTitle>
+            <DialogTitle className="font-heading">Delete Category</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete{" "}
               <span className="font-medium text-foreground">

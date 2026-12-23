@@ -256,7 +256,7 @@ export default function CustomerBookingsPage() {
                         {b.eventType || "Event"}
                       </p>
                     </div>
-                    <p className="font-serif text-base font-semibold text-foreground">
+                    <p className="font-heading text-base font-semibold text-foreground">
                       ৳{Number(b.totalAmount || 0).toLocaleString()}
                     </p>
                   </div>

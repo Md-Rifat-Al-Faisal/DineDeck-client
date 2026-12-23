@@ -138,7 +138,7 @@ export default function AdminProfilePage() {
               )}
             </div>
             <div>
-              <CardTitle className="font-serif text-lg">
+              <CardTitle className="font-heading text-lg">
                 {name || "Administrator"}
               </CardTitle>
               <CardDescription>{email}</CardDescription>

@@ -199,7 +199,7 @@ export default function AdminOverviewPage() {
         <CardContent className="flex flex-col items-center justify-center gap-4 py-12 text-center">
           <AlertCircle className="size-10 text-destructive" />
           <div className="space-y-1">
-            <h2 className="font-serif text-xl font-semibold text-foreground">
+            <h2 className="font-heading text-xl font-semibold text-foreground">
               Unable to Load Platform Analytics
             </h2>
             <p className="max-w-md text-sm text-muted-foreground">{error}</p>
@@ -492,7 +492,7 @@ export default function AdminOverviewPage() {
             {topPackages.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 px-6 py-10 text-center">
                 <TrendingUp className="mb-3 size-8 text-muted-foreground/50" />
-                <p className="font-serif text-base font-medium text-foreground">
+                <p className="font-heading text-base font-medium text-foreground">
                   No package data yet
                 </p>
               </div>
@@ -548,7 +548,7 @@ export default function AdminOverviewPage() {
             {topManagers.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 px-6 py-10 text-center">
                 <Briefcase className="mb-3 size-8 text-muted-foreground/50" />
-                <p className="font-serif text-base font-medium text-foreground">
+                <p className="font-heading text-base font-medium text-foreground">
                   No manager revenue yet
                 </p>
               </div>

@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { getStatusBadgeClass } from "@/lib/ui-theme";
 
 export function PackageMenuDialog({ pkg, open, onOpenChange }) {
   const menuItems = Array.isArray(pkg?.menuItems) ? pkg.menuItems : [];
@@ -20,7 +21,7 @@ export function PackageMenuDialog({ pkg, open, onOpenChange }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="font-serif text-xl">
+          <DialogTitle className="font-heading text-xl">
             {pkg?.name || "Catering Package Details"}
           </DialogTitle>
           <DialogDescription>
@@ -54,7 +55,7 @@ export function PackageMenuDialog({ pkg, open, onOpenChange }) {
                 {pkg.isFeatured ? (
                   <Badge
                     variant="outline"
-                    className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                    className={getStatusBadgeClass("pending")}
                   >
                     Featured
                   </Badge>
@@ -62,7 +63,7 @@ export function PackageMenuDialog({ pkg, open, onOpenChange }) {
               </div>
 
               <div className="flex items-center gap-3 text-sm">
-                <span className="font-serif text-lg font-bold text-foreground">
+                <span className="font-heading text-lg font-bold tabular-nums text-foreground">
                   ৳{Number(pkg.pricePerPerson || 0).toLocaleString()}/person
                 </span>
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
@@ -96,7 +97,7 @@ export function PackageMenuDialog({ pkg, open, onOpenChange }) {
 
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h4 className="font-serif text-base font-semibold text-foreground">
+                <h4 className="font-heading text-base font-semibold text-foreground">
                   Complete Embedded Menu ({menuItems.length}{" "}
                   {menuItems.length === 1 ? "Dish" : "Dishes"})
                 </h4>

@@ -439,7 +439,7 @@ function AdminBookingsContent() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif">Moderate Booking</DialogTitle>
+            <DialogTitle className="font-heading">Moderate Booking</DialogTitle>
             <DialogDescription>
               Add an audit timeline note or cancel an unpaid booking for{" "}
               <span className="font-medium text-foreground">
