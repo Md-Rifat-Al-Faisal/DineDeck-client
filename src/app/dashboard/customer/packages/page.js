@@ -51,12 +51,14 @@ export default function CustomerExplorePackagesPage() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-  const [packages, setPackages] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [resultState, setResultState] = useState({
+    key: "",
+    packages: [],
+    totalPages: 1,
+    totalCount: 0,
+    error: "",
+  });
 
   useEffect(() => {
     let active = true;
@@ -95,11 +97,11 @@ export default function CustomerExplorePackagesPage() {
     return () => clearTimeout(timer);
   }, [searchInput, search]);
 
+  const queryKey = `${search}|${category}|${page}|${reloadKey}`;
+
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    setLoading(true);
-    setError("");
 
     async function loadPackages() {
       try {
@@ -119,19 +121,23 @@ export default function CustomerExplorePackagesPage() {
           : Array.isArray(res?.data)
             ? res.data
             : [];
-        const pagination = res?.data?.pagination || {};
-        setPackages(items);
-        setTotalPages(Math.max(1, Number(pagination.totalPages || 1)));
-        setTotalCount(Number(pagination.total ?? items.length));
-        setError("");
+        const pagination = res?.pagination || res?.data?.pagination || {};
+        setResultState({
+          key: queryKey,
+          packages: items,
+          totalPages: Math.max(1, Number(pagination.totalPages || 1)),
+          totalCount: Number(pagination.total ?? items.length),
+          error: "",
+        });
       } catch (err) {
         if (!active || err?.name === "AbortError") return;
-        setError(err?.message || "Failed to load catering packages.");
-        setPackages([]);
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+        setResultState({
+          key: queryKey,
+          packages: [],
+          totalPages: 1,
+          totalCount: 0,
+          error: err?.message || "Failed to load catering packages.",
+        });
       }
     }
 
@@ -141,7 +147,13 @@ export default function CustomerExplorePackagesPage() {
       active = false;
       controller.abort();
     };
-  }, [search, category, page, reloadKey]);
+  }, [queryKey, search, category, page]);
+
+  const loading = resultState.key !== queryKey;
+  const packages = resultState.packages;
+  const totalPages = resultState.totalPages;
+  const totalCount = resultState.totalCount;
+  const error = resultState.key === queryKey ? resultState.error : "";
 
   const handleCategoryChange = (value) => {
     const nextCategory = value === "all" ? "" : value;

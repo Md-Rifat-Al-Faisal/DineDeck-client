@@ -14,6 +14,7 @@ import {
   Mail,
   MapPin,
   Phone,
+  RefreshCw,
   ShieldCheck,
   Star,
   Users,
@@ -152,6 +153,7 @@ function BookingDetailsContent() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [refreshingStatus, setRefreshingStatus] = useState(false);
 
   const fetchDetails = useCallback(async () => {
     if (!id) return null;
@@ -197,6 +199,52 @@ function BookingDetailsContent() {
       active = false;
     };
   }, [id, fetchDetails]);
+
+  useEffect(() => {
+    if (!id || !booking) return;
+    const isFinished =
+      booking.status === "cancelled" ||
+      booking.status === "rejected" ||
+      (booking.status === "completed" && booking.paymentStatus === "paid");
+
+    if (isFinished) return;
+
+    const timer = setInterval(() => {
+      if (
+        typeof document !== "undefined" &&
+        document.visibilityState !== "visible"
+      ) {
+        return;
+      }
+      fetchDetails()
+        .then((result) => {
+          if (result?.bookingData) {
+            setBooking(result.bookingData);
+            setExistingReview(result.matchedReview);
+          }
+        })
+        .catch(() => {});
+    }, 30000);
+
+    return () => clearInterval(timer);
+  }, [id, booking, fetchDetails]);
+
+  const handleManualRefresh = async () => {
+    if (refreshingStatus) return;
+    setRefreshingStatus(true);
+    try {
+      const result = await fetchDetails();
+      if (result?.bookingData) {
+        setBooking(result.bookingData);
+        setExistingReview(result.matchedReview);
+        toast.success("Booking progress refreshed.");
+      }
+    } catch (err) {
+      toast.error(err?.message || "Could not refresh booking status.");
+    } finally {
+      setRefreshingStatus(false);
+    }
+  };
 
   if (loading) {
     return <BookingDetailsSkeleton />;
@@ -331,6 +379,18 @@ function BookingDetailsContent() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={refreshingStatus}
+            onClick={handleManualRefresh}
+          >
+            <RefreshCw
+              className={cn("size-3.5", refreshingStatus && "animate-spin")}
+            />
+            Refresh Status
+          </Button>
           {canCancel ? (
             <Button
               type="button"

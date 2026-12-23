@@ -44,39 +44,40 @@ function getStatusBadgeClass(status) {
 }
 
 export function TransactionDetailsDialog({ payment, open, onOpenChange }) {
-  const [freshPayment, setFreshPayment] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const targetTranId =
+    open && payment?.transactionId ? String(payment.transactionId) : "";
+  const [fetched, setFetched] = useState({ key: "", data: null });
 
   useEffect(() => {
-    if (!open || !payment?.transactionId) {
-      setFreshPayment(null);
+    if (!targetTranId) {
       return;
     }
 
     let active = true;
-    setLoading(true);
 
     apiGet(
-      `/api/payments/transaction/${encodeURIComponent(payment.transactionId)}`,
+      `/api/payments/transaction/${encodeURIComponent(targetTranId)}`,
       { auth: true }
     )
       .then((res) => {
-        if (active && res?.data) {
-          setFreshPayment(res.data);
+        if (active) {
+          setFetched({ key: targetTranId, data: res?.data || null });
         }
       })
       .catch(() => {
-        // Fall back to row snapshot if detail reload fails
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setFetched({ key: targetTranId, data: null });
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [open, payment?.transactionId]);
+  }, [targetTranId]);
 
+  const loading = Boolean(targetTranId) && fetched.key !== targetTranId;
+  const freshPayment =
+    targetTranId && fetched.key === targetTranId ? fetched.data : null;
   const record = freshPayment || payment;
 
   return (

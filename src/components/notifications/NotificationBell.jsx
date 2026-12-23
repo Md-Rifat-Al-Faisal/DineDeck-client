@@ -38,8 +38,6 @@ export function NotificationBell() {
 
   const loadNotifications = useCallback(async () => {
     if (!isAuthenticated || !user) {
-      setItems([]);
-      setUnreadCount(0);
       return;
     }
 
@@ -56,12 +54,12 @@ export function NotificationBell() {
 
   useEffect(() => {
     if (!isAuthenticated || !user) {
-      setItems([]);
-      setUnreadCount(0);
       return;
     }
 
-    loadNotifications();
+    const initialTimer = setTimeout(() => {
+      loadNotifications();
+    }, 0);
 
     const interval = setInterval(() => {
       if (
@@ -72,7 +70,10 @@ export function NotificationBell() {
       }
     }, 45000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
   }, [isAuthenticated, user, loadNotifications]);
 
   if (!isAuthenticated || !user) {

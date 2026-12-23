@@ -166,6 +166,11 @@ function PackageDetailsContent() {
   const [guestCount, setGuestCount] = useState("50");
   const [specialInstructions, setSpecialInstructions] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState(() =>
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `bk-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
 
   const minDate = useMemo(() => getTomorrowDateString(), []);
 
@@ -312,8 +317,17 @@ function PackageDetailsContent() {
           location: location.trim(),
           guestCount: parsedGuestCount,
           specialInstructions: specialInstructions.trim(),
+          idempotencyKey,
         },
-        { auth: true }
+        {
+          auth: true,
+          headers: { "Idempotency-Key": idempotencyKey },
+        }
+      );
+      setIdempotencyKey(
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `bk-${Date.now()}-${Math.random().toString(36).slice(2)}`
       );
       toast.success("Booking request submitted successfully!");
       router.push("/dashboard/customer/bookings");

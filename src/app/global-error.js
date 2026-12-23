@@ -72,8 +72,11 @@ export default function GlobalError({ reset }) {
             >
               Try Again
             </button>
-            <a
-              href="/"
+            <button
+              type="button"
+              onClick={() => {
+                window.location.assign("/");
+              }}
               style={{
                 backgroundColor: "transparent",
                 color: "#1C1917",
@@ -82,11 +85,11 @@ export default function GlobalError({ reset }) {
                 padding: "0.6rem 1.1rem",
                 fontSize: "0.875rem",
                 fontWeight: 500,
-                textDecoration: "none",
+                cursor: "pointer",
               }}
             >
               Back to Home
-            </a>
+            </button>
           </div>
         </div>
       </body>

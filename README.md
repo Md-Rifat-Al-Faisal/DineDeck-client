@@ -1,64 +1,65 @@
-# DineDeck — Curated Catering & Event Dining Platform (Client)
+# DineDeck — Catering Service Management Platform (Client)
 
-DineDeck is a full-stack catering marketplace and event-operations platform built with a **Pay-After-Completion** hospitality model. Customers browse curated catering packages, submit event booking requests, track 4-stage kitchen & event execution, pay securely via **SSLCommerz** only after their event is completed, and leave verified post-event reviews.
+DineDeck is a three-role catering service management platform built around a **Pay-After-Completion** fixed-price hospitality workflow. Event hosts browse verified per-person catering packages, lock in immutable course-by-course menu snapshots, track four sequential service execution stages, settle payment via **SSLCommerz** only after their event is completed, and submit verified post-settlement reviews.
 
 ---
 
 ## Pay-After-Completion Workflow
 
-1. **Discover & Request**: Customers explore catering packages by event category, guest capacity, and per-person pricing, then submit an event booking request with venue, date, and guest count.
-2. **Manager Review & Acceptance**: Catering Managers review incoming requests, accept or decline with operational notes, and lock in event preparation.
-3. **4-Stage Event Execution**: Managers advance confirmed events through four live stages (`CONFIRMED` → `PREPARING` → `SERVED` → `COMPLETED`).
-4. **Post-Event Payment (SSLCommerz)**: Once an event reaches `COMPLETED`, the customer's payment action unlocks. Payments are processed via SSLCommerz with server-side validation and clean `/payment/success`, `/payment/fail`, and `/payment/cancel` callbacks.
-5. **Verified Reviews**: After payment is settled, customers can submit verified ratings and reviews tied directly to their completed booking.
+1. **Discover & Request**: Customers browse fixed-price catering packages by occasion category and per-person BDT budget, then submit an event booking request with venue, date, and guest count (no price negotiation, custom quotes, or advance deposits).
+2. **Manager Review & Confirmation**: Catering Managers inspect full customer and menu snapshot details, then accept (`Confirmed`) or decline (`Rejected`) incoming requests. Customers receive in-app notifications immediately.
+3. **4-Stage Event Execution**: Managers advance confirmed bookings strictly through four sequential stages: **`Confirmed` → `Preparation` → `In Progress` → `Completed`** (`confirmed` → `preparation` → `in_progress` → `completed`).
+4. **Verified Post-Event Settlement (SSLCommerz)**: Once an event reaches `Completed`, single-session SSLCommerz checkout unlocks. Payment status changes to `Paid` only after backend `val_id`, BDT currency, exact paisa total, and ACID booking/payment verification succeed.
+5. **Verified Reviews & Testimonials**: Completed and paid bookings unlock one verified review per booking, feeding package rating summaries and homepage client testimonials.
 
 ---
 
-## Tech Stack
+## Tech Stack & Installed Packages
 
-- **Framework**: Next.js (App Router, Plain JS/JSX)
-- **Styling & UI**: Tailwind CSS v4, ShadCN UI (`@base-ui/react`), Lucide Icons
-- **Motion & Charts**: Framer Motion, Recharts
-- **Authentication**: BetterAuth JWT session flow with role-based route protection (`CUSTOMER`, `MANAGER`, `ADMIN`)
-- **Payments**: SSLCommerz gateway integration
-- **AI Concierge**: Grounded Gemini AI Catering Assistant (`/api/ai/status`, `/api/ai/chat`)
-- **Notifications**: Sonner toast notifications
+- **Framework**: Next.js `16.5.3` (App Router, JavaScript/JSX), React `19.3.1`
+- **Styling & UI Primitives**: Tailwind CSS `4.3.3`, ShadCN UI (`shadcn`, `@base-ui/react`, `class-variance-authority`, `clsx`, `cn`, `tailwind-merge`, `tw-animate-css`), `lucide-react`
+- **Motion & Data Visualization**: `framer-motion`, `recharts`
+- **Feedback**: `sonner` toast notifications + accessible inline alert/status banners
+- **Backend Integration**: Native `fetch` through Next.js same-origin `/api/:path*` proxy rewrites to the Express 5 + native MongoDB backend (Better Auth session cookies + JWKS JWT Bearer authorization)
 
 ---
 
 ## Key Features
 
-### Public Catalog (Challenge 1)
-- Animated home page showcasing featured packages, event categories, and how DineDeck works
-- Full `/packages` catalog with search, category filtering, guest-count/price sorting, and pagination
-- Rich `/packages/[id]` detail pages with embedded multi-course menus, dietary tags, verified customer reviews, and direct booking request form
-- About (`/about`) and Contact (`/contact`) pages
+### Public Storefront & Challenge 1 Catalog
+- Animated landing page (`/`) featuring hero CTAs, dynamic catering categories, featured packages with rating badges, 4-stage workflow guide, trust highlights, dynamic verified client testimonials (`GET /api/reviews/featured`), and catering partner CTA
+- Full `/packages` catalog powered by backend search, category filtering, min/max per-person price range validation, sorting (**Newest First**, **Price: Low to High**, **Price: High to Low**), and server-side pagination
+- Detailed `/packages/[id]` view with course-grouped embedded menus, business profile details, verified reviews, and idempotent fixed-price booking form
+- About Us (`/about`) and persisted Contact & Partner Inquiry desk (`/contact` → `POST /api/inquiries`; footer newsletter widget is a lightweight UI-only preview)
 
-### 3-Role Dashboards (Challenge 2 & 3)
-- **Customer Dashboard (`/dashboard/customer`)**: Overview stats, booking request tracking, live event stage progress, post-completion SSLCommerz payment flow, verified review submission, payment history, and profile management.
-- **Catering Manager Dashboard (`/dashboard/manager`)**: Operational KPIs, incoming request queue (accept/decline), 4-stage event execution controls, embedded menu builder & package management, payout/payment tracking, customer review moderation/overview, and profile settings.
-- **Admin Dashboard (`/dashboard/admin`)**: Platform-wide analytics with Recharts visualizations, category management, manager & customer account management, global package oversight, booking oversight, and transaction/refund management.
+### Role-Protected Dashboards (Challenge 2 & Challenge 3)
+- **Customer Dashboard (`/dashboard/customer`)**: Required KPIs (Total Bookings, Pending Requests, Confirmed Bookings, Completed Events, Total Paid), paid-date monthly spending & status distribution charts, recent bookings list, paginated package explorer, booking cancellation (pending only), live stage progress refresh, verified SSLCommerz payment & receipt flow, payment history, verified review submission, and profile editor.
+- **Catering Manager Dashboard (`/dashboard/manager`)**: Operational KPIs (Total Packages, Booking Requests, Confirmed Bookings, Completed Events, Total Revenue, Awaiting Payment), monthly revenue & booking charts, package CRUD with embedded dish builder and read-only menu viewer, incoming booking request review modal (`Accept` / `Reject`), sequential 4-stage event tracker, scoped transaction details & awaiting balances, customer reviews, and business profile editor.
+- **Admin Dashboard (`/dashboard/admin`)**: Platform-wide KPIs (Customers, Catering Managers, Total Packages, Total Bookings, Completed Events, Platform Revenue), Recharts analytics, category CRUD, manager onboarding/activation & activity inspection (packages + bookings), customer inspection & role assignment (`Manager` / `Admin`), global package moderation/editing & menu inspection, all-bookings monitor with manager/status/payment/date filters, and payment transaction verification monitor.
 
-### Grounded Gemini AI Catering Assistant
-- Floating **Ask DineDeck AI** widget mounted globally across public pages and dashboards
-- Checks live AI availability (`GET /api/ai/status`) and grounds recommendations in the live package catalog (`POST /api/ai/chat`)
-- Renders clickable suggested package cards linking directly to `/packages/[id]`
+### Grounded Gemini AI Catering Assistant & In-App Notifications
+- Global **Ask DineDeck AI** widget grounded in live active packages, active categories/providers, and server-computed guest & BDT budget eligibility checks with clickable package cards
+- Live **NotificationBell** in both the public Navbar and Dashboard header showing unread booking and payment updates
 
 ---
 
 ## Environment Variables
 
-Copy `.env.example` to `.env.local` and configure the values for your environment:
+Copy `.env.example` to `.env.local`:
 
 ```env
+API_URL=http://localhost:5000
 NEXT_PUBLIC_API_URL=http://localhost:5000
 NEXT_PUBLIC_APP_NAME=DineDeck
 ```
 
 | Variable | Description |
 | --- | --- |
-| `NEXT_PUBLIC_API_URL` | Base URL of the DineDeck Express/Prisma backend API |
-| `NEXT_PUBLIC_APP_NAME` | Display name used in UI metadata and branding |
+| `API_URL` | Backend Express + MongoDB server origin used by Next.js `rewrites()` to proxy `/api/:path*` on the same origin |
+| `NEXT_PUBLIC_API_URL` | Fallback backend origin for SSR / rewrite configuration |
+| `NEXT_PUBLIC_APP_NAME` | Application display name (`DineDeck`) |
+
+> **Production Proxy Setup (Vercel):** Set `API_URL=https://dinedeck-server.onrender.com` in Vercel project environment variables. Browser requests call relative `/api/...` on the Vercel origin so Better Auth cookies remain first-party across strict browsers.
 
 ---
 
@@ -68,30 +69,27 @@ NEXT_PUBLIC_APP_NAME=DineDeck
 # Install dependencies
 npm install
 
-# Run development server
+# Start development server on http://localhost:3000
 npm run dev
 
-# Lint codebase
+# Run ESLint checks
 npm run lint
 
-# Create production build
+# Build production bundle
 npm run build
 ```
 
 ---
 
-## Demo Credentials
+## Evaluator Access
 
-| Role | Email | Password | Notes |
-| --- | --- | --- | --- |
-| **Admin** | `admin@dinedeck.com` | `ChangeMe123!` | Full platform analytics, categories, users, and refunds |
-| **Catering Manager** | `manager@dinedeck.com` | `Manager123!` | Package & menu builder, request approvals, 4-stage event controls |
-| **Customer** | *Register any new account* | *Your choice* | Browse packages, book events, pay after completion, leave reviews |
+- **Customer Account**: Register directly at `/register` (default role is `customer`; privileged roles cannot be self-assigned).
+- **Catering Manager & Admin Accounts**: Privileged evaluator credentials are submitted privately with the assignment submission rather than exposed in public UI or repository documentation.
 
 ---
 
-## Deployment Links
+## Deployment & Repository Links
 
-- **Live Client URL**: [https://dine-deck-client.vercel.app](https://dine-deck-client.vercel.app)
-- **Live API URL**: [https://dinedeck-server.onrender.com](https://dinedeck-server.onrender.com)
-- **Server Repository**: [https://github.com/Md-Rifat-Al-Faisal/DineDeck-server](https://github.com/Md-Rifat-Al-Faisal/DineDeck-server)
+- **Live Client URL**: https://dine-deck-client.vercel.app
+- **Live API Server URL**: https://dinedeck-server.onrender.com
+- **Server Repository**: https://github.com/Md-Rifat-Al-Faisal/DineDeck-server

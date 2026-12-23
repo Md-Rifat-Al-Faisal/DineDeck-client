@@ -71,36 +71,36 @@ function getStatusClass(status) {
 }
 
 export function BookingDetailsDialog({ booking, open, onOpenChange }) {
-  const [freshBooking, setFreshBooking] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const targetId = open && booking?.id ? String(booking.id) : "";
+  const [fetched, setFetched] = useState({ key: "", data: null });
 
   useEffect(() => {
-    if (!open || !booking?.id) {
-      setFreshBooking(null);
+    if (!targetId) {
       return;
     }
 
     let active = true;
-    setLoading(true);
 
-    apiGet(`/api/bookings/${booking.id}`, { auth: true })
+    apiGet(`/api/bookings/${targetId}`, { auth: true })
       .then((res) => {
-        if (active && res?.data) {
-          setFreshBooking(res.data);
+        if (active) {
+          setFetched({ key: targetId, data: res?.data || null });
         }
       })
       .catch(() => {
-        // Keep row snapshot if refresh fails
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setFetched({ key: targetId, data: null });
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [open, booking?.id]);
+  }, [targetId]);
 
+  const loading = Boolean(targetId) && fetched.key !== targetId;
+  const freshBooking =
+    targetId && fetched.key === targetId ? fetched.data : null;
   const record = freshBooking || booking;
   const menuItems = Array.isArray(record?.menuItemsSnapshot)
     ? record.menuItemsSnapshot

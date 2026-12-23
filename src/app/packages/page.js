@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  AlertCircle,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
@@ -61,7 +62,9 @@ function PackagesCatalogContent() {
   const [searchInput, setSearchInput] = useState(
     () => searchParams.get("search") || ""
   );
-  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+  const [search, setSearch] = useState(() =>
+    (searchParams.get("search") || "").trim()
+  );
   const [category, setCategory] = useState(
     () => searchParams.get("category") || ""
   );
@@ -69,17 +72,18 @@ function PackagesCatalogContent() {
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
-
-  const [packages, setPackages] = useState([]);
-  const [pagination, setPagination] = useState({
-    total: 0,
-    page: 1,
-    limit: PAGE_LIMIT,
-    totalPages: 0,
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [catalogState, setCatalogState] = useState({
+    key: "",
+    packages: [],
+    pagination: {
+      total: 0,
+      page: 1,
+      limit: PAGE_LIMIT,
+      totalPages: 0,
+    },
+    error: "",
+  });
 
   useEffect(() => {
     let active = true;
@@ -111,8 +115,6 @@ function PackagesCatalogContent() {
     }
 
     const timer = setTimeout(() => {
-      setLoading(true);
-      setError("");
       setSearch(trimmed);
       setPage(1);
     }, 350);
@@ -122,7 +124,21 @@ function PackagesCatalogContent() {
     };
   }, [searchInput, search]);
 
+  const invalidPriceRange =
+    minPrice !== "" &&
+    maxPrice !== "" &&
+    Number.isFinite(Number(minPrice)) &&
+    Number.isFinite(Number(maxPrice)) &&
+    Number(minPrice) > Number(maxPrice);
+
+  const queryKey = `${search}|${category}|${minPrice}|${maxPrice}|${sort}|${page}|${reloadKey}`;
+
   useEffect(() => {
+    if (invalidPriceRange) {
+      return;
+    }
+
+    const controller = new AbortController();
     let active = true;
 
     async function fetchPackages() {
@@ -136,26 +152,30 @@ function PackagesCatalogContent() {
       params.set("limit", String(PAGE_LIMIT));
 
       try {
-        const res = await apiGet(`/api/packages?${params.toString()}`);
+        const res = await apiGet(`/api/packages?${params.toString()}`, {
+          signal: controller.signal,
+        });
         if (!active) return;
 
-        setPackages(Array.isArray(res?.data) ? res.data : []);
-        setPagination(
-          res?.pagination || {
+        setCatalogState({
+          key: queryKey,
+          packages: Array.isArray(res?.data) ? res.data : [],
+          pagination: res?.pagination || {
             total: 0,
             page,
             limit: PAGE_LIMIT,
             totalPages: 0,
-          }
-        );
-        setError("");
+          },
+          error: "",
+        });
       } catch (err) {
-        if (!active) return;
-        setError(err?.message || "Unable to load catering packages.");
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (!active || err?.name === "AbortError") return;
+        setCatalogState((prev) => ({
+          key: queryKey,
+          packages: [],
+          pagination: prev.pagination,
+          error: err?.message || "Unable to load catering packages.",
+        }));
       }
     }
 
@@ -163,65 +183,118 @@ function PackagesCatalogContent() {
 
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [search, category, minPrice, maxPrice, sort, page, reloadKey]);
+  }, [
+    queryKey,
+    search,
+    category,
+    minPrice,
+    maxPrice,
+    sort,
+    page,
+    invalidPriceRange,
+  ]);
+
+  const loading = !invalidPriceRange && catalogState.key !== queryKey;
+  const packages = invalidPriceRange ? [] : catalogState.packages;
+  const pagination = invalidPriceRange
+    ? { total: 0, page: 1, limit: PAGE_LIMIT, totalPages: 0 }
+    : catalogState.pagination;
+  const error = invalidPriceRange
+    ? "Minimum price cannot be greater than maximum price."
+    : catalogState.key === queryKey
+      ? catalogState.error
+      : "";
 
   const handleApplySearch = useCallback(
     (e) => {
       e.preventDefault();
       const trimmed = searchInput.trim();
-      setLoading(true);
-      setError("");
+      if (trimmed === search && page === 1) {
+        setReloadKey((k) => k + 1);
+        return;
+      }
       setSearch(trimmed);
       setPage(1);
     },
-    [searchInput]
+    [searchInput, search, page]
   );
 
-  const handleCategoryChange = useCallback((value) => {
-    const nextCategory = value === "all" ? "" : value;
-    setLoading(true);
-    setError("");
-    setCategory(nextCategory);
-    setPage(1);
-  }, []);
+  const handleCategoryChange = useCallback(
+    (value) => {
+      const nextCategory = value === "all" ? "" : value;
+      if (nextCategory === category && page === 1) {
+        return;
+      }
+      setCategory(nextCategory);
+      setPage(1);
+    },
+    [category, page]
+  );
 
-  const handleMinPriceChange = useCallback((e) => {
-    setLoading(true);
-    setError("");
-    setMinPrice(e.target.value);
-    setPage(1);
-  }, []);
+  const handleMinPriceChange = useCallback(
+    (e) => {
+      const nextVal = e.target.value;
+      if (nextVal === minPrice && page === 1) {
+        return;
+      }
+      setMinPrice(nextVal);
+      setPage(1);
+    },
+    [minPrice, page]
+  );
 
-  const handleMaxPriceChange = useCallback((e) => {
-    setLoading(true);
-    setError("");
-    setMaxPrice(e.target.value);
-    setPage(1);
-  }, []);
+  const handleMaxPriceChange = useCallback(
+    (e) => {
+      const nextVal = e.target.value;
+      if (nextVal === maxPrice && page === 1) {
+        return;
+      }
+      setMaxPrice(nextVal);
+      setPage(1);
+    },
+    [maxPrice, page]
+  );
 
-  const handleSortChange = useCallback((value) => {
-    setLoading(true);
-    setError("");
-    setSort(value || "newest");
-    setPage(1);
-  }, []);
+  const handleSortChange = useCallback(
+    (value) => {
+      const nextSort = value || "newest";
+      if (nextSort === sort && page === 1) {
+        return;
+      }
+      setSort(nextSort);
+      setPage(1);
+    },
+    [sort, page]
+  );
 
   const handleResetFilters = useCallback(() => {
-    setLoading(true);
-    setError("");
     setSearchInput("");
+    const alreadyDefault =
+      search === "" &&
+      category === "" &&
+      minPrice === "" &&
+      maxPrice === "" &&
+      sort === "newest" &&
+      page === 1;
+
+    if (alreadyDefault) {
+      if (error) {
+        setReloadKey((k) => k + 1);
+      }
+      return;
+    }
+
     setSearch("");
     setCategory("");
     setMinPrice("");
     setMaxPrice("");
     setSort("newest");
     setPage(1);
-  }, []);
+  }, [search, category, minPrice, maxPrice, sort, page, error]);
 
   const handleRetry = useCallback(() => {
-    setLoading(true);
-    setError("");
     setReloadKey((k) => k + 1);
   }, []);
 
@@ -234,7 +307,12 @@ function PackagesCatalogContent() {
     SORT_OPTIONS.find((opt) => opt.value === sort)?.label || "Newest First";
 
   const hasActiveFilters = Boolean(
-    search || category || minPrice !== "" || maxPrice !== "" || sort !== "newest"
+    searchInput.trim() ||
+      search ||
+      category ||
+      minPrice !== "" ||
+      maxPrice !== "" ||
+      sort !== "newest"
   );
 
   const totalPages = Math.max(pagination.totalPages || 0, 1);
@@ -270,7 +348,7 @@ function PackagesCatalogContent() {
                 onClick={handleResetFilters}
               >
                 <RotateCcw className="size-3.5" />
-                Reset Filters
+                Clear Filters
               </Button>
             ) : null}
           </div>
@@ -361,6 +439,19 @@ function PackagesCatalogContent() {
             </div>
           </form>
 
+          {invalidPriceRange ? (
+            <div
+              role="alert"
+              className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            >
+              <AlertCircle className="size-4 shrink-0" />
+              <span>
+                Minimum price (৳{minPrice}) cannot be greater than maximum price
+                (৳{maxPrice}).
+              </span>
+            </div>
+          ) : null}
+
           {categories.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <Button
@@ -418,13 +509,30 @@ function PackagesCatalogContent() {
         <Card className="border-border/80 bg-secondary/30 p-10 text-center">
           <div className="mx-auto max-w-md space-y-3">
             <p className="font-serif text-lg font-medium text-foreground">
-              Failed to load packages
+              Unable to load packages
             </p>
             <p className="text-sm text-muted-foreground">{error}</p>
-            <Button type="button" variant="outline" size="sm" onClick={handleRetry}>
-              <RefreshCw className="size-4" />
-              Retry
-            </Button>
+            {invalidPriceRange ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleResetFilters}
+              >
+                <RotateCcw className="size-4" />
+                Clear Price Range
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleRetry}
+              >
+                <RefreshCw className="size-4" />
+                Retry
+              </Button>
+            )}
           </div>
         </Card>
       ) : packages.length === 0 ? (
@@ -438,10 +546,17 @@ function PackagesCatalogContent() {
               Try adjusting your search keywords, category selection, or
               per-person price range.
             </p>
-            <Button type="button" variant="default" size="sm" onClick={handleResetFilters}>
-              <RotateCcw className="size-4" />
-              Reset Filters
-            </Button>
+            {hasActiveFilters ? (
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                onClick={handleResetFilters}
+              >
+                <RotateCcw className="size-4" />
+                Clear Filters
+              </Button>
+            ) : null}
           </div>
         </Card>
       ) : (
@@ -459,10 +574,7 @@ function PackagesCatalogContent() {
                 variant="outline"
                 size="sm"
                 disabled={page <= 1}
-                onClick={() => {
-                  setLoading(true);
-                  setPage((p) => Math.max(1, p - 1));
-                }}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
                 <ChevronLeft className="size-4" />
                 Previous
@@ -478,10 +590,7 @@ function PackagesCatalogContent() {
                 variant="outline"
                 size="sm"
                 disabled={page >= totalPages}
-                onClick={() => {
-                  setLoading(true);
-                  setPage((p) => Math.min(totalPages, p + 1));
-                }}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               >
                 Next
                 <ChevronRight className="size-4" />

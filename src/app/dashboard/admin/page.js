@@ -95,30 +95,34 @@ function OverviewSkeleton() {
 }
 
 export default function AdminOverviewPage() {
-  const [analytics, setAnalytics] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [fetchState, setFetchState] = useState({
+    key: -1,
+    analytics: null,
+    error: "",
+  });
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
 
     async function loadAnalytics() {
       try {
         const res = await apiGet("/api/analytics/admin", { auth: true });
         if (!active) return;
-        setAnalytics(res?.data || null);
+        setFetchState({
+          key: reloadKey,
+          analytics: res?.data || null,
+          error: "",
+        });
       } catch (err) {
         if (!active) return;
         const msg = err?.message || "Failed to load admin analytics.";
-        setError(msg);
+        setFetchState((prev) => ({
+          key: reloadKey,
+          analytics: prev.analytics,
+          error: msg,
+        }));
         toast.error(msg);
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
       }
     }
 
@@ -128,6 +132,10 @@ export default function AdminOverviewPage() {
       active = false;
     };
   }, [reloadKey]);
+
+  const loading = fetchState.key !== reloadKey;
+  const analytics = fetchState.analytics;
+  const error = fetchState.key === reloadKey ? fetchState.error : "";
 
   const users = analytics?.users || {
     totalUsers: 0,
