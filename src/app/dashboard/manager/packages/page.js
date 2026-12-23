@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  Eye,
   Loader2,
   Package,
   Pencil,
@@ -17,6 +18,7 @@ import {
   apiPatch,
   apiPost,
 } from "@/lib/api-client";
+import { PackageMenuDialog } from "@/components/packages/PackageMenuDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -101,6 +103,7 @@ export default function ManagerPackagesPage() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [previewPackage, setPreviewPackage] = useState(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -424,7 +427,17 @@ export default function ManagerPackagesPage() {
                       </span>
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => setPreviewPackage(pkg)}
+                      >
+                        <Eye className="size-3.5" />
+                        View Menu
+                      </Button>
                       <Button
                         type="button"
                         variant="outline"
@@ -777,6 +790,14 @@ export default function ManagerPackagesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <PackageMenuDialog
+        pkg={previewPackage}
+        open={Boolean(previewPackage)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewPackage(null);
+        }}
+      />
     </div>
   );
 }

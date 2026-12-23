@@ -1,7 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Loader2, Power, Search, ShieldCheck, Users } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Eye,
+  Loader2,
+  Power,
+  Search,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import { apiGet, apiPatch } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +23,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -25,6 +40,21 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+
+const PROMOTE_ROLES = [
+  {
+    value: "manager",
+    label: "Catering Manager",
+    description:
+      "Can manage a catering business profile, publish fixed-price packages, and execute bookings.",
+  },
+  {
+    value: "admin",
+    label: "Platform Administrator",
+    description:
+      "Grants full platform oversight across users, categories, packages, bookings, and transactions.",
+  },
+];
 
 function formatDate(value) {
   if (!value) return "—";
@@ -42,47 +72,88 @@ export default function AdminCustomersPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState("");
-  const [promoteTarget, setPromoteTarget] = useState(null);
 
-  const loadCustomers = useCallback(async (queryText) => {
+  const [roleTarget, setRoleTarget] = useState(null);
+  const [selectedRole, setSelectedRole] = useState("manager");
+
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [customerDetails, setCustomerDetails] = useState(null);
+
+  const requestSeqRef = useRef(0);
+
+  const loadCustomers = useCallback(async (queryText, signal) => {
+    const reqId = ++requestSeqRef.current;
+    setLoading(true);
     try {
       const params = new URLSearchParams();
       if (queryText.trim()) params.set("search", queryText.trim());
       const qs = params.toString();
       const res = await apiGet(`/api/users/customers${qs ? `?${qs}` : ""}`, {
         auth: true,
+        signal,
       });
+      if (reqId !== requestSeqRef.current) return;
       setCustomers(Array.isArray(res?.data) ? res.data : []);
     } catch (err) {
+      if (err?.name === "AbortError" || reqId !== requestSeqRef.current) return;
       toast.error(err?.message || "Failed to load customers.");
     } finally {
-      setLoading(false);
+      if (reqId === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      loadCustomers(search);
+      loadCustomers(search, controller.signal);
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [search, loadCustomers]);
 
-  const handlePromote = async () => {
-    if (!promoteTarget) return;
-    setBusyId(promoteTarget.id);
+  const openRoleDialog = (customer) => {
+    setSelectedRole("manager");
+    setRoleTarget(customer);
+  };
+
+  const handleUpdateRole = async () => {
+    if (!roleTarget) return;
+    setBusyId(roleTarget.id);
     try {
       await apiPatch(
-        `/api/users/${promoteTarget.id}/role`,
-        { role: "manager" },
+        `/api/users/${roleTarget.id}/role`,
+        { role: selectedRole },
         { auth: true }
       );
-      toast.success(`${promoteTarget.name} promoted to Catering Manager.`);
-      setPromoteTarget(null);
+      const roleLabel =
+        selectedRole === "admin" ? "Administrator" : "Catering Manager";
+      toast.success(`${roleTarget.name} assigned to ${roleLabel}.`);
+      setRoleTarget(null);
       await loadCustomers(search);
     } catch (err) {
-      toast.error(err?.message || "Failed to promote customer.");
+      toast.error(err?.message || "Failed to update user role.");
     } finally {
       setBusyId("");
+    }
+  };
+
+  const handleOpenDetails = async (customerId) => {
+    setDetailsOpen(true);
+    setDetailsLoading(true);
+    setCustomerDetails(null);
+    try {
+      const res = await apiGet(`/api/users/${customerId}`, { auth: true });
+      setCustomerDetails(res?.data || null);
+    } catch (err) {
+      toast.error(err?.message || "Failed to load customer details.");
+      setDetailsOpen(false);
+    } finally {
+      setDetailsLoading(false);
     }
   };
 
@@ -105,15 +176,18 @@ export default function AdminCustomersPage() {
     }
   };
 
+  const chosenRoleMeta =
+    PROMOTE_ROLES.find((r) => r.value === selectedRole) || PROMOTE_ROLES[0];
+
   return (
     <div className="space-y-6">
       <div className="space-y-1">
         <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Customers & Role Promotion
+          Customers &amp; Role Management
         </h2>
         <p className="text-sm text-muted-foreground">
-          Manage registered customer accounts, control access, and promote
-          eligible users to catering managers.
+          Inspect registered customer profiles, control account access, and
+          assign Catering Manager or Administrator roles.
         </p>
       </div>
 
@@ -189,15 +263,23 @@ export default function AdminCustomersPage() {
                         {formatDate(cust.createdAt)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleOpenDetails(cust.id)}
+                          >
+                            <Eye className="size-3.5" />
+                            View Info
+                          </Button>
                           <Button
                             variant="outline"
                             size="sm"
                             disabled={isBusy}
-                            onClick={() => setPromoteTarget(cust)}
+                            onClick={() => openRoleDialog(cust)}
                           >
                             <ShieldCheck className="size-3.5" />
-                            Promote to Manager
+                            Change Role
                           </Button>
                           <Button
                             variant={cust.isActive ? "outline" : "default"}
@@ -220,47 +302,152 @@ export default function AdminCustomersPage() {
       </Card>
 
       <Dialog
-        open={Boolean(promoteTarget)}
+        open={Boolean(roleTarget)}
         onOpenChange={(open) => {
-          if (!open) setPromoteTarget(null);
+          if (!open) setRoleTarget(null);
         }}
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif">
-              Promote Customer to Manager
-            </DialogTitle>
+            <DialogTitle className="font-serif">Change User Role</DialogTitle>
             <DialogDescription>
-              Promote{" "}
+              Assign a privileged role to{" "}
               <span className="font-medium text-foreground">
-                {promoteTarget?.name}
+                {roleTarget?.name}
               </span>{" "}
-              ({promoteTarget?.email}) to a Catering Manager? They will gain
-              access to the manager dashboard and package creation.
+              ({roleTarget?.email}).
             </DialogDescription>
           </DialogHeader>
+
+          <div className="space-y-3 py-1">
+            <div className="space-y-1.5">
+              <Label>Target Role</Label>
+              <Select value={selectedRole} onValueChange={setSelectedRole}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PROMOTE_ROLES.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <p className="rounded-lg border border-border/80 bg-secondary/35 p-3 text-xs leading-relaxed text-muted-foreground">
+              {chosenRoleMeta.description}
+            </p>
+          </div>
+
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
-              onClick={() => setPromoteTarget(null)}
-              disabled={busyId === promoteTarget?.id}
+              onClick={() => setRoleTarget(null)}
+              disabled={busyId === roleTarget?.id}
             >
               Cancel
             </Button>
             <Button
               type="button"
-              onClick={handlePromote}
-              disabled={busyId === promoteTarget?.id}
+              variant={selectedRole === "admin" ? "destructive" : "default"}
+              onClick={handleUpdateRole}
+              disabled={busyId === roleTarget?.id}
             >
-              {busyId === promoteTarget?.id ? (
+              {busyId === roleTarget?.id ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  Promoting...
+                  Updating...
                 </>
               ) : (
-                "Confirm Promotion"
+                `Confirm ${chosenRoleMeta.label}`
               )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Customer Profile</DialogTitle>
+            <DialogDescription>
+              Registered account details and booking activity summary
+            </DialogDescription>
+          </DialogHeader>
+
+          {detailsLoading ? (
+            <div className="space-y-3 py-2">
+              <Skeleton className="h-6 w-48" />
+              <Skeleton className="h-24 w-full rounded-lg" />
+            </div>
+          ) : customerDetails?.user ? (
+            <div className="space-y-4 text-sm">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-secondary/30 p-3.5">
+                <div className="min-w-0">
+                  <p className="truncate font-serif text-base font-semibold text-foreground">
+                    {customerDetails.user.name}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {customerDetails.user.email}
+                  </p>
+                </div>
+                <Badge
+                  variant={
+                    customerDetails.user.isActive ? "default" : "secondary"
+                  }
+                >
+                  {customerDetails.user.isActive ? "Active" : "Inactive"}
+                </Badge>
+              </div>
+
+              <div className="space-y-2 rounded-xl border border-border/80 p-3.5">
+                <p>
+                  <span className="font-medium text-foreground">Role:</span>{" "}
+                  <span className="capitalize text-muted-foreground">
+                    {customerDetails.user.role}
+                  </span>
+                </p>
+                <p>
+                  <span className="font-medium text-foreground">Phone:</span>{" "}
+                  <span className="text-muted-foreground">
+                    {customerDetails.user.phone || "—"}
+                  </span>
+                </p>
+                <p>
+                  <span className="font-medium text-foreground">Address:</span>{" "}
+                  <span className="text-muted-foreground">
+                    {customerDetails.user.address || "—"}
+                  </span>
+                </p>
+                <p>
+                  <span className="font-medium text-foreground">Joined:</span>{" "}
+                  <span className="text-muted-foreground">
+                    {formatDate(customerDetails.user.createdAt)}
+                  </span>
+                </p>
+                {customerDetails.stats?.bookingCount !== undefined ? (
+                  <p>
+                    <span className="font-medium text-foreground">
+                      Total Bookings Placed:
+                    </span>{" "}
+                    <span className="font-semibold text-foreground">
+                      {Number(customerDetails.stats.bookingCount)}
+                    </span>
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDetailsOpen(false)}
+            >
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, LayoutDashboard, LogOut, Menu, User, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 import { getDashboardPath, useAuth } from "@/context/AuthContext";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -29,8 +30,8 @@ import { cn } from "cn";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/packages", label: "Packages" },
-  { href: "/about", label: "About" },
+  { href: "/packages", label: "Catering Services" },
+  { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact" },
 ];
 
@@ -140,7 +141,9 @@ export function Navbar() {
           {loading ? (
             <Skeleton className="h-9 w-32 rounded-full" />
           ) : isAuthenticated && user ? (
-            <DropdownMenu>
+            <>
+              <NotificationBell />
+              <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <Button
@@ -191,6 +194,7 @@ export function Navbar() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            </>
           ) : (
             <>
               <Link
@@ -209,7 +213,8 @@ export function Navbar() {
           )}
         </div>
 
-        <div className="md:hidden">
+        <div className="flex items-center gap-1 md:hidden">
+          {!loading && isAuthenticated && user ? <NotificationBell /> : null}
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger
               render={

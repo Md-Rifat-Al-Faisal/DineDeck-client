@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   Briefcase,
   CalendarCheck,
+  CheckCircle2,
   ClipboardList,
-  Clock,
   CreditCard,
   Package,
+  RefreshCw,
   TrendingUp,
   Users,
   Wallet,
@@ -29,7 +31,7 @@ import {
 import { toast } from "sonner";
 import { apiGet } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -74,8 +76,8 @@ function OverviewSkeleton() {
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-4 w-80" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, idx) => (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, idx) => (
           <Skeleton key={idx} className="h-28 w-full rounded-xl" />
         ))}
       </div>
@@ -95,9 +97,13 @@ function OverviewSkeleton() {
 export default function AdminOverviewPage() {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError("");
 
     async function loadAnalytics() {
       try {
@@ -106,7 +112,9 @@ export default function AdminOverviewPage() {
         setAnalytics(res?.data || null);
       } catch (err) {
         if (!active) return;
-        toast.error(err?.message || "Failed to load admin analytics.");
+        const msg = err?.message || "Failed to load admin analytics.";
+        setError(msg);
+        toast.error(msg);
       } finally {
         if (active) {
           setLoading(false);
@@ -119,7 +127,7 @@ export default function AdminOverviewPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const users = analytics?.users || {
     totalUsers: 0,
@@ -129,9 +137,12 @@ export default function AdminOverviewPage() {
   };
 
   const summary = analytics?.summary || {
+    totalPackages: 0,
     activePackages: 0,
     activeCategories: 0,
     totalBookings: 0,
+    pendingBookings: 0,
+    confirmedBookings: 0,
     completedBookings: 0,
     awaitingPaymentCount: 0,
     awaitingPaymentAmount: 0,
@@ -183,36 +194,73 @@ export default function AdminOverviewPage() {
     return <OverviewSkeleton />;
   }
 
+  if (error && !analytics) {
+    return (
+      <Card className="border-destructive/40 bg-destructive/5">
+        <CardContent className="flex flex-col items-center justify-center gap-4 py-12 text-center">
+          <AlertCircle className="size-10 text-destructive" />
+          <div className="space-y-1">
+            <h2 className="font-serif text-xl font-semibold text-foreground">
+              Unable to Load Platform Analytics
+            </h2>
+            <p className="max-w-md text-sm text-muted-foreground">{error}</p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setReloadKey((k) => k + 1)}
+          >
+            <RefreshCw className="size-4" />
+            Retry Loading
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const totalPackagesCount = Number(
+    summary.totalPackages ?? summary.activePackages ?? 0
+  );
+
   const kpiCards = [
     {
-      label: "Total Users",
-      value: Number(users.totalUsers || 0).toLocaleString(),
-      subtext: `${Number(users.customers || 0)} customers · ${Number(users.managers || 0)} managers`,
+      label: "Total Customers",
+      value: Number(users.customers || 0).toLocaleString(),
+      subtext: `${Number(users.totalUsers || 0)} total platform accounts`,
       icon: Users,
     },
     {
-      label: "Active Packages",
-      value: Number(summary.activePackages || 0).toLocaleString(),
-      subtext: `${Number(summary.activeCategories || 0)} active categories`,
+      label: "Catering Managers",
+      value: Number(users.managers || 0).toLocaleString(),
+      subtext: "Authorized catering partners",
+      icon: Briefcase,
+    },
+    {
+      label: "Total Packages",
+      value: totalPackagesCount.toLocaleString(),
+      subtext: `${Number(summary.activePackages || 0)} live · ${Number(summary.activeCategories || 0)} categories`,
       icon: Package,
     },
     {
       label: "Total Bookings",
       value: Number(summary.totalBookings || 0).toLocaleString(),
-      subtext: `${Number(summary.completedBookings || 0)} completed events`,
+      subtext: `${Number(summary.confirmedBookings || 0)} confirmed · ${Number(summary.pendingBookings || 0)} pending`,
       icon: CalendarCheck,
+    },
+    {
+      label: "Completed Events",
+      value: Number(summary.completedBookings || 0).toLocaleString(),
+      subtext:
+        Number(summary.awaitingPaymentCount || 0) > 0
+          ? `${Number(summary.awaitingPaymentCount)} awaiting payment`
+          : "All completed events settled",
+      icon: CheckCircle2,
     },
     {
       label: "Platform Revenue (৳)",
       value: `৳${Number(summary.totalRevenue || 0).toLocaleString()}`,
-      subtext: `${Number(summary.paidTransactions || 0)} paid transactions`,
+      subtext: `${Number(summary.paidTransactions || 0)} paid · ৳${Number(summary.awaitingPaymentAmount || 0).toLocaleString()} awaiting`,
       icon: Wallet,
-    },
-    {
-      label: "Awaiting Payment (৳)",
-      value: `৳${Number(summary.awaitingPaymentAmount || 0).toLocaleString()}`,
-      subtext: `${Number(summary.awaitingPaymentCount || 0)} completed unpaid`,
-      icon: Clock,
     },
   ];
 
@@ -224,8 +272,8 @@ export default function AdminOverviewPage() {
             Platform Overview
           </h2>
           <p className="text-sm text-muted-foreground">
-            Monitor users, catering packages, booking trends, and platform
-            revenue across DineDeck.
+            Monitor customers, catering managers, packages, booking trends, and
+            verified platform revenue across DineDeck.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -246,7 +294,7 @@ export default function AdminOverviewPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {kpiCards.map((kpi) => {
           const Icon = kpi.icon;
           return (

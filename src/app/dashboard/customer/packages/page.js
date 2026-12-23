@@ -1,10 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RefreshCw, RotateCcw, Search, UtensilsCrossed } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  UtensilsCrossed,
+} from "lucide-react";
 import { apiGet } from "@/lib/api-client";
 import { PackageCard } from "@/components/packages/PackageCard";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,6 +24,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const PAGE_LIMIT = 9;
 
 function PackagesSkeleton() {
   return (
@@ -39,6 +50,9 @@ export default function CustomerExplorePackagesPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -74,36 +88,44 @@ export default function CustomerExplorePackagesPage() {
     }
 
     const timer = setTimeout(() => {
-      setLoading(true);
-      setError("");
       setSearch(trimmed);
+      setPage(1);
     }, 350);
 
     return () => clearTimeout(timer);
   }, [searchInput, search]);
 
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
+    setLoading(true);
+    setError("");
 
     async function loadPackages() {
       try {
         const params = new URLSearchParams();
-        params.set("limit", "12");
+        params.set("page", String(page));
+        params.set("limit", String(PAGE_LIMIT));
         if (search) params.set("search", search);
         if (category) params.set("category", category);
 
-        const res = await apiGet(`/api/packages?${params.toString()}`);
+        const res = await apiGet(`/api/packages?${params.toString()}`, {
+          signal: controller.signal,
+        });
         if (!active) return;
 
         const items = Array.isArray(res?.data?.items)
           ? res.data.items
           : Array.isArray(res?.data)
-          ? res.data
-          : [];
+            ? res.data
+            : [];
+        const pagination = res?.data?.pagination || {};
         setPackages(items);
+        setTotalPages(Math.max(1, Number(pagination.totalPages || 1)));
+        setTotalCount(Number(pagination.total ?? items.length));
         setError("");
       } catch (err) {
-        if (!active) return;
+        if (!active || err?.name === "AbortError") return;
         setError(err?.message || "Failed to load catering packages.");
         setPackages([]);
       } finally {
@@ -117,38 +139,52 @@ export default function CustomerExplorePackagesPage() {
 
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [search, category, reloadKey]);
+  }, [search, category, page, reloadKey]);
 
   const handleCategoryChange = (value) => {
-    setLoading(true);
-    setError("");
-    setCategory(value === "all" ? "" : value);
+    const nextCategory = value === "all" ? "" : value;
+    if (nextCategory === category && page === 1) {
+      return;
+    }
+    setCategory(nextCategory);
+    setPage(1);
   };
 
   const handleReset = () => {
-    setLoading(true);
-    setError("");
     setSearchInput("");
+    if (!search && !category && page === 1) {
+      return;
+    }
     setSearch("");
     setCategory("");
+    setPage(1);
   };
 
   const handleRetry = () => {
-    setLoading(true);
-    setError("");
     setReloadKey((k) => k + 1);
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground">
-          Explore Catering Packages
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Browse curated chef-crafted packages and book your next event.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground">
+            Explore Catering Packages
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Browse curated chef-crafted packages ({totalCount} available) or open
+            the full catalog with advanced price filters.
+          </p>
+        </div>
+        <Link
+          href="/packages"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          Full Public Catalog
+          <ArrowUpRight className="size-3.5" />
+        </Link>
       </div>
 
       <Card className="border-border/80">
@@ -184,7 +220,7 @@ export default function CustomerExplorePackagesPage() {
             </Select>
           </div>
 
-          {(search || category) && (
+          {(search || category || searchInput) && (
             <Button variant="outline" onClick={handleReset}>
               <RotateCcw className="size-4" />
               Reset
@@ -227,11 +263,43 @@ export default function CustomerExplorePackagesPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {packages.map((pkg) => (
-            <PackageCard key={pkg.id} pkg={pkg} />
-          ))}
-        </div>
+        <>
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {packages.map((pkg) => (
+              <PackageCard key={pkg.id} pkg={pkg} />
+            ))}
+          </div>
+
+          {totalPages > 1 ? (
+            <div className="flex items-center justify-between border-t border-border/70 pt-4">
+              <p className="text-xs text-muted-foreground">
+                Page {page} of {totalPages}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="size-4" />
+                  Previous
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next
+                  <ChevronRight className="size-4" />
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </>
       )}
     </div>
   );

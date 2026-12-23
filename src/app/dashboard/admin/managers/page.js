@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
+  ArrowUpRight,
   Briefcase,
   Eye,
   Loader2,
@@ -12,7 +14,7 @@ import {
 import { toast } from "sonner";
 import { apiGet, apiPatch, apiPost } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
@@ -31,6 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -52,6 +55,17 @@ const EMPTY_MANAGER_FORM = {
   businessDescription: "",
 };
 
+function formatDate(value) {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return parsed.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 export default function AdminManagersPage() {
   const [managers, setManagers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -67,8 +81,11 @@ export default function AdminManagersPage() {
   const [managerDetails, setManagerDetails] = useState(null);
 
   const [busyId, setBusyId] = useState("");
+  const requestSeqRef = useRef(0);
 
-  const loadManagers = useCallback(async (queryText, statusVal) => {
+  const loadManagers = useCallback(async (queryText, statusVal, signal) => {
+    const reqId = ++requestSeqRef.current;
+    setLoading(true);
     try {
       const params = new URLSearchParams();
       if (queryText.trim()) params.set("search", queryText.trim());
@@ -78,20 +95,29 @@ export default function AdminManagersPage() {
       const qs = params.toString();
       const res = await apiGet(`/api/users/managers${qs ? `?${qs}` : ""}`, {
         auth: true,
+        signal,
       });
+      if (reqId !== requestSeqRef.current) return;
       setManagers(Array.isArray(res?.data) ? res.data : []);
     } catch (err) {
+      if (err?.name === "AbortError" || reqId !== requestSeqRef.current) return;
       toast.error(err?.message || "Failed to load catering managers.");
     } finally {
-      setLoading(false);
+      if (reqId === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      loadManagers(search, activeFilter);
+      loadManagers(search, activeFilter, controller.signal);
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [search, activeFilter, loadManagers]);
 
   const handleCreateManager = async (e) => {
@@ -163,6 +189,13 @@ export default function AdminManagersPage() {
     }
   };
 
+  const detailPackages = Array.isArray(managerDetails?.packages)
+    ? managerDetails.packages
+    : [];
+  const detailBookings = Array.isArray(managerDetails?.bookings)
+    ? managerDetails.bookings
+    : [];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -171,8 +204,8 @@ export default function AdminManagersPage() {
             Catering Managers
           </h2>
           <p className="text-sm text-muted-foreground">
-            Onboard catering partners, inspect business profiles, and manage
-            account access.
+            Onboard catering partners, inspect their packages and bookings, and
+            manage account access.
           </p>
         </div>
         <Button onClick={() => setCreateOpen(true)}>
@@ -444,22 +477,25 @@ export default function AdminManagersPage() {
       </Dialog>
 
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="font-serif">Manager Details</DialogTitle>
+            <DialogTitle className="font-serif">
+              Manager Profile &amp; Activity
+            </DialogTitle>
             <DialogDescription>
-              Business profile and platform activity summary.
+              Business profile, published packages, and recent booking records.
             </DialogDescription>
           </DialogHeader>
+
           {detailsLoading ? (
             <div className="space-y-3 py-2">
               <Skeleton className="h-6 w-48" />
-              <Skeleton className="h-20 w-full rounded-lg" />
-              <Skeleton className="h-16 w-full rounded-lg" />
+              <Skeleton className="h-24 w-full rounded-lg" />
+              <Skeleton className="h-32 w-full rounded-lg" />
             </div>
           ) : managerDetails?.user ? (
             <div className="space-y-4 text-sm">
-              <div className="flex items-start justify-between gap-3 rounded-lg border border-border/80 bg-secondary/30 p-3">
+              <div className="flex items-start justify-between gap-3 rounded-xl border border-border/80 bg-secondary/30 p-3.5">
                 <div>
                   <p className="font-serif text-base font-semibold text-foreground">
                     {managerDetails.user.businessName ||
@@ -479,21 +515,31 @@ export default function AdminManagersPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg border border-border/80 p-3">
-                  <p className="text-xs text-muted-foreground">Packages</p>
+                <div className="rounded-xl border border-border/80 p-3">
+                  <p className="text-xs text-muted-foreground">
+                    Published Packages
+                  </p>
                   <p className="font-serif text-xl font-semibold text-foreground">
-                    {Number(managerDetails.stats?.packageCount || 0)}
+                    {Number(
+                      managerDetails.stats?.packageCount ??
+                        detailPackages.length
+                    )}
                   </p>
                 </div>
-                <div className="rounded-lg border border-border/80 p-3">
-                  <p className="text-xs text-muted-foreground">Bookings</p>
+                <div className="rounded-xl border border-border/80 p-3">
+                  <p className="text-xs text-muted-foreground">
+                    Total Bookings
+                  </p>
                   <p className="font-serif text-xl font-semibold text-foreground">
-                    {Number(managerDetails.stats?.bookingCount || 0)}
+                    {Number(
+                      managerDetails.stats?.bookingCount ??
+                        detailBookings.length
+                    )}
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-2 rounded-lg border border-border/80 p-3">
+              <div className="space-y-1.5 rounded-xl border border-border/80 p-3.5 text-xs">
                 <p>
                   <span className="font-medium text-foreground">Phone:</span>{" "}
                   <span className="text-muted-foreground">
@@ -515,9 +561,124 @@ export default function AdminManagersPage() {
                   </span>
                 </p>
               </div>
+
+              <Separator />
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-serif text-sm font-semibold text-foreground">
+                    Owned Packages ({detailPackages.length})
+                  </h4>
+                  <Link
+                    href="/dashboard/admin/packages"
+                    onClick={() => setDetailsOpen(false)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  >
+                    All Packages
+                    <ArrowUpRight className="size-3" />
+                  </Link>
+                </div>
+
+                {detailPackages.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-border/70 p-3 text-xs text-muted-foreground">
+                    This manager has not published any packages yet.
+                  </p>
+                ) : (
+                  <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
+                    {detailPackages.map((pkg) => (
+                      <div
+                        key={pkg.id || String(pkg._id)}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-card px-3 py-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-foreground">
+                            {pkg.name}
+                          </p>
+                          <p className="text-muted-foreground">
+                            ৳{Number(pkg.pricePerPerson || 0).toLocaleString()}
+                            /person · Min {pkg.minGuests || 1} guests
+                          </p>
+                        </div>
+                        <Badge
+                          variant={
+                            pkg.isActive !== false ? "default" : "secondary"
+                          }
+                        >
+                          {pkg.isActive !== false ? "Active" : "Inactive"}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <Separator />
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-serif text-sm font-semibold text-foreground">
+                    Bookings ({detailBookings.length})
+                  </h4>
+                  <Link
+                    href={`/dashboard/admin/bookings?managerId=${encodeURIComponent(
+                      managerDetails.user.id
+                    )}`}
+                    onClick={() => setDetailsOpen(false)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  >
+                    Filter in Bookings Monitor
+                    <ArrowUpRight className="size-3" />
+                  </Link>
+                </div>
+
+                {detailBookings.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-border/70 p-3 text-xs text-muted-foreground">
+                    No bookings recorded for this manager yet.
+                  </p>
+                ) : (
+                  <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
+                    {detailBookings.slice(0, 8).map((b) => {
+                      const totalVal = b.totalAmount ?? b.totalPrice ?? 0;
+                      const pkgLabel =
+                        b.packageNameSnapshot || b.packageName || "Package";
+                      return (
+                        <div
+                          key={b.id || String(b._id)}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-card px-3 py-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-foreground">
+                              {pkgLabel}
+                            </p>
+                            <p className="text-muted-foreground">
+                              {formatDate(b.eventDate)} · {b.guestCount || 0}{" "}
+                              guests · ৳{Number(totalVal).toLocaleString()}
+                            </p>
+                          </div>
+                          <Badge variant="outline" className="capitalize">
+                            {String(b.status || "pending").replace("_", " ")}
+                          </Badge>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           ) : null}
-          <DialogFooter>
+
+          <DialogFooter className="flex-wrap gap-2">
+            {managerDetails?.user?.id ? (
+              <Link
+                href={`/dashboard/admin/bookings?managerId=${encodeURIComponent(
+                  managerDetails.user.id
+                )}`}
+                onClick={() => setDetailsOpen(false)}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                Open Filtered Bookings
+              </Link>
+            ) : null}
             <Button
               type="button"
               variant="outline"

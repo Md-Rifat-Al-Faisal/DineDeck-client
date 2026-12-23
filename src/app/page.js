@@ -12,9 +12,11 @@ import {
   ClipboardCheck,
   CreditCard,
   FileText,
+  Quote,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Star,
   UtensilsCrossed,
 } from "lucide-react";
 import { apiGet } from "@/lib/api-client";
@@ -134,6 +136,7 @@ function CategoryCard({ category, index }) {
 export default function HomePage() {
   const [categories, setCategories] = useState([]);
   const [featuredPackages, setFeaturedPackages] = useState([]);
+  const [testimonials, setTestimonials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -141,14 +144,16 @@ export default function HomePage() {
     setLoading(true);
     setError("");
     try {
-      const [categoriesRes, packagesRes] = await Promise.all([
+      const [categoriesRes, packagesRes, reviewsRes] = await Promise.all([
         apiGet("/api/categories"),
         apiGet("/api/packages?featured=true&limit=6"),
+        apiGet("/api/reviews/featured?limit=6").catch(() => ({ data: [] })),
       ]);
       setCategories(Array.isArray(categoriesRes?.data) ? categoriesRes.data : []);
       setFeaturedPackages(
         Array.isArray(packagesRes?.data) ? packagesRes.data : []
       );
+      setTestimonials(Array.isArray(reviewsRes?.data) ? reviewsRes.data : []);
     } catch (err) {
       setError(err?.message || "Unable to load live catering showcases.");
     } finally {
@@ -162,8 +167,9 @@ export default function HomePage() {
     Promise.all([
       apiGet("/api/categories"),
       apiGet("/api/packages?featured=true&limit=6"),
+      apiGet("/api/reviews/featured?limit=6").catch(() => ({ data: [] })),
     ])
-      .then(([categoriesRes, packagesRes]) => {
+      .then(([categoriesRes, packagesRes, reviewsRes]) => {
         if (!active) return;
         setCategories(
           Array.isArray(categoriesRes?.data) ? categoriesRes.data : []
@@ -171,6 +177,7 @@ export default function HomePage() {
         setFeaturedPackages(
           Array.isArray(packagesRes?.data) ? packagesRes.data : []
         );
+        setTestimonials(Array.isArray(reviewsRes?.data) ? reviewsRes.data : []);
       })
       .catch((err) => {
         if (!active) return;
@@ -532,6 +539,107 @@ export default function HomePage() {
             })}
           </div>
         </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-7xl px-4 pt-16 pb-4 sm:px-6 lg:px-8">
+        <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+              Verified Post-Payment Feedback
+            </p>
+            <h2 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
+              Client Testimonials
+            </h2>
+          </div>
+          <Badge variant="secondary" className="w-fit">
+            100% Completed &amp; Settled Events
+          </Badge>
+        </div>
+
+        {loading ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <Card key={idx} className="border-border/80">
+                <CardContent className="space-y-3 pt-4">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-4 w-40" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : testimonials.length > 0 ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {testimonials.map((review, index) => (
+              <motion.div
+                key={review.id}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.4, delay: Math.min(index * 0.07, 0.25) }}
+              >
+                <Card className="flex h-full flex-col justify-between border-border/80 bg-card">
+                  <CardContent className="flex h-full flex-col justify-between gap-4 pt-2">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1">
+                          {Array.from({ length: 5 }).map((_, starIdx) => (
+                            <Star
+                              key={starIdx}
+                              className={`size-4 ${
+                                starIdx < Number(review.rating || 0)
+                                  ? "fill-amber-400 text-amber-400"
+                                  : "text-muted-foreground/30"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <Quote className="size-4 text-primary/40" />
+                      </div>
+                      <p className="text-sm leading-relaxed text-foreground">
+                        &ldquo;{review.comment}&rdquo;
+                      </p>
+                    </div>
+
+                    <div className="space-y-1 border-t border-border/70 pt-3">
+                      <p className="text-sm font-semibold text-foreground">
+                        {review.customer?.name || "Verified Event Host"}
+                      </p>
+                      {review.packageNameSnapshot ? (
+                        review.packageId ? (
+                          <Link
+                            href={`/packages/${review.packageId}`}
+                            className="inline-block text-xs font-medium text-primary hover:underline"
+                          >
+                            Booked: {review.packageNameSnapshot}
+                          </Link>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">
+                            Booked: {review.packageNameSnapshot}
+                          </p>
+                        )
+                      ) : null}
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <Card className="border-border/80 bg-secondary/25 p-8 text-center">
+            <div className="mx-auto max-w-lg space-y-2">
+              <CheckCircle2 className="mx-auto size-7 text-primary" />
+              <p className="font-serif text-base font-medium text-foreground">
+                Authentic Post-Settlement Reviews Only
+              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                DineDeck never displays fabricated quotes. Verified client
+                testimonials appear automatically here as customers complete
+                SSLCommerz settlement and review their events.
+              </p>
+            </div>
+          </Card>
+        )}
       </section>
 
       <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">

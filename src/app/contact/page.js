@@ -4,7 +4,9 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Building2,
+  CheckCircle2,
   Clock,
+  Loader2,
   Mail,
   MapPin,
   Phone,
@@ -12,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { apiPost } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,6 +54,8 @@ function ContactContent() {
   const [businessName, setBusinessName] = useState("");
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedRef, setSubmittedRef] = useState("");
 
   const validate = () => {
     const nextErrors = {};
@@ -76,25 +81,49 @@ function ContactContent() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmittedRef("");
     if (!validate()) {
       toast.error("Please review the highlighted form fields.");
       return;
     }
 
-    toast.success(
-      inquiryType === "partner"
-        ? "Partner inquiry submitted. Our Dhaka onboarding team will reach out after initial review."
-        : "Your message has been received. Our support team will reply shortly."
-    );
+    setSubmitting(true);
+    try {
+      const res = await apiPost("/api/inquiries", {
+        inquiryType,
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        businessName: inquiryType === "partner" ? businessName.trim() : "",
+        message: message.trim(),
+      });
 
-    setName("");
-    setEmail("");
-    setPhone("");
-    setBusinessName("");
-    setMessage("");
-    setErrors({});
+      const refId = res?.data?.id
+        ? String(res.data.id).slice(-8).toUpperCase()
+        : "RECORDED";
+      setSubmittedRef(refId);
+
+      toast.success(
+        inquiryType === "partner"
+          ? "Partner inquiry saved to DineDeck! Reference #" + refId
+          : "Inquiry recorded! Reference #" + refId
+      );
+
+      setName("");
+      setEmail("");
+      setPhone("");
+      setBusinessName("");
+      setMessage("");
+      setErrors({});
+    } catch (err) {
+      toast.error(
+        err?.message || "Could not submit your inquiry right now. Please retry."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -182,6 +211,18 @@ function ContactContent() {
               </CardDescription>
             </CardHeader>
             <CardContent>
+              {submittedRef ? (
+                <div
+                  role="status"
+                  className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-800 dark:text-emerald-300"
+                >
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+                  <span>
+                    Inquiry saved successfully (Reference{" "}
+                    <strong className="font-mono">#{submittedRef}</strong>).
+                  </span>
+                </div>
+              ) : null}
               <form onSubmit={handleSubmit} noValidate className="space-y-5">
                 <div className="space-y-2">
                   <Label htmlFor="inquiry-type">Inquiry Type</Label>
@@ -297,9 +338,23 @@ function ContactContent() {
                   ) : null}
                 </div>
 
-                <Button type="submit" size="lg" className="w-full sm:w-auto">
-                  <Send className="size-4" />
-                  Submit Inquiry
+                <Button
+                  type="submit"
+                  size="lg"
+                  disabled={submitting}
+                  className="w-full sm:w-auto"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="size-4" />
+                      Submit Inquiry
+                    </>
+                  )}
                 </Button>
               </form>
             </CardContent>

@@ -10,8 +10,8 @@ import { Input } from "@/components/ui/input";
 
 const QUICK_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/packages", label: "Packages" },
-  { href: "/about", label: "About" },
+  { href: "/packages", label: "Catering Services" },
+  { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact" },
 ];
 
@@ -35,7 +35,9 @@ export function Footer() {
       toast.error("Please enter a valid email address.");
       return;
     }
-    toast.success("Subscribed to DineDeck seasonal menus & event offers!");
+    toast.success(
+      `Newsletter preview acknowledged for ${trimmed} (UI preview — no automated emails are sent).`
+    );
     setNewsletterEmail("");
   };
 
@@ -61,7 +63,8 @@ export function Footer() {
                 href="https://x.com"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="DineDeck on X"
+                title="DineDeck on X (Demo placeholder)"
+                aria-label="DineDeck on X (Demo placeholder)"
                 className="flex size-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
               >
                 <svg
@@ -76,7 +79,8 @@ export function Footer() {
                 href="https://instagram.com"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="DineDeck on Instagram"
+                title="DineDeck on Instagram (Demo placeholder)"
+                aria-label="DineDeck on Instagram (Demo placeholder)"
                 className="flex size-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
               >
                 <svg
@@ -98,7 +102,8 @@ export function Footer() {
                 href="https://facebook.com"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="DineDeck on Facebook"
+                title="DineDeck on Facebook (Demo placeholder)"
+                aria-label="DineDeck on Facebook (Demo placeholder)"
                 className="flex size-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
               >
                 <svg

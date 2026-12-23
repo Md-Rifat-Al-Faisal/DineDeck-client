@@ -5,12 +5,14 @@ import {
   ArrowRight,
   CalendarCheck,
   CalendarDays,
+  Eye,
   Loader2,
   MapPin,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiGet, apiPatch } from "@/lib/api-client";
+import { BookingDetailsDialog } from "@/components/bookings/BookingDetailsDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -67,6 +69,7 @@ export default function ManagerEventsPage() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
+  const [selectedEvent, setSelectedEvent] = useState(null);
 
   const loadEvents = useCallback(async () => {
     try {
@@ -211,34 +214,45 @@ export default function ManagerEventsPage() {
                       ৳{Number(ev.totalAmount || 0).toLocaleString()}
                     </p>
 
-                    {transition ? (
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         type="button"
+                        variant="outline"
                         size="sm"
-                        disabled={isUpdating}
-                        onClick={() =>
-                          handleAdvanceStage(ev.id, transition.nextStatus)
-                        }
+                        onClick={() => setSelectedEvent(ev)}
                       >
-                        {isUpdating ? (
-                          <>
-                            <Loader2 className="size-4 animate-spin" />
-                            Updating...
-                          </>
-                        ) : (
-                          <>
-                            {transition.label}
-                            <ArrowRight className="size-4" />
-                          </>
-                        )}
+                        <Eye className="size-4" />
+                        View Details
                       </Button>
-                    ) : (
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {isPaid
-                          ? "Event completed & settled"
-                          : "Awaiting customer payment"}
-                      </span>
-                    )}
+                      {transition ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={isUpdating}
+                          onClick={() =>
+                            handleAdvanceStage(ev.id, transition.nextStatus)
+                          }
+                        >
+                          {isUpdating ? (
+                            <>
+                              <Loader2 className="size-4 animate-spin" />
+                              Updating...
+                            </>
+                          ) : (
+                            <>
+                              {transition.label}
+                              <ArrowRight className="size-4" />
+                            </>
+                          )}
+                        </Button>
+                      ) : (
+                        <span className="text-xs font-medium text-muted-foreground">
+                          {isPaid
+                            ? "Event completed & settled"
+                            : "Awaiting customer payment"}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -246,6 +260,14 @@ export default function ManagerEventsPage() {
           })}
         </div>
       )}
+
+      <BookingDetailsDialog
+        booking={selectedEvent}
+        open={Boolean(selectedEvent)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedEvent(null);
+        }}
+      />
     </div>
   );
 }

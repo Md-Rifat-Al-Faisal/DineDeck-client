@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Check,
   ClipboardList,
+  Eye,
   Loader2,
   Mail,
   MapPin,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiGet, apiPatch } from "@/lib/api-client";
+import { BookingDetailsDialog } from "@/components/bookings/BookingDetailsDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -61,6 +63,7 @@ export default function ManagerRequestsPage() {
   const [loading, setLoading] = useState(true);
 
   const [actionDialog, setActionDialog] = useState(null);
+  const [selectedBooking, setSelectedBooking] = useState(null);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -236,34 +239,49 @@ export default function ManagerRequestsPage() {
 
                 <div className="flex flex-col items-start justify-between gap-3 border-t border-border/70 pt-3 lg:items-end lg:border-t-0 lg:pt-0">
                   <div className="text-left lg:text-right">
-                    <p className="text-xs text-muted-foreground">Total Amount</p>
+                    <p className="text-xs text-muted-foreground">
+                      Fixed Total (৳
+                      {Number(b.pricePerPersonSnapshot || 0).toLocaleString()}
+                      /person)
+                    </p>
                     <p className="font-serif text-xl font-semibold text-foreground">
                       ৳{Number(b.totalAmount || 0).toLocaleString()}
                     </p>
                   </div>
 
-                  {b.status === "pending" ? (
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => openRespondDialog(b, "accept")}
-                      >
-                        <Check className="size-4" />
-                        Accept
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        onClick={() => openRespondDialog(b, "reject")}
-                      >
-                        <X className="size-4" />
-                        Reject
-                      </Button>
-                    </div>
-                  ) : null}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSelectedBooking(b)}
+                    >
+                      <Eye className="size-4" />
+                      View Details &amp; Menu
+                    </Button>
+                    {b.status === "pending" ? (
+                      <>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => openRespondDialog(b, "accept")}
+                        >
+                          <Check className="size-4" />
+                          Accept
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() => openRespondDialog(b, "reject")}
+                        >
+                          <X className="size-4" />
+                          Reject
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -339,6 +357,14 @@ export default function ManagerRequestsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <BookingDetailsDialog
+        booking={selectedBooking}
+        open={Boolean(selectedBooking)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedBooking(null);
+        }}
+      />
     </div>
   );
 }

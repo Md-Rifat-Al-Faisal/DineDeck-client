@@ -3,12 +3,15 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   ArrowRight,
   CalendarCheck,
   CalendarDays,
+  CheckCircle2,
   Clock,
   CreditCard,
   MapPin,
+  RefreshCw,
   Users,
   UtensilsCrossed,
   Wallet,
@@ -29,7 +32,7 @@ import {
 import { toast } from "sonner";
 import { apiGet } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -47,6 +50,14 @@ const STATUS_LABELS = {
   completed: "Completed",
   cancelled: "Cancelled",
   rejected: "Rejected",
+};
+
+const PAYMENT_LABELS = {
+  unpaid: "Unpaid",
+  pending: "Pending",
+  paid: "Paid",
+  failed: "Failed",
+  refunded: "Refunded",
 };
 
 const PIE_COLORS = [
@@ -93,8 +104,8 @@ function OverviewSkeleton() {
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-4 w-80" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, idx) => (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, idx) => (
           <Skeleton key={idx} className="h-28 w-full rounded-xl" />
         ))}
       </div>
@@ -110,9 +121,13 @@ function OverviewSkeleton() {
 export default function CustomerOverviewPage() {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError("");
 
     async function loadAnalytics() {
       try {
@@ -121,7 +136,9 @@ export default function CustomerOverviewPage() {
         setAnalytics(res?.data || null);
       } catch (err) {
         if (!active) return;
-        toast.error(err?.message || "Failed to load dashboard overview.");
+        const msg = err?.message || "Failed to load dashboard overview.";
+        setError(msg);
+        toast.error(msg);
       } finally {
         if (active) {
           setLoading(false);
@@ -134,13 +151,18 @@ export default function CustomerOverviewPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const summary = analytics?.summary || {
     totalBookings: 0,
+    pendingRequests: 0,
+    confirmedBookings: 0,
     activeBookings: 0,
+    completedBookings: 0,
     pendingPaymentCount: 0,
+    totalPaid: 0,
     totalSpent: 0,
+    paidTransactions: 0,
   };
 
   const monthlySpending = useMemo(() => {
@@ -166,13 +188,43 @@ export default function CustomerOverviewPage() {
       }));
   }, [analytics]);
 
-  const upcomingEvents = Array.isArray(analytics?.upcomingEvents)
-    ? analytics.upcomingEvents
-    : [];
+  const recentBookings = Array.isArray(analytics?.recentBookings)
+    ? analytics.recentBookings
+    : Array.isArray(analytics?.upcomingEvents)
+      ? analytics.upcomingEvents
+      : [];
 
   if (loading) {
     return <OverviewSkeleton />;
   }
+
+  if (error && !analytics) {
+    return (
+      <Card className="border-destructive/40 bg-destructive/5">
+        <CardContent className="flex flex-col items-center justify-center gap-4 py-12 text-center">
+          <AlertCircle className="size-10 text-destructive" />
+          <div className="space-y-1">
+            <h2 className="font-serif text-xl font-semibold text-foreground">
+              Unable to Load Overview Metrics
+            </h2>
+            <p className="max-w-md text-sm text-muted-foreground">{error}</p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setReloadKey((k) => k + 1)}
+          >
+            <RefreshCw className="size-4" />
+            Retry Loading
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const totalPaidValue = Number(
+    summary.totalPaid ?? summary.totalSpent ?? 0
+  );
 
   const kpiCards = [
     {
@@ -182,21 +234,30 @@ export default function CustomerOverviewPage() {
       icon: CalendarDays,
     },
     {
-      label: "Active Events",
-      value: Number(summary.activeBookings || 0).toLocaleString(),
-      subtext: "Confirmed & in preparation",
-      icon: CalendarCheck,
-    },
-    {
-      label: "Awaiting Payment",
-      value: Number(summary.pendingPaymentCount || 0).toLocaleString(),
-      subtext: "Completed events ready to pay",
+      label: "Pending Requests",
+      value: Number(summary.pendingRequests || 0).toLocaleString(),
+      subtext: "Awaiting caterer response",
       icon: Clock,
     },
     {
-      label: "Total Spent (৳)",
-      value: `৳${Number(summary.totalSpent || 0).toLocaleString()}`,
-      subtext: "Verified SSLCommerz payments",
+      label: "Confirmed Bookings",
+      value: Number(summary.confirmedBookings || 0).toLocaleString(),
+      subtext: `${Number(summary.activeBookings || 0)} active in pipeline`,
+      icon: CalendarCheck,
+    },
+    {
+      label: "Completed Events",
+      value: Number(summary.completedBookings || 0).toLocaleString(),
+      subtext:
+        Number(summary.pendingPaymentCount || 0) > 0
+          ? `${Number(summary.pendingPaymentCount)} awaiting payment`
+          : "All completed events settled",
+      icon: CheckCircle2,
+    },
+    {
+      label: "Total Paid (৳)",
+      value: `৳${totalPaidValue.toLocaleString()}`,
+      subtext: `${Number(summary.paidTransactions || 0)} verified payments`,
       icon: Wallet,
     },
   ];
@@ -209,8 +270,8 @@ export default function CustomerOverviewPage() {
             Event &amp; Spending Overview
           </h2>
           <p className="text-sm text-muted-foreground">
-            Track upcoming celebrations, active catering timelines, and verified
-            payments.
+            Track your catering requests, active preparation stages, and
+            verified SSLCommerz settlements.
           </p>
         </div>
         <Link
@@ -222,7 +283,7 @@ export default function CustomerOverviewPage() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {kpiCards.map((kpi) => {
           const Icon = kpi.icon;
           return (
@@ -253,7 +314,7 @@ export default function CustomerOverviewPage() {
               Monthly Spending
             </CardTitle>
             <CardDescription>
-              Paid catering totals grouped by month (৳ BDT)
+              Verified paid totals grouped by payment date (৳ BDT)
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -285,7 +346,7 @@ export default function CustomerOverviewPage() {
                     <Tooltip
                       formatter={(val) => [
                         `৳${Number(val || 0).toLocaleString()}`,
-                        "Spent",
+                        "Paid",
                       ]}
                     />
                     <Bar
@@ -357,10 +418,10 @@ export default function CustomerOverviewPage() {
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <CardTitle className="font-serif text-lg">
-              Upcoming Events
+              Recent Bookings
             </CardTitle>
             <CardDescription>
-              Your next scheduled catering bookings
+              Your latest catering requests and their live workflow status
             </CardDescription>
           </div>
           <Link
@@ -372,11 +433,11 @@ export default function CustomerOverviewPage() {
           </Link>
         </CardHeader>
         <CardContent>
-          {upcomingEvents.length === 0 ? (
+          {recentBookings.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/30 px-6 py-10 text-center">
               <UtensilsCrossed className="mb-3 size-8 text-muted-foreground/50" />
               <p className="font-serif text-base font-medium text-foreground">
-                No upcoming events scheduled
+                No bookings yet
               </p>
               <p className="mt-1 max-w-md text-xs text-muted-foreground">
                 Explore verified catering packages across Dhaka and reserve a
@@ -395,7 +456,7 @@ export default function CustomerOverviewPage() {
             </div>
           ) : (
             <div className="divide-y divide-border/70">
-              {upcomingEvents.map((b) => (
+              {recentBookings.map((b) => (
                 <div
                   key={b.id}
                   className="flex flex-col justify-between gap-4 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
@@ -410,6 +471,11 @@ export default function CustomerOverviewPage() {
                         className={getStatusBadgeClass(b.status)}
                       >
                         {STATUS_LABELS[b.status] || b.status}
+                      </Badge>
+                      <Badge variant="secondary" className="text-[11px]">
+                        {PAYMENT_LABELS[b.paymentStatus] ||
+                          b.paymentStatus ||
+                          "Unpaid"}
                       </Badge>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, LogOut, Menu, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -212,7 +213,8 @@ export function DashboardShell({ title, roleLabel, navItems = [], children }) {
           </div>
 
           {user ? (
-            <div className="flex shrink-0 items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2">
+              <NotificationBell />
               <span className="hidden max-w-48 truncate text-sm text-muted-foreground sm:inline">
                 {user.name || user.email}
               </span>

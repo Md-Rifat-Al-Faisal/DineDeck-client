@@ -1,15 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   CalendarCheck,
+  Eye,
   Loader2,
   MessageSquarePlus,
+  RotateCcw,
   Search,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiGet, apiPatch } from "@/lib/api-client";
+import { BookingDetailsDialog } from "@/components/bookings/BookingDetailsDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -55,7 +59,9 @@ const BOOKING_STATUS_OPTIONS = [
 const PAYMENT_STATUS_OPTIONS = [
   { value: "all", label: "All Payment Statuses" },
   { value: "unpaid", label: "Unpaid" },
+  { value: "pending", label: "Pending" },
   { value: "paid", label: "Paid" },
+  { value: "failed", label: "Failed" },
   { value: "refunded", label: "Refunded" },
 ];
 
@@ -86,46 +92,115 @@ function getStatusBadgeClass(status) {
   }
 }
 
-export default function AdminBookingsPage() {
+function AdminBookingsContent() {
+  const searchParams = useSearchParams();
+  const initialManagerId = searchParams.get("managerId") || "all";
+
   const [bookings, setBookings] = useState([]);
+  const [managers, setManagers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [managerFilter, setManagerFilter] = useState(initialManagerId);
   const [statusFilter, setStatusFilter] = useState("all");
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [eventDate, setEventDate] = useState("");
 
+  const [selectedBooking, setSelectedBooking] = useState(null);
   const [moderateTarget, setModerateTarget] = useState(null);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const requestSeqRef = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    apiGet("/api/users/managers", { auth: true })
+      .then((res) => {
+        if (active) {
+          setManagers(Array.isArray(res?.data) ? res.data : []);
+        }
+      })
+      .catch(() => {
+        if (active) setManagers([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const loadBookings = useCallback(
-    async (queryText, statusVal, paymentVal, dateVal) => {
+    async (queryText, managerVal, statusVal, paymentVal, dateVal, signal) => {
+      const reqId = ++requestSeqRef.current;
+      setLoading(true);
       try {
         const params = new URLSearchParams();
         if (queryText.trim()) params.set("search", queryText.trim());
+        if (managerVal && managerVal !== "all") {
+          params.set("managerId", managerVal);
+        }
         if (statusVal !== "all") params.set("status", statusVal);
         if (paymentVal !== "all") params.set("paymentStatus", paymentVal);
         if (dateVal) params.set("eventDate", dateVal);
         const qs = params.toString();
         const res = await apiGet(`/api/bookings/admin${qs ? `?${qs}` : ""}`, {
           auth: true,
+          signal,
         });
+        if (reqId !== requestSeqRef.current) return;
         setBookings(Array.isArray(res?.data) ? res.data : []);
       } catch (err) {
+        if (err?.name === "AbortError" || reqId !== requestSeqRef.current) {
+          return;
+        }
         toast.error(err?.message || "Failed to load bookings.");
       } finally {
-        setLoading(false);
+        if (reqId === requestSeqRef.current) {
+          setLoading(false);
+        }
       }
     },
     []
   );
 
   useEffect(() => {
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      loadBookings(search, statusFilter, paymentFilter, eventDate);
+      loadBookings(
+        search,
+        managerFilter,
+        statusFilter,
+        paymentFilter,
+        eventDate,
+        controller.signal
+      );
     }, 250);
-    return () => clearTimeout(timer);
-  }, [search, statusFilter, paymentFilter, eventDate, loadBookings]);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    search,
+    managerFilter,
+    statusFilter,
+    paymentFilter,
+    eventDate,
+    loadBookings,
+  ]);
+
+  const hasActiveFilters =
+    Boolean(search.trim()) ||
+    managerFilter !== "all" ||
+    statusFilter !== "all" ||
+    paymentFilter !== "all" ||
+    Boolean(eventDate);
+
+  const handleResetFilters = () => {
+    setSearch("");
+    setManagerFilter("all");
+    setStatusFilter("all");
+    setPaymentFilter("all");
+    setEventDate("");
+  };
 
   const openModerateDialog = (booking) => {
     setModerateTarget(booking);
@@ -156,7 +231,13 @@ export default function AdminBookingsPage() {
       );
       setModerateTarget(null);
       setNote("");
-      await loadBookings(search, statusFilter, paymentFilter, eventDate);
+      await loadBookings(
+        search,
+        managerFilter,
+        statusFilter,
+        paymentFilter,
+        eventDate
+      );
     } catch (err) {
       toast.error(err?.message || "Failed to moderate booking.");
     } finally {
@@ -166,19 +247,27 @@ export default function AdminBookingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          All Bookings Monitor
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Inspect platform-wide event bookings, filter by payment or event
-          date, and apply admin moderation.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            All Bookings Monitor
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Inspect platform-wide event bookings, filter by caterer, payment, or
+            event date, and apply admin moderation.
+          </p>
+        </div>
+        {hasActiveFilters ? (
+          <Button variant="outline" size="sm" onClick={handleResetFilters}>
+            <RotateCcw className="size-3.5" />
+            Clear Filters
+          </Button>
+        ) : null}
       </div>
 
       <Card className="border-border/80">
         <CardContent className="space-y-4 pt-6">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -188,6 +277,20 @@ export default function AdminBookingsPage() {
                 className="pl-9"
               />
             </div>
+
+            <Select value={managerFilter} onValueChange={setManagerFilter}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="All Caterers" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Catering Managers</SelectItem>
+                {managers.map((mgr) => (
+                  <SelectItem key={mgr.id} value={mgr.id}>
+                    {mgr.businessName || mgr.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-full">
@@ -250,7 +353,7 @@ export default function AdminBookingsPage() {
                   <TableHead className="text-right">Guests</TableHead>
                   <TableHead className="text-right">Total</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -309,14 +412,24 @@ export default function AdminBookingsPage() {
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => openModerateDialog(booking)}
-                      >
-                        <MessageSquarePlus className="size-3.5" />
-                        Moderate
-                      </Button>
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedBooking(booking)}
+                        >
+                          <Eye className="size-3.5" />
+                          Details
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openModerateDialog(booking)}
+                        >
+                          <MessageSquarePlus className="size-3.5" />
+                          Moderate
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -325,6 +438,14 @@ export default function AdminBookingsPage() {
           )}
         </CardContent>
       </Card>
+
+      <BookingDetailsDialog
+        booking={selectedBooking}
+        open={Boolean(selectedBooking)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedBooking(null);
+        }}
+      />
 
       <Dialog
         open={Boolean(moderateTarget)}
@@ -336,8 +457,7 @@ export default function AdminBookingsPage() {
           <DialogHeader>
             <DialogTitle className="font-serif">Moderate Booking</DialogTitle>
             <DialogDescription>
-              Add an internal/status timeline note or cancel an unpaid booking
-              for{" "}
+              Add an audit timeline note or cancel an unpaid booking for{" "}
               <span className="font-medium text-foreground">
                 {moderateTarget?.packageNameSnapshot}
               </span>
@@ -346,10 +466,20 @@ export default function AdminBookingsPage() {
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="rounded-lg border border-border/80 bg-secondary/30 p-3 text-xs text-muted-foreground">
+            <div className="space-y-1 rounded-lg border border-border/80 bg-secondary/30 p-3 text-xs text-muted-foreground">
               <p>
                 <span className="font-medium text-foreground">Customer:</span>{" "}
-                {moderateTarget?.customer?.name || "—"}
+                {moderateTarget?.customer?.name || "—"} ·{" "}
+                <span className="font-medium text-foreground">Caterer:</span>{" "}
+                {moderateTarget?.manager?.businessName ||
+                  moderateTarget?.manager?.name ||
+                  "—"}
+              </p>
+              <p>
+                <span className="font-medium text-foreground">Event:</span>{" "}
+                {formatDate(moderateTarget?.eventDate)} ·{" "}
+                {moderateTarget?.guestCount || 0} guests · ৳
+                {Number(moderateTarget?.totalAmount || 0).toLocaleString()}
               </p>
               <p>
                 <span className="font-medium text-foreground">Status:</span>{" "}
@@ -382,6 +512,7 @@ export default function AdminBookingsPage() {
               Close
             </Button>
             {moderateTarget?.paymentStatus !== "paid" &&
+            moderateTarget?.paymentStatus !== "refunded" &&
             moderateTarget?.status !== "cancelled" ? (
               <Button
                 type="button"
@@ -413,5 +544,20 @@ export default function AdminBookingsPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function AdminBookingsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <Skeleton className="h-9 w-64" />
+          <Skeleton className="h-64 w-full rounded-xl" />
+        </div>
+      }
+    >
+      <AdminBookingsContent />
+    </Suspense>
   );
 }

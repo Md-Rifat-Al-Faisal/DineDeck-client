@@ -3,11 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   CalendarCheck,
+  CheckCircle2,
   ClipboardList,
   Clock,
   CreditCard,
   Package,
+  RefreshCw,
   TrendingUp,
   UtensilsCrossed,
   Wallet,
@@ -28,7 +31,7 @@ import {
 import { toast } from "sonner";
 import { apiGet } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -65,8 +68,8 @@ function OverviewSkeleton() {
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-4 w-80" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, idx) => (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, idx) => (
           <Skeleton key={idx} className="h-28 w-full rounded-xl" />
         ))}
       </div>
@@ -82,9 +85,13 @@ function OverviewSkeleton() {
 export default function ManagerOverviewPage() {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError("");
 
     async function loadAnalytics() {
       try {
@@ -93,7 +100,9 @@ export default function ManagerOverviewPage() {
         setAnalytics(res?.data || null);
       } catch (err) {
         if (!active) return;
-        toast.error(err?.message || "Failed to load manager analytics.");
+        const msg = err?.message || "Failed to load manager analytics.";
+        setError(msg);
+        toast.error(msg);
       } finally {
         if (active) {
           setLoading(false);
@@ -106,13 +115,18 @@ export default function ManagerOverviewPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const summary = analytics?.summary || {
     totalPackages: 0,
+    totalBookings: 0,
     pendingRequests: 0,
+    confirmedBookings: 0,
     activeEvents: 0,
+    completedEvents: 0,
     totalRevenue: 0,
+    paidTransactions: 0,
+    awaitingPaymentCount: 0,
     awaitingPaymentAmount: 0,
   };
 
@@ -147,35 +161,65 @@ export default function ManagerOverviewPage() {
     return <OverviewSkeleton />;
   }
 
+  if (error && !analytics) {
+    return (
+      <Card className="border-destructive/40 bg-destructive/5">
+        <CardContent className="flex flex-col items-center justify-center gap-4 py-12 text-center">
+          <AlertCircle className="size-10 text-destructive" />
+          <div className="space-y-1">
+            <h2 className="font-serif text-xl font-semibold text-foreground">
+              Unable to Load Manager Analytics
+            </h2>
+            <p className="max-w-md text-sm text-muted-foreground">{error}</p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setReloadKey((k) => k + 1)}
+          >
+            <RefreshCw className="size-4" />
+            Retry Loading
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   const kpiCards = [
     {
       label: "Total Packages",
       value: Number(summary.totalPackages || 0).toLocaleString(),
-      subtext: "Active & draft menus",
+      subtext: "Owned catering menus",
       icon: Package,
     },
     {
-      label: "Pending Requests",
+      label: "Booking Requests",
       value: Number(summary.pendingRequests || 0).toLocaleString(),
-      subtext: "Awaiting your decision",
+      subtext: `Pending · ${Number(summary.totalBookings || 0)} total bookings`,
       icon: ClipboardList,
     },
     {
-      label: "Active Events",
-      value: Number(summary.activeEvents || 0).toLocaleString(),
-      subtext: "Confirmed to in-progress",
+      label: "Confirmed Bookings",
+      value: Number(summary.confirmedBookings || 0).toLocaleString(),
+      subtext: `${Number(summary.activeEvents || 0)} active in kitchen pipeline`,
       icon: CalendarCheck,
+    },
+    {
+      label: "Completed Events",
+      value: Number(summary.completedEvents || 0).toLocaleString(),
+      subtext: "Delivered catering events",
+      icon: CheckCircle2,
     },
     {
       label: "Total Revenue (৳)",
       value: `৳${Number(summary.totalRevenue || 0).toLocaleString()}`,
-      subtext: "Paid SSLCommerz totals",
+      subtext: `${Number(summary.paidTransactions || 0)} verified payments`,
       icon: Wallet,
     },
     {
       label: "Awaiting Payment (৳)",
       value: `৳${Number(summary.awaitingPaymentAmount || 0).toLocaleString()}`,
-      subtext: "Completed unpaid events",
+      subtext: `${Number(summary.awaitingPaymentCount || 0)} completed unpaid`,
       icon: Clock,
     },
   ];
@@ -201,7 +245,7 @@ export default function ManagerOverviewPage() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {kpiCards.map((kpi) => {
           const Icon = kpi.icon;
           return (
