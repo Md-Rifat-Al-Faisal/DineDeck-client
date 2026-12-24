@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Building2,
@@ -16,6 +17,7 @@ import { UI } from "@/lib/ui-theme";
 
 export function PackageCard({ pkg }) {
   const [failedSrc, setFailedSrc] = useState("");
+  const reduceMotion = useReducedMotion();
 
   const categoryName = pkg?.category?.name;
   const businessName =
@@ -28,96 +30,102 @@ export function PackageCard({ pkg }) {
   const imageSrc = pkg?.image && pkg.image !== failedSrc ? pkg.image : "";
 
   return (
-    <Card className={UI.card.hover}>
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
-        {imageSrc ? (
-          <img
-            src={imageSrc}
-            alt={pkg?.name || "Catering package"}
-            onError={() => setFailedSrc(pkg.image)}
-            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover/card:scale-105"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-secondary/70 text-muted-foreground">
-            <UtensilsCrossed className="size-8 opacity-40" />
-          </div>
-        )}
-
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
-          {categoryName ? (
-            <Badge
-              variant="secondary"
-              className="border border-border/60 bg-background/92 text-forest backdrop-blur-sm"
-            >
-              {categoryName}
-            </Badge>
+    <motion.div
+      whileHover={reduceMotion ? undefined : { y: -5 }}
+      transition={{ type: "spring", stiffness: 320, damping: 24 }}
+      className="h-full"
+    >
+      <Card className={`${UI.card.hover} h-full`}>
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+          {imageSrc ? (
+            <img
+              src={imageSrc}
+              alt={pkg?.name || "Catering package"}
+              onError={() => setFailedSrc(pkg.image)}
+              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover/card:scale-105"
+            />
           ) : (
-            <span />
+            <div className="flex h-full w-full items-center justify-center bg-secondary/70 text-muted-foreground">
+              <UtensilsCrossed className="size-8 opacity-40" />
+            </div>
           )}
-          <div className="flex items-center gap-1.5">
-            {reviewCount > 0 ? (
+
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
+            {categoryName ? (
               <Badge
                 variant="secondary"
-                className="gap-1 border border-gold/40 bg-background/92 text-foreground backdrop-blur-sm"
+                className="border border-border/60 bg-background/92 text-forest backdrop-blur-sm"
               >
-                <Star className="size-3 fill-gold text-gold" />
-                <span className="tabular-nums">{averageRating.toFixed(1)}</span>
-                <span className="tabular-nums text-muted-foreground">
-                  ({reviewCount})
-                </span>
+                {categoryName}
               </Badge>
-            ) : null}
-            {pkg?.isFeatured ? (
-              <Badge className="bg-forest text-forest-foreground shadow-xs">
-                Featured
-              </Badge>
-            ) : null}
+            ) : (
+              <span />
+            )}
+            <div className="flex items-center gap-1.5">
+              {reviewCount > 0 ? (
+                <Badge
+                  variant="secondary"
+                  className="gap-1 border border-gold/40 bg-background/92 text-foreground backdrop-blur-sm"
+                >
+                  <Star className="size-3 fill-gold text-gold" />
+                  <span className="tabular-nums">{averageRating.toFixed(1)}</span>
+                  <span className="tabular-nums text-muted-foreground">
+                    ({reviewCount})
+                  </span>
+                </Badge>
+              ) : null}
+              {pkg?.isFeatured ? (
+                <Badge className="bg-forest text-forest-foreground shadow-xs">
+                  Featured
+                </Badge>
+              ) : null}
+            </div>
           </div>
         </div>
-      </div>
 
-      <CardContent className="flex flex-1 flex-col gap-3 pt-4">
-        <div className="space-y-1">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <Building2 className="size-3.5 shrink-0 text-gold" />
-            <span className="truncate">{businessName}</span>
+        <CardContent className="flex flex-1 flex-col gap-3 pt-4">
+          <div className="space-y-1">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Building2 className="size-3.5 shrink-0 text-gold" />
+              <span className="truncate">{businessName}</span>
+            </p>
+            <h3 className={`${UI.section.cardTitle} leading-snug line-clamp-1`}>
+              {pkg?.name}
+            </h3>
+          </div>
+
+          <p className="text-sm leading-relaxed text-muted-foreground line-clamp-2">
+            {pkg?.description}
           </p>
-          <h3 className={`${UI.section.cardTitle} leading-snug line-clamp-1`}>
-            {pkg?.name}
-          </h3>
-        </div>
 
-        <p className="text-sm leading-relaxed text-muted-foreground line-clamp-2">
-          {pkg?.description}
-        </p>
+          <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/80 pt-3 text-xs font-medium text-muted-foreground">
+            <span className="text-sm font-semibold tabular-nums text-forest">
+              ৳{pricePerPerson.toLocaleString()}/person
+            </span>
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Users className="size-3.5 text-sage" />
+              Min {minGuests} guests
+            </span>
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <UtensilsCrossed className="size-3.5 text-sage" />
+              {menuCount} {menuCount === 1 ? "dish" : "dishes"}
+            </span>
+          </div>
+        </CardContent>
 
-        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/80 pt-3 text-xs font-medium text-muted-foreground">
-          <span className="text-sm font-semibold tabular-nums text-forest">
-            ৳{pricePerPerson.toLocaleString()}/person
-          </span>
-          <span className="inline-flex items-center gap-1 tabular-nums">
-            <Users className="size-3.5 text-sage" />
-            Min {minGuests} guests
-          </span>
-          <span className="inline-flex items-center gap-1 tabular-nums">
-            <UtensilsCrossed className="size-3.5 text-sage" />
-            {menuCount} {menuCount === 1 ? "dish" : "dishes"}
-          </span>
-        </div>
-      </CardContent>
-
-      <CardFooter className="border-t-0 bg-transparent pt-0 pb-4">
-        <Link
-          href={`/packages/${pkg?.id}`}
-          className={buttonVariants({
-            variant: "default",
-            className: "group/cta w-full justify-between",
-          })}
-        >
-          <span>View Menu &amp; Book</span>
-          <ArrowRight className="size-4 transition-transform duration-200 group-hover/cta:translate-x-1" />
-        </Link>
-      </CardFooter>
-    </Card>
+        <CardFooter className="border-t-0 bg-transparent pt-0 pb-4">
+          <Link
+            href={`/packages/${pkg?.id}`}
+            className={buttonVariants({
+              variant: "default",
+              className: "group w-full justify-between",
+            })}
+          >
+            <span>See Full Menu</span>
+            <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
+          </Link>
+        </CardFooter>
+      </Card>
+    </motion.div>
   );
 }

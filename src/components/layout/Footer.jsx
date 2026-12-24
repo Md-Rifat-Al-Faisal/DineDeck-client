@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import { Mail, MapPin, Phone, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { UI } from "@/lib/ui-theme";
 
 const QUICK_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/packages", label: "Catering Services" },
+  { href: "/packages", label: "Browse Menus" },
   { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact" },
 ];
@@ -23,6 +24,7 @@ const ACCOUNT_LINKS = [
 
 export function Footer() {
   const pathname = usePathname();
+  const reduceMotion = useReducedMotion();
   const [newsletterEmail, setNewsletterEmail] = useState("");
 
   if (pathname?.startsWith("/dashboard")) {
@@ -36,13 +38,19 @@ export function Footer() {
       toast.error("Please enter a valid email address.");
       return;
     }
-    toast.success(`Thank you — ${trimmed} has been added to our seasonal tasting list.`);
+    toast.success(`Thanks! We added ${trimmed} to our menu updates list.`);
     setNewsletterEmail("");
   };
 
   return (
     <footer className={UI.nav.footer}>
-      <div className={UI.nav.footerContainer}>
+      <motion.div
+        initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: 0.45 }}
+        className={UI.nav.footerContainer}
+      >
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
             <Link href="/" className="inline-flex items-center gap-2.5">
@@ -54,9 +62,9 @@ export function Footer() {
               </span>
             </Link>
             <p className="text-sm leading-relaxed text-forest-foreground/75">
-              Curated Dhaka catering menus, fixed-price banquet packages, and
-              pay-after-completion dining orchestration for weddings, corporate
-              summits, and private dawats.
+              Fixed-price catering menus for Dhaka weddings, office events, and
+              family dawats. Book your menu and pay only after your event is
+              served.
             </p>
             <div className="flex items-center gap-3 pt-1">
               <a
@@ -152,7 +160,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className={UI.nav.footerHeading}>Dhaka Studio</h3>
+            <h3 className={UI.nav.footerHeading}>Dhaka Office</h3>
             <ul className="mt-4 space-y-3 text-sm text-forest-foreground/75">
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 size-4 shrink-0 text-gold" />
@@ -174,14 +182,14 @@ export function Footer() {
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div className="space-y-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">
-                Seasonal Dispatch
+                Stay Updated
               </p>
               <h3 className="font-heading text-lg font-semibold text-forest-foreground">
-                Curated Menus &amp; Tasting Invitations
+                Get New Menus &amp; Seasonal Offers
               </h3>
               <p className="text-xs text-forest-foreground/75 sm:text-sm">
-                Receive seasonal Dhaka wedding menus, chef highlights, and
-                festive dining collections.
+                Hear about new Dhaka caterers, wedding menus, and festive
+                specials.
               </p>
             </div>
             <form
@@ -210,9 +218,9 @@ export function Footer() {
 
         <div className={UI.nav.footerBottom}>
           <p>&copy; 2026 DineDeck. All rights reserved.</p>
-          <p>Crafted for memorable gatherings in Dhaka.</p>
+          <p>Made for great gatherings in Dhaka.</p>
         </div>
-      </div>
+      </motion.div>
     </footer>
   );
 }

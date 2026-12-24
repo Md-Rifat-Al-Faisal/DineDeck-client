@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Award,
@@ -42,57 +42,69 @@ const HERO_IMAGE =
 const WORKFLOW_STEPS = [
   {
     step: "01",
-    title: "Select a Fixed-Price Menu",
+    shortLabel: "Book",
+    title: "Pick a Menu & Book",
     description:
-      "Compare curated Dhaka catering packages with clear per-person rates, minimum guest counts, and complete course lists.",
+      "Choose a set menu with clear per-guest pricing, pick your date, and lock in your dishes.",
+    detail:
+      "Your chosen dishes and per-guest rate are saved immediately so nothing changes later.",
     icon: UtensilsCrossed,
   },
   {
     step: "02",
-    title: "Lock In Your Event Snapshot",
+    shortLabel: "Confirm & Cook",
+    title: "Caterer Confirms & Cooks",
     description:
-      "Submit your date, venue, and guest count. Your chosen dishes and per-person pricing are locked immediately.",
+      "Your caterer accepts the booking and prepares fresh food for your guest count.",
+    detail:
+      "Follow live kitchen updates from Confirmed to Cooking right from your dashboard.",
     icon: CalendarCheck,
   },
   {
     step: "03",
-    title: "Follow 4-Stage Execution",
+    shortLabel: "Served",
+    title: "Your Event Is Served",
     description:
-      "Track live kitchen progress from Confirmed to Preparation, In Progress, and Completed in your dashboard.",
+      "The catering team delivers and serves your meal on time for all your guests.",
+    detail:
+      "Enjoy your celebration with family, friends, or colleagues while the kitchen handles everything.",
     icon: ClipboardCheck,
   },
   {
     step: "04",
-    title: "Settle After Completion",
+    shortLabel: "Pay Online",
+    title: "Pay After It's Done",
     description:
-      "Complete payment through SSLCommerz only after your event is served and marked completed by your caterer.",
+      "Pay securely online through SSLCommerz only after your event is finished.",
+    detail:
+      "Zero advance payment needed—you settle the bill once your event is marked completed.",
     icon: CreditCard,
   },
 ];
 
 const TRUST_HIGHLIGHTS = [
   {
-    title: "Server-Verified Pricing",
+    title: "Clear Per-Guest Prices",
     description:
-      "Every total is calculated server-side from fixed per-person rates with zero hidden surcharges.",
+      "Your total bill is calculated from fixed per-person rates with zero hidden fees.",
     icon: ShieldCheck,
   },
   {
-    title: "Immutable Menu Snapshots",
+    title: "Locked-In Menu",
     description:
-      "Your booked courses, portions, and rates are permanently snapshotted at booking so nothing changes later.",
+      "The dishes and prices you book stay locked so nothing gets swapped at the last minute.",
     icon: FileText,
   },
   {
-    title: "Admin-Vetted Kitchens",
+    title: "Checked Kitchens",
     description:
-      "Every catering partner is personally reviewed and approved by DineDeck before publishing packages.",
+      "Every caterer is reviewed by our team before their menus appear on DineDeck.",
     icon: Award,
   },
   {
-    title: "Verified Post-Event Reviews",
+    title: "Real Host Reviews",
     description:
-      "Reviews unlock only after completed and settled events, ensuring every rating reflects a real gathering.",
+      "Only hosts who have completed and paid for their event can leave a review.",
     icon: CheckCircle2,
   },
 ];
@@ -105,8 +117,13 @@ function BentoCategoryCard({ category, index, isLarge, reduceMotion }) {
       initial={reduceMotion ? false : { opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.45, delay: reduceMotion ? 0 : Math.min(index * 0.06, 0.24) }}
-      className={cn(isLarge ? "sm:col-span-1 lg:col-span-3" : "sm:col-span-1 lg:col-span-2")}
+      transition={{
+        duration: 0.45,
+        delay: reduceMotion ? 0 : Math.min(index * 0.06, 0.24),
+      }}
+      className={cn(
+        isLarge ? "sm:col-span-1 lg:col-span-3" : "sm:col-span-1 lg:col-span-2"
+      )}
     >
       <Link
         href={`/packages?category=${encodeURIComponent(category.slug)}`}
@@ -130,7 +147,7 @@ function BentoCategoryCard({ category, index, isLarge, reduceMotion }) {
         />
         <div className="relative z-10 space-y-1.5 p-6 text-forest-foreground">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">
-            Curated Collection
+            Occasion
           </p>
           <div className="flex items-center justify-between gap-3">
             <h3
@@ -163,6 +180,7 @@ export default function HomePage() {
   const [testimonials, setTestimonials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [activeStep, setActiveStep] = useState(0);
 
   const [finderCategory, setFinderCategory] = useState("all");
   const [finderSearch, setFinderSearch] = useState("");
@@ -182,7 +200,7 @@ export default function HomePage() {
       );
       setTestimonials(Array.isArray(reviewsRes?.data) ? reviewsRes.data : []);
     } catch (err) {
-      setError(err?.message || "Unable to load live catering showcases.");
+      setError(err?.message || "Unable to load catering menus right now.");
     } finally {
       setLoading(false);
     }
@@ -208,7 +226,7 @@ export default function HomePage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err?.message || "Unable to load live catering showcases.");
+        setError(err?.message || "Unable to load catering menus right now.");
       })
       .finally(() => {
         if (active) {
@@ -240,6 +258,8 @@ export default function HomePage() {
       : categories.find((c) => c.slug === finderCategory)?.name || finderCategory;
 
   const displayedCategories = categories.slice(0, 5);
+  const currentStep = WORKFLOW_STEPS[activeStep] || WORKFLOW_STEPS[0];
+  const CurrentStepIcon = currentStep.icon;
 
   return (
     <div className="flex flex-col">
@@ -252,43 +272,41 @@ export default function HomePage() {
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
               <motion.p
-                initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45 }}
                 className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-gold"
               >
                 <span className="h-px w-8 bg-gold" aria-hidden="true" />
-                Dhaka Culinary &amp; Event Catering
+                Dhaka Event Catering
               </motion.p>
 
               <motion.h1
-                initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: reduceMotion ? 0 : 0.08 }}
                 className={UI.hero.title}
               >
-                Banquet Dining,{" "}
+                Great food for your big day,{" "}
                 <span className={UI.hero.highlight}>
-                  Crafted With Clarity.
+                  with zero upfront risk.
                 </span>
               </motion.h1>
 
               <motion.p
-                initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: reduceMotion ? 0 : 0.16 }}
                 className={UI.hero.subtitle}
               >
-                Explore fixed-price kacchi feasts, corporate buffets, and
-                intimate family dawats from vetted Dhaka caterers. Lock in your
-                menu snapshot, track 4-stage execution, and settle securely only
-                after your event is served.
+                Pick a set menu, choose your guest count, and pay only after
+                your event is served.
               </motion.p>
 
               <motion.div
-                initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: reduceMotion ? 0 : 0.22 }}
+                transition={{ duration: 0.5, delay: reduceMotion ? 0 : 0.24 }}
                 className="flex flex-wrap items-center gap-3 pt-1"
               >
                 <Link
@@ -299,7 +317,7 @@ export default function HomePage() {
                     className: UI.button.heroCta,
                   })}
                 >
-                  <span>Explore Catering Menus</span>
+                  <span>Browse Menus</span>
                   <ArrowRight className="size-4" />
                 </Link>
                 <Link
@@ -311,15 +329,15 @@ export default function HomePage() {
                       "h-11 border-gold/45 bg-transparent px-6 text-forest-foreground hover:border-gold hover:bg-forest-foreground/10 hover:text-forest-foreground",
                   })}
                 >
-                  Partner With DineDeck
+                  Join as a Caterer
                 </Link>
               </motion.div>
 
               <motion.form
                 onSubmit={handleQuickFind}
-                initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: reduceMotion ? 0 : 0.28 }}
+                transition={{ duration: 0.55, delay: reduceMotion ? 0 : 0.3 }}
                 className="mt-2 rounded-2xl border border-gold/30 bg-background p-2.5 text-foreground shadow-xl"
               >
                 <div className="grid gap-2 sm:grid-cols-12">
@@ -372,25 +390,28 @@ export default function HomePage() {
 
               <div className={UI.hero.statsGrid}>
                 <div>
-                  <p className={UI.hero.statValue}>100%</p>
-                  <p className={UI.hero.statLabel}>Fixed Per-Person Pricing</p>
+                  <p className={UI.hero.statValue}>৳0 Upfront</p>
+                  <p className={UI.hero.statLabel}>Pay After Your Event</p>
                 </div>
                 <div>
-                  <p className={UI.hero.statValue}>4-Stage</p>
-                  <p className={UI.hero.statLabel}>Live Kitchen Tracking</p>
+                  <p className={UI.hero.statValue}>Fixed Price</p>
+                  <p className={UI.hero.statLabel}>Clear Per-Guest Rates</p>
                 </div>
                 <div>
-                  <p className={UI.hero.statValue}>Post-Event</p>
-                  <p className={UI.hero.statLabel}>SSLCommerz Settlement</p>
+                  <p className={UI.hero.statValue}>Live Updates</p>
+                  <p className={UI.hero.statLabel}>Track Kitchen Progress</p>
                 </div>
               </div>
             </div>
 
             <motion.div
-              initial={reduceMotion ? false : { opacity: 0, y: 22 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: reduceMotion ? 0 : 0.14 }}
-              className="lg:col-span-5"
+              initial={reduceMotion ? false : { opacity: 0, x: 72, scale: 1.04 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              transition={{
+                duration: 0.75,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="relative lg:col-span-5"
             >
               <div className={UI.hero.mediaFrame}>
                 <div className="aspect-[4/5] w-full sm:aspect-[4/3] lg:aspect-[4/5]">
@@ -402,13 +423,23 @@ export default function HomePage() {
                 </div>
                 <div className={UI.hero.mediaOverlay}>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">
-                    Pay-After-Completion Guarantee
+                    Pay After Event
                   </p>
                   <p className="mt-1 font-heading text-base font-semibold text-forest-foreground">
-                    Settle via SSLCommerz only after your celebration is served
+                    Pay online only after your guests are served
                   </p>
                 </div>
               </div>
+
+              <motion.div
+                initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: reduceMotion ? 0 : 0.35 }}
+                className="absolute top-4 left-4 z-10 flex items-center gap-2 rounded-full border border-gold/50 bg-forest/92 px-3.5 py-2 text-xs font-semibold text-forest-foreground shadow-lg backdrop-blur-md"
+              >
+                <ShieldCheck className="size-4 text-gold" />
+                <span>৳0 paid upfront</span>
+              </motion.div>
             </motion.div>
           </div>
         </div>
@@ -419,15 +450,15 @@ export default function HomePage() {
           <div className="space-y-2">
             <p className={UI.section.eyebrow}>
               <span className="h-px w-6 bg-gold" aria-hidden="true" />
-              Browse by Occasion
+              For Every Gathering
             </p>
-            <h2 className={UI.section.title}>Popular Catering Categories</h2>
+            <h2 className={UI.section.title}>Pick Your Occasion</h2>
           </div>
           <Link
             href="/packages"
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
-            <span>View Full Catalog</span>
+            <span>See All Menus</span>
             <ArrowRight className="size-4" />
           </Link>
         </div>
@@ -457,7 +488,7 @@ export default function HomePage() {
         ) : displayedCategories.length === 0 ? (
           <Card className={UI.card.empty}>
             <p className="text-sm text-muted-foreground">
-              Catering categories are being curated. Check back shortly.
+              Occasion menus are being updated. Check back soon.
             </p>
           </Card>
         ) : (
@@ -481,15 +512,15 @@ export default function HomePage() {
             <div className="space-y-2">
               <p className={UI.section.eyebrow}>
                 <span className="h-px w-6 bg-gold" aria-hidden="true" />
-                Chef-Crafted Selections
+                Ready to Book
               </p>
-              <h2 className={UI.section.title}>Featured Packages</h2>
+              <h2 className={UI.section.title}>Popular Menus</h2>
             </div>
             <Link
               href="/packages"
               className={buttonVariants({ variant: "outline", size: "sm" })}
             >
-              <span>Browse All Packages</span>
+              <span>See All Menus</span>
               <ArrowRight className="size-4" />
             </Link>
           </div>
@@ -522,17 +553,17 @@ export default function HomePage() {
             <Card className={UI.card.empty}>
               <div className="mx-auto max-w-md space-y-3">
                 <p className="font-heading text-lg font-medium text-foreground">
-                  No featured packages available right now
+                  No featured menus right now
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Explore our full catalog to discover fixed-price menus from
-                  verified caterers.
+                  Browse our full menu list to see set packages from trusted
+                  Dhaka caterers.
                 </p>
                 <Link
                   href="/packages"
                   className={buttonVariants({ variant: "default", size: "sm" })}
                 >
-                  Browse All Packages
+                  Browse Menus
                 </Link>
               </div>
             </Card>
@@ -543,7 +574,7 @@ export default function HomePage() {
                   key={pkg.id}
                   initial={reduceMotion ? false : { opacity: 0, y: 18 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
+                  viewport={{ once: true, amount: 0.2 }}
                   transition={{
                     duration: 0.45,
                     delay: reduceMotion ? 0 : Math.min(index * 0.06, 0.24),
@@ -562,54 +593,116 @@ export default function HomePage() {
           <div className={UI.section.intro}>
             <p className={UI.section.eyebrow}>
               <span className="h-px w-6 bg-gold" aria-hidden="true" />
-              Accountable From Kitchen to Table
+              Simple &amp; Safe
             </p>
-            <h2 className={UI.section.title}>
-              How Pay-After-Completion Works
-            </h2>
+            <h2 className={UI.section.title}>How Payment Works</h2>
             <p className={UI.section.subtitle}>
-              Four transparent milestones designed to protect hosts and reward
-              punctual, high-craft catering teams.
+              Four easy steps from picking your menu to paying after your event.
             </p>
           </div>
 
-          <div className="relative">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-7 right-12 left-12 hidden h-px bg-gold/45 lg:block"
-            />
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-6">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {WORKFLOW_STEPS.map((item, index) => {
                 const Icon = item.icon;
+                const isSelected = activeStep === index;
                 return (
-                  <motion.div
+                  <button
                     key={item.step}
-                    initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{
-                      duration: 0.45,
-                      delay: reduceMotion ? 0 : index * 0.07,
-                    }}
-                    className="relative flex flex-col gap-4"
+                    type="button"
+                    onClick={() => setActiveStep(index)}
+                    onMouseEnter={() => setActiveStep(index)}
+                    className={cn(
+                      "relative flex flex-col gap-3 rounded-2xl border p-5 text-left transition-colors",
+                      isSelected
+                        ? "border-gold/70 text-foreground"
+                        : "border-border/80 bg-card/60 text-muted-foreground hover:border-gold/40 hover:text-foreground"
+                    )}
                   >
-                    <div className="flex items-center gap-3">
-                      <span className="relative z-10 flex size-14 shrink-0 items-center justify-center rounded-full border border-gold/50 bg-forest text-gold shadow-sm">
+                    {isSelected ? (
+                      <motion.div
+                        layoutId="how-it-works-pill"
+                        transition={
+                          reduceMotion
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 360, damping: 30 }
+                        }
+                        aria-hidden="true"
+                        className="absolute inset-0 -z-10 rounded-2xl bg-gold-soft/45 shadow-xs"
+                      />
+                    ) : null}
+
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className={cn(
+                          "flex size-11 shrink-0 items-center justify-center rounded-full border transition-colors",
+                          isSelected
+                            ? "border-gold bg-forest text-gold"
+                            : "border-border bg-background text-forest"
+                        )}
+                      >
                         <Icon className="size-5" />
                       </span>
-                      <span className="font-heading text-2xl font-semibold tabular-nums text-gold">
+                      <span className="font-heading text-xl font-semibold tabular-nums text-gold">
                         {item.step}
                       </span>
                     </div>
-                    <div className="space-y-1.5">
-                      <h3 className={UI.section.cardTitle}>{item.title}</h3>
-                      <p className="text-sm leading-relaxed text-muted-foreground">
+
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
+                        {item.shortLabel}
+                      </p>
+                      <h3 className="font-heading text-base font-semibold text-foreground">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
                         {item.description}
                       </p>
                     </div>
-                  </motion.div>
+                  </button>
                 );
               })}
+            </div>
+
+            <div className="overflow-hidden rounded-2xl border border-gold/35 bg-forest p-6 text-forest-foreground shadow-sm sm:p-8">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentStep.step}
+                  initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
+                  transition={{ duration: 0.25 }}
+                  className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center"
+                >
+                  <div className="flex items-start gap-4">
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-gold/40 bg-forest-foreground/10 text-gold">
+                      <CurrentStepIcon className="size-5" />
+                    </span>
+                    <div className="space-y-1">
+                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+                        Step {currentStep.step} &middot; {currentStep.shortLabel}
+                      </p>
+                      <h3 className="font-heading text-xl font-semibold text-forest-foreground">
+                        {currentStep.title}
+                      </h3>
+                      <p className="max-w-2xl text-sm leading-relaxed text-forest-foreground/80">
+                        {currentStep.detail}
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    href="/packages"
+                    className={buttonVariants({
+                      variant: "terracotta",
+                      size: "default",
+                      className: "shrink-0",
+                    })}
+                  >
+                    <span>Browse Menus</span>
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </motion.div>
+              </AnimatePresence>
             </div>
           </div>
         </div>
@@ -621,21 +714,19 @@ export default function HomePage() {
             <div className="space-y-4 lg:sticky lg:top-24 lg:col-span-4">
               <p className={UI.section.eyebrow}>
                 <span className="h-px w-6 bg-gold" aria-hidden="true" />
-                Why Choose DineDeck
+                Built for Peace of Mind
               </p>
-              <h2 className={UI.section.title}>
-                Hospitality Built on Verified Trust
-              </h2>
+              <h2 className={UI.section.title}>Why Hosts Trust DineDeck</h2>
               <p className={UI.section.subtitle}>
-                No opaque quotes, no last-minute menu substitutions, and no
-                upfront payment pressure before your guests have been served.
+                No confusing quotes, no surprise price changes, and no pressure
+                to pay before your guests eat.
               </p>
               <div className="pt-2">
                 <Link
                   href="/about"
                   className={buttonVariants({ variant: "outline", size: "default" })}
                 >
-                  <span>Read Our Standards</span>
+                  <span>About DineDeck</span>
                   <ArrowRight className="size-4" />
                 </Link>
               </div>
@@ -682,15 +773,15 @@ export default function HomePage() {
             <div className="space-y-2">
               <p className={UI.section.eyebrow}>
                 <span className="h-px w-6 bg-gold" aria-hidden="true" />
-                Verified Post-Payment Feedback
+                Real Event Feedback
               </p>
-              <h2 className={UI.section.title}>From Our Hosts</h2>
+              <h2 className={UI.section.title}>What Hosts Say</h2>
             </div>
             <Badge
               variant="outline"
               className="w-fit border-gold/40 bg-gold-soft/50 text-forest"
             >
-              100% Completed &amp; Settled Events
+              Verified Events
             </Badge>
           </div>
 
@@ -773,15 +864,14 @@ export default function HomePage() {
             <div className="max-w-2xl space-y-3">
               <p className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-gold">
                 <span className="h-px w-6 bg-gold" aria-hidden="true" />
-                For Catering Kitchens
+                For Caterers
               </p>
               <h2 className="font-heading text-3xl font-semibold tracking-tight text-forest-foreground sm:text-4xl">
-                Partner With DineDeck to Grow Your Culinary Business
+                Grow Your Catering Business With DineDeck
               </h2>
               <p className="text-sm leading-relaxed text-forest-foreground/80 sm:text-base">
-                Join our curated network of Dhaka caterers. Publish fixed-price
-                packages, manage 4-stage event execution from one dashboard, and
-                receive verified SSLCommerz settlements.
+                List your set menus, manage bookings in one place, and get paid
+                smoothly online after every event.
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-3">
@@ -793,7 +883,7 @@ export default function HomePage() {
                   className: UI.button.heroCta,
                 })}
               >
-                <span>Apply as Partner</span>
+                <span>Join as a Caterer</span>
                 <ArrowRight className="size-4" />
               </Link>
               <Link
@@ -805,7 +895,7 @@ export default function HomePage() {
                     "h-11 border-gold/45 bg-transparent px-6 text-forest-foreground hover:border-gold hover:bg-forest-foreground/10 hover:text-forest-foreground",
                 })}
               >
-                Learn How We Vet
+                How We Work
               </Link>
             </div>
           </div>

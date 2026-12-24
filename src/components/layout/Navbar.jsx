@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from "framer-motion";
+import {
   ChevronDown,
   LayoutDashboard,
   LogOut,
@@ -38,7 +44,7 @@ import { cn } from "cn";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
-  { href: "/packages", label: "Catering Services" },
+  { href: "/packages", label: "Browse Menus" },
   { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact" },
 ];
@@ -85,6 +91,13 @@ function UserAvatar({ user, sizeClass = "size-8 text-xs" }) {
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 200,
+    damping: 30,
+    restDelta: 0.001,
+  });
   const { user, loading, isAuthenticated, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -126,6 +139,13 @@ export function Navbar() {
         scrolled ? UI.nav.shellScrolled : UI.nav.shellTop
       )}
     >
+      {!reduceMotion ? (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX }}
+          className="pointer-events-none absolute inset-x-0 top-0 z-50 h-[2px] origin-left bg-gold"
+        />
+      ) : null}
       <div className={UI.nav.container}>
         <Link href="/" className={UI.nav.brand}>
           <span className={UI.nav.brandIcon}>
@@ -148,13 +168,18 @@ export function Navbar() {
                 )}
               >
                 <span>{item.label}</span>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute inset-x-3.5 -bottom-[13px] h-0.5 rounded-full bg-gold transition-all duration-200",
-                    active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
-                  )}
-                />
+                {active ? (
+                  <motion.span
+                    layoutId="nav-active-underline"
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 380, damping: 30 }
+                    }
+                    aria-hidden="true"
+                    className="absolute inset-x-3.5 -bottom-[13px] h-0.5 rounded-full bg-gold"
+                  />
+                ) : null}
               </Link>
             );
           })}
