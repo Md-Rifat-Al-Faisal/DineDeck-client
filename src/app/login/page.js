@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
   CheckCircle2,
@@ -22,9 +23,9 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const HOSPITALITY_HIGHLIGHTS = [
-  "Fixed per-person pricing with zero phone-call haggling",
-  "Immutable menu snapshots locked at booking creation",
-  "Pay securely via SSLCommerz only after event completion",
+  "Set per-person prices",
+  "Track cooking to serving",
+  "Pay only after the event",
 ];
 
 function AuthSkeleton() {
@@ -45,6 +46,7 @@ function AuthSkeleton() {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const shouldReduceMotion = useReducedMotion();
   const { user, loading: authLoading, isAuthenticated, login, loginWithGoogle } =
     useAuth();
 
@@ -97,7 +99,12 @@ function LoginForm() {
   return (
     <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl items-center px-4 py-10 sm:px-6 lg:px-8">
       <div className="grid w-full overflow-hidden rounded-2xl border border-border/80 bg-card shadow-lg lg:grid-cols-12">
-        <div className="hidden flex-col justify-between bg-forest p-10 text-forest-foreground lg:col-span-6 lg:flex">
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, x: -24 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.45, ease: "easeOut" }}
+          className="hidden flex-col justify-between bg-forest p-10 text-forest-foreground lg:col-span-6 lg:flex"
+        >
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2.5">
               <span className="flex size-9 items-center justify-center rounded-lg border border-gold/40 bg-forest-foreground/10 text-gold">
@@ -111,14 +118,14 @@ function LoginForm() {
             <div className="space-y-3 pt-4">
               <p className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-gold">
                 <span className="h-px w-6 bg-gold" aria-hidden="true" />
-                Dhaka Event Hospitality
+                Event Catering Made Simple
               </p>
               <h2 className="font-heading text-3xl font-semibold leading-tight text-forest-foreground">
-                Curated Banquets, Settled Only After Service.
+                Great food for your event, without the guesswork.
               </h2>
               <p className="text-sm leading-relaxed text-forest-foreground/80">
-                Sign in to track your 4-stage catering execution, review locked
-                tasting menus, and complete verified post-event settlements.
+                Sign in to check your bookings, view your locked menu, and pay
+                once your event wraps up.
               </p>
             </div>
           </div>
@@ -126,7 +133,7 @@ function LoginForm() {
           <div className="space-y-4 border-t border-forest-foreground/15 pt-6">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold">
               <ShieldCheck className="size-4" />
-              Pay-After-Completion Promise
+              Our Promise
             </div>
             <ul className="space-y-2.5 text-sm text-forest-foreground/85">
               {HOSPITALITY_HIGHLIGHTS.map((item) => (
@@ -137,19 +144,24 @@ function LoginForm() {
               ))}
             </ul>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="flex flex-col justify-center p-6 sm:p-10 lg:col-span-6">
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, x: 24, y: 10 }}
+          animate={{ opacity: 1, x: 0, y: 0 }}
+          transition={{ duration: 0.45, delay: shouldReduceMotion ? 0 : 0.08, ease: "easeOut" }}
+          className="flex flex-col justify-center p-6 sm:p-10 lg:col-span-6"
+        >
           <div className="mx-auto w-full max-w-md space-y-6">
             <div className="space-y-1.5">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
-                Account Access
+                Sign In
               </p>
               <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
-                Welcome Back
+                Welcome back
               </h1>
               <p className="text-sm text-muted-foreground">
-                Sign in to manage your catering bookings and event menus.
+                Sign in to manage your bookings and saved menus.
               </p>
             </div>
 
@@ -271,7 +283,7 @@ function LoginForm() {
               </Link>
             </p>
           </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

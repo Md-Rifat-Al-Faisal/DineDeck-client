@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   Building2,
@@ -155,6 +156,7 @@ function PackageDetailsContent() {
   const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
+  const shouldReduceMotion = useReducedMotion();
 
   const id = typeof params?.id === "string" ? params.id : "";
 
@@ -280,11 +282,16 @@ function PackageDetailsContent() {
 
   const pricePerPerson = Number(pkg.pricePerPerson || 0);
   const minGuests = Number(pkg.minGuests || 1);
+  const maxSliderGuests = Math.max(minGuests * 4, 500);
   const parsedGuestCount = Number.parseInt(guestCount, 10);
   const effectiveGuestCount =
     Number.isFinite(parsedGuestCount) && parsedGuestCount >= 1
       ? parsedGuestCount
       : minGuests;
+  const sliderGuestValue = Math.min(
+    Math.max(effectiveGuestCount, minGuests),
+    maxSliderGuests
+  );
   const estimatedTotal = pricePerPerson * effectiveGuestCount;
 
   const avgRating = Number(
@@ -356,7 +363,7 @@ function PackageDetailsContent() {
               className="inline-flex items-center gap-1.5 text-sm font-medium text-forest-foreground/80 transition-colors hover:text-gold"
             >
               <ArrowLeft className="size-4" />
-              Back to Catering Catalog
+              Back to all menus
             </Link>
           </div>
 
@@ -409,7 +416,12 @@ function PackageDetailsContent() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-gold/30 bg-forest shadow-2xl">
+              <motion.div
+                initial={shouldReduceMotion ? false : { opacity: 0, x: 32 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.45, ease: "easeOut" }}
+                className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-gold/30 bg-forest shadow-2xl"
+              >
                 {pkg.image && !coverError ? (
                   <img
                     src={pkg.image}
@@ -422,7 +434,7 @@ function PackageDetailsContent() {
                     <UtensilsCrossed className="size-12" />
                   </div>
                 )}
-              </div>
+              </motion.div>
             </div>
           </div>
         </div>
@@ -444,26 +456,38 @@ function PackageDetailsContent() {
               <Card className="border-gold/35 bg-card shadow-sm">
                 <CardHeader className="border-b border-gold/30 pb-5 text-center">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-gold">
-                    Fixed-Price Tasting Menu
+                    Menu Details
                   </p>
                   <CardTitle className="font-heading text-2xl font-semibold text-forest sm:text-3xl">
-                    Curated Course Breakdown
+                    What&apos;s included in this menu
                   </CardTitle>
                   <p className="text-xs text-muted-foreground sm:text-sm">
-                    Every dish below is locked into your immutable booking
-                    snapshot.
+                    Every dish listed here is included in your booking.
                   </p>
                 </CardHeader>
 
                 <CardContent className="pt-6">
                   {groupedMenuItems.length === 0 ? (
                     <p className="py-6 text-center text-sm text-muted-foreground">
-                      No menu items listed for this package yet.
+                      No dishes listed for this menu yet.
                     </p>
                   ) : (
                     <div className="space-y-7">
-                      {groupedMenuItems.map((group) => (
-                        <div key={group.category} className="space-y-2">
+                      {groupedMenuItems.map((group, groupIdx) => (
+                        <motion.div
+                          key={group.category}
+                          initial={
+                            shouldReduceMotion ? false : { opacity: 0, y: 16 }
+                          }
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true, amount: 0.15 }}
+                          transition={{
+                            duration: 0.35,
+                            delay: shouldReduceMotion ? 0 : groupIdx * 0.07,
+                            ease: "easeOut",
+                          }}
+                          className="space-y-2"
+                        >
                           <div className="flex items-center gap-3">
                             <span className="h-px flex-1 bg-gold/40" aria-hidden="true" />
                             <h3 className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">
@@ -479,7 +503,7 @@ function PackageDetailsContent() {
                               />
                             ))}
                           </div>
-                        </div>
+                        </motion.div>
                       ))}
                     </div>
                   )}
@@ -489,8 +513,8 @@ function PackageDetailsContent() {
 
             <section className="space-y-4">
               <div className="space-y-1">
-                <p className={UI.section.eyebrow}>Culinary Partner</p>
-                <h2 className={UI.section.blockTitle}>Caterer Profile</h2>
+                <p className={UI.section.eyebrow}>Your Caterer</p>
+                <h2 className={UI.section.blockTitle}>About the Caterer</h2>
               </div>
               <Card className={UI.card.default}>
                 <CardContent className="space-y-4 pt-5">
@@ -507,7 +531,7 @@ function PackageDetailsContent() {
                       {pkg.manager?.name ? (
                         <p className="flex items-center gap-2 text-sm text-muted-foreground">
                           <User className="size-3.5" />
-                          <span>Managed by {pkg.manager.name}</span>
+                          <span>Hosted by {pkg.manager.name}</span>
                         </p>
                       ) : null}
                     </div>
@@ -516,7 +540,7 @@ function PackageDetailsContent() {
                       className="gap-1 border-status-success/35 bg-status-success-soft text-status-success"
                     >
                       <CheckCircle2 className="size-3.5" />
-                      Admin Verified
+                      Verified Caterer
                     </Badge>
                   </div>
 
@@ -549,12 +573,12 @@ function PackageDetailsContent() {
             <section className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <p className={UI.section.eyebrow}>Host Feedback</p>
+                  <p className={UI.section.eyebrow}>Guest Feedback</p>
                   <h2 className={UI.section.blockTitle}>
-                    Verified Customer Reviews
+                    Customer Reviews
                   </h2>
                   <p className={UI.section.dashboardSubtitle}>
-                    Submitted only after completed and paid events.
+                    From hosts whose events have been completed.
                   </p>
                 </div>
                 {reviewCount > 0 ? (
@@ -573,7 +597,7 @@ function PackageDetailsContent() {
               {reviews.length === 0 ? (
                 <Card className={UI.card.empty}>
                   <p className="text-sm text-muted-foreground">
-                    No verified reviews yet for this package.
+                    No reviews yet for this menu.
                   </p>
                 </Card>
               ) : (
@@ -613,7 +637,7 @@ function PackageDetailsContent() {
               <CardHeader className="space-y-3 border-b border-border/70 pb-4">
                 <div className="flex items-center justify-between gap-2">
                   <CardTitle className="font-heading text-xl font-semibold text-forest">
-                    Book This Package
+                    Reserve this menu
                   </CardTitle>
                   <Badge
                     variant="outline"
@@ -635,15 +659,34 @@ function PackageDetailsContent() {
                     Min {minGuests} guests
                   </span>
                 </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  No payment needed today — you only pay after your event is
+                  finished.
+                </p>
               </CardHeader>
 
               <CardContent className="space-y-5 pt-5">
                 {!user ? (
                   <div className="space-y-4">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="guest-calc-count">
-                        Estimate Guests (Min {minGuests})
-                      </Label>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="guest-calc-count">
+                          How many guests? (Min {minGuests})
+                        </Label>
+                        <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                          {effectiveGuestCount} guests
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        aria-label="Guest count slider"
+                        min={minGuests}
+                        max={maxSliderGuests}
+                        step={1}
+                        value={sliderGuestValue}
+                        onChange={(e) => setGuestCount(e.target.value)}
+                        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-border accent-terracotta"
+                      />
                       <Input
                         id="guest-calc-count"
                         type="number"
@@ -655,13 +698,26 @@ function PackageDetailsContent() {
 
                     <div className={UI.card.subtle}>
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Estimated Total
+                        Estimated total
                       </p>
                       <p className="mt-1 font-heading text-2xl font-semibold tabular-nums text-forest">
-                        ৳{estimatedTotal.toLocaleString()}
+                        <motion.span
+                          key={estimatedTotal}
+                          initial={
+                            shouldReduceMotion
+                              ? false
+                              : { scale: 0.94, opacity: 0.7 }
+                          }
+                          animate={{ scale: 1, opacity: 1 }}
+                          transition={{ duration: 0.18, ease: "easeOut" }}
+                          className="inline-block"
+                        >
+                          ৳{estimatedTotal.toLocaleString()}
+                        </motion.span>
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Final total is calculated and verified by the server.
+                        Your final total is confirmed automatically based on
+                        your guest count.
                       </p>
                     </div>
 
@@ -673,17 +729,17 @@ function PackageDetailsContent() {
                         className: "w-full",
                       })}
                     >
-                      Sign in to Book
+                      Sign in to reserve
                     </Link>
                   </div>
                 ) : user.role === "manager" || user.role === "admin" ? (
                   <div className="rounded-xl border border-border/80 bg-secondary/45 p-4 text-sm text-muted-foreground">
-                    Booking requests are available for Customer accounts only.
+                    Bookings are available for customer accounts only.
                   </div>
                 ) : (
                   <form onSubmit={handleBookingSubmit} className="space-y-4">
                     <div className="space-y-1.5">
-                      <Label htmlFor="booking-event-type">Event Type</Label>
+                      <Label htmlFor="booking-event-type">Event type</Label>
                       <Select value={eventType} onValueChange={setEventType}>
                         <SelectTrigger
                           id="booking-event-type"
@@ -702,7 +758,7 @@ function PackageDetailsContent() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <Label htmlFor="booking-event-date">Event Date</Label>
+                      <Label htmlFor="booking-event-date">Event date</Label>
                       <div className="relative">
                         <Calendar className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
@@ -719,7 +775,7 @@ function PackageDetailsContent() {
 
                     <div className="space-y-1.5">
                       <Label htmlFor="booking-location">
-                        Event Venue / Address
+                        Event address
                       </Label>
                       <Input
                         id="booking-location"
@@ -731,10 +787,25 @@ function PackageDetailsContent() {
                       />
                     </div>
 
-                    <div className="space-y-1.5">
-                      <Label htmlFor="booking-guests">
-                        Guest Count (Min {minGuests})
-                      </Label>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="booking-guests">
+                          Guest count (Min {minGuests})
+                        </Label>
+                        <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                          {effectiveGuestCount} guests
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        aria-label="Guest count slider"
+                        min={minGuests}
+                        max={maxSliderGuests}
+                        step={1}
+                        value={sliderGuestValue}
+                        onChange={(e) => setGuestCount(e.target.value)}
+                        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-border accent-terracotta"
+                      />
                       <Input
                         id="booking-guests"
                         type="number"
@@ -747,7 +818,7 @@ function PackageDetailsContent() {
 
                     <div className="space-y-1.5">
                       <Label htmlFor="booking-notes">
-                        Special Instructions (Optional)
+                        Notes for the caterer (optional)
                       </Label>
                       <Textarea
                         id="booking-notes"
@@ -760,13 +831,26 @@ function PackageDetailsContent() {
 
                     <div className={UI.card.subtle}>
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        Estimated Total
+                        Estimated total
                       </p>
                       <p className="mt-1 font-heading text-2xl font-semibold tabular-nums text-forest">
-                        ৳{estimatedTotal.toLocaleString()}
+                        <motion.span
+                          key={estimatedTotal}
+                          initial={
+                            shouldReduceMotion
+                              ? false
+                              : { scale: 0.94, opacity: 0.7 }
+                          }
+                          animate={{ scale: 1, opacity: 1 }}
+                          transition={{ duration: 0.18, ease: "easeOut" }}
+                          className="inline-block"
+                        >
+                          ৳{estimatedTotal.toLocaleString()}
+                        </motion.span>
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Final total is calculated and verified by the server.
+                        Your final total is confirmed automatically based on
+                        your guest count.
                       </p>
                     </div>
 
@@ -777,9 +861,7 @@ function PackageDetailsContent() {
                       className="w-full"
                       disabled={submitting}
                     >
-                      {submitting
-                        ? "Submitting Request..."
-                        : "Submit Booking Request"}
+                      {submitting ? "Sending request..." : "Reserve this menu"}
                     </Button>
                   </form>
                 )}
@@ -807,7 +889,7 @@ function PackageDetailsContent() {
               className: "shrink-0",
             })}
           >
-            Book Now
+            Reserve this menu
           </a>
         </div>
       </div>

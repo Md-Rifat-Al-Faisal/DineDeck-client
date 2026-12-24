@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
   ChevronLeft,
@@ -60,6 +61,7 @@ function PackagesCatalogContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const shouldReduceMotion = useReducedMotion();
 
   const [categories, setCategories] = useState([]);
   const [searchInput, setSearchInput] = useState(
@@ -349,19 +351,24 @@ function PackagesCatalogContent() {
     <div>
       <section className="border-b border-gold/25 bg-forest text-forest-foreground">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
-          <div className="max-w-2xl space-y-3">
+          <motion.div
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
+            className="max-w-2xl space-y-3"
+          >
             <p className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-gold">
               <span className="h-px w-6 bg-gold" aria-hidden="true" />
-              Fixed-Price Catering Catalog
+              Catering Menus
             </p>
             <h1 className="font-heading text-3xl font-semibold tracking-tight text-forest-foreground sm:text-4xl lg:text-5xl">
-              Explore Catering Packages
+              Find the right menu for your event
             </h1>
             <p className="text-sm leading-relaxed text-forest-foreground/80 sm:text-base">
-              Filter verified Dhaka catering menus by occasion, per-person
-              budget, and guest minimums with zero hidden fees.
+              Pick an occasion, set your per-person budget, and find a menu that
+              fits your guest count with clear upfront pricing.
             </p>
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -374,13 +381,25 @@ function PackagesCatalogContent() {
                   type="button"
                   onClick={() => handleCategoryChange("all")}
                   className={cn(
-                    "inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-xs font-medium transition-colors sm:text-sm",
+                    "relative inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-xs font-medium transition-colors sm:text-sm",
                     category === ""
-                      ? "border-forest bg-forest text-forest-foreground shadow-xs"
+                      ? "border-forest text-forest-foreground"
                       : "border-border bg-background text-muted-foreground hover:border-gold/60 hover:text-forest"
                   )}
                 >
-                  All Occasions
+                  {category === "" ? (
+                    <motion.span
+                      layoutId="catalog-category-pill"
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 380, damping: 32 }
+                      }
+                      className="absolute inset-0 rounded-full bg-forest shadow-xs"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <span className="relative z-10">All Occasions</span>
                 </button>
                 {categories.map((cat) => {
                   const active = category === cat.slug;
@@ -390,13 +409,25 @@ function PackagesCatalogContent() {
                       type="button"
                       onClick={() => handleCategoryChange(cat.slug)}
                       className={cn(
-                        "inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-xs font-medium transition-colors sm:text-sm",
+                        "relative inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-xs font-medium transition-colors sm:text-sm",
                         active
-                          ? "border-forest bg-forest text-forest-foreground shadow-xs"
+                          ? "border-forest text-forest-foreground"
                           : "border-border bg-background text-muted-foreground hover:border-gold/60 hover:text-forest"
                       )}
                     >
-                      {cat.name}
+                      {active ? (
+                        <motion.span
+                          layoutId="catalog-category-pill"
+                          transition={
+                            shouldReduceMotion
+                              ? { duration: 0 }
+                              : { type: "spring", stiffness: 380, damping: 32 }
+                          }
+                          className="absolute inset-0 rounded-full bg-forest shadow-xs"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      <span className="relative z-10">{cat.name}</span>
                     </button>
                   );
                 })}
@@ -406,7 +437,7 @@ function PackagesCatalogContent() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 <SlidersHorizontal className="size-3.5 text-gold" />
-                <span>Refine Results</span>
+                <span>Filter menus</span>
               </div>
               {hasActiveFilters ? (
                 <Button
@@ -417,7 +448,7 @@ function PackagesCatalogContent() {
                   className="text-terracotta hover:text-terracotta-hover"
                 >
                   <RotateCcw className="size-3.5" />
-                  Clear Filters
+                  Clear
                 </Button>
               ) : null}
             </div>
@@ -427,7 +458,7 @@ function PackagesCatalogContent() {
               className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12"
             >
               <div className="space-y-1.5 sm:col-span-2 lg:col-span-5">
-                <Label htmlFor="package-search">Search Menus</Label>
+                <Label htmlFor="package-search">Search menus</Label>
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -436,7 +467,7 @@ function PackagesCatalogContent() {
                       type="text"
                       value={searchInput}
                       onChange={(e) => setSearchInput(e.target.value)}
-                      placeholder="e.g. Kacchi, Holud, Corporate Lunch..."
+                      placeholder="Search biryani, wedding, lunch..."
                       className="pl-9"
                     />
                   </div>
@@ -506,7 +537,7 @@ function PackagesCatalogContent() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
             {loading ? (
-              "Loading catering packages..."
+              "Loading menus..."
             ) : (
               <>
                 Showing{" "}
@@ -517,7 +548,7 @@ function PackagesCatalogContent() {
                 <span className="font-semibold tabular-nums text-foreground">
                   {pagination.total}
                 </span>{" "}
-                {pagination.total === 1 ? "package" : "packages"}
+                {pagination.total === 1 ? "menu" : "menus"}
               </>
             )}
           </p>
@@ -534,7 +565,7 @@ function PackagesCatalogContent() {
           <Card className={UI.card.empty}>
             <div className="mx-auto max-w-md space-y-3">
               <p className="font-heading text-lg font-medium text-foreground">
-                Unable to load packages
+                Couldn&apos;t load menus
               </p>
               <p className="text-sm text-muted-foreground">{error}</p>
               {invalidPriceRange ? (
@@ -545,7 +576,7 @@ function PackagesCatalogContent() {
                   onClick={handleResetFilters}
                 >
                   <RotateCcw className="size-4" />
-                  Clear Price Range
+                  Clear
                 </Button>
               ) : (
                 <Button
@@ -555,7 +586,7 @@ function PackagesCatalogContent() {
                   onClick={handleRetry}
                 >
                   <RefreshCw className="size-4" />
-                  Retry
+                  Try again
                 </Button>
               )}
             </div>
@@ -565,11 +596,10 @@ function PackagesCatalogContent() {
             <div className="mx-auto max-w-md space-y-3">
               <UtensilsCrossed className="mx-auto size-10 text-muted-foreground/50" />
               <p className="font-heading text-xl font-medium text-foreground">
-                No matching packages found
+                No menus match your filters
               </p>
               <p className="text-sm text-muted-foreground">
-                Try adjusting your search keywords, category selection, or
-                per-person price range.
+                Try a different search, category, or price range.
               </p>
               {hasActiveFilters ? (
                 <Button
@@ -579,18 +609,43 @@ function PackagesCatalogContent() {
                   onClick={handleResetFilters}
                 >
                   <RotateCcw className="size-4" />
-                  Clear Filters
+                  Clear
                 </Button>
               ) : null}
             </div>
           </Card>
         ) : (
           <>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <motion.div
+              key={queryKey}
+              initial={shouldReduceMotion ? false : "hidden"}
+              animate="show"
+              variants={{
+                hidden: {},
+                show: {
+                  transition: {
+                    staggerChildren: shouldReduceMotion ? 0 : 0.05,
+                  },
+                },
+              }}
+              className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            >
               {packages.map((pkg) => (
-                <PackageCard key={pkg.id} pkg={pkg} />
+                <motion.div
+                  key={pkg.id}
+                  variants={{
+                    hidden: { opacity: 0, y: 14 },
+                    show: {
+                      opacity: 1,
+                      y: 0,
+                      transition: { duration: 0.35, ease: "easeOut" },
+                    },
+                  }}
+                >
+                  <PackageCard pkg={pkg} />
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
 
             {totalPages > 1 ? (
               <div className="mt-10 flex items-center justify-between gap-4 border-t border-border/80 pt-6">

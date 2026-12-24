@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
   CheckCircle2,
@@ -24,9 +25,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 const PHONE_PATTERN = /^[0-9+\-\s()]{7,25}$/;
 
 const HOSPITALITY_HIGHLIGHTS = [
-  "Compare verified Dhaka menus with transparent per-person rates",
-  "Track Confirmed, Preparation, In Progress, and Completed stages",
-  "Settle securely via SSLCommerz only after your event is served",
+  "Set per-person prices",
+  "Track cooking to serving",
+  "Pay only after the event",
 ];
 
 function isValidOptionalUrl(value) {
@@ -63,6 +64,7 @@ function RegisterSkeleton() {
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const shouldReduceMotion = useReducedMotion();
   const {
     user,
     loading: authLoading,
@@ -182,7 +184,12 @@ function RegisterForm() {
   return (
     <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl items-center px-4 py-10 sm:px-6 lg:px-8">
       <div className="grid w-full overflow-hidden rounded-2xl border border-border/80 bg-card shadow-lg lg:grid-cols-12">
-        <div className="hidden flex-col justify-between bg-forest p-10 text-forest-foreground lg:col-span-5 lg:flex">
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, x: -24 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.45, ease: "easeOut" }}
+          className="hidden flex-col justify-between bg-forest p-10 text-forest-foreground lg:col-span-5 lg:flex"
+        >
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2.5">
               <span className="flex size-9 items-center justify-center rounded-lg border border-gold/40 bg-forest-foreground/10 text-gold">
@@ -196,14 +203,14 @@ function RegisterForm() {
             <div className="space-y-3 pt-4">
               <p className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-gold">
                 <span className="h-px w-6 bg-gold" aria-hidden="true" />
-                Join as an Event Host
+                Get Started
               </p>
               <h2 className="font-heading text-3xl font-semibold leading-tight text-forest-foreground">
-                Plan Your Next Gathering With Complete Transparency.
+                Plan your next gathering with clear pricing.
               </h2>
               <p className="text-sm leading-relaxed text-forest-foreground/80">
-                Create a free host account to book verified Dhaka catering
-                packages, lock fixed-price menus, and pay only after your event.
+                Make a free account to browse Dhaka caterers, lock in your
+                menu, and pay only after your event is served.
               </p>
             </div>
           </div>
@@ -211,7 +218,7 @@ function RegisterForm() {
           <div className="space-y-4 border-t border-forest-foreground/15 pt-6">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold">
               <ShieldCheck className="size-4" />
-              Pay-After-Completion Guarantee
+              Our Promise
             </div>
             <ul className="space-y-2.5 text-sm text-forest-foreground/85">
               {HOSPITALITY_HIGHLIGHTS.map((item) => (
@@ -222,29 +229,34 @@ function RegisterForm() {
               ))}
             </ul>
             <p className="pt-2 text-xs text-forest-foreground/70">
-              Looking to list your catering kitchen?{" "}
+              Run a catering kitchen?{" "}
               <Link
                 href="/contact?type=partner"
                 className="font-medium text-gold underline-offset-4 hover:underline"
               >
-                Apply through our Partner Desk
+                Partner with us
               </Link>
               .
             </p>
           </div>
-        </div>
+        </motion.div>
 
-        <div className="flex flex-col justify-center p-6 sm:p-10 lg:col-span-7">
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, x: 24, y: 10 }}
+          animate={{ opacity: 1, x: 0, y: 0 }}
+          transition={{ duration: 0.45, delay: shouldReduceMotion ? 0 : 0.08, ease: "easeOut" }}
+          className="flex flex-col justify-center p-6 sm:p-10 lg:col-span-7"
+        >
           <div className="mx-auto w-full max-w-md space-y-5">
             <div className="space-y-1.5">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
-                Host Registration
+                New Account
               </p>
               <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
-                Create Your Account
+                Create your free account
               </h1>
               <p className="text-sm text-muted-foreground">
-                Book curated catering packages and track your events live.
+                Browse menus, reserve for your event, and track every step.
               </p>
             </div>
 
@@ -458,7 +470,7 @@ function RegisterForm() {
               </Link>
             </p>
           </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   );
