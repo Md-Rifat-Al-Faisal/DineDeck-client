@@ -31,11 +31,12 @@ export function PackageCard({ pkg }) {
 
   return (
     <motion.div
-      whileHover={reduceMotion ? undefined : { y: -5 }}
+      whileHover={reduceMotion ? undefined : { y: -6 }}
+      whileTap={reduceMotion ? undefined : { scale: 0.98 }}
       transition={{ type: "spring", stiffness: 320, damping: 24 }}
       className="h-full"
     >
-      <Card className={`${UI.card.hover} h-full`}>
+      <Card className={`${UI.card.hover} group/card h-full`}>
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
           {imageSrc ? (
             <img
@@ -49,6 +50,11 @@ export function PackageCard({ pkg }) {
               <UtensilsCrossed className="size-8 opacity-40" />
             </div>
           )}
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -translate-x-full skew-x-[-20deg] bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 ease-out group-hover/card:translate-x-full"
+          />
 
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
             {categoryName ? (
@@ -99,7 +105,7 @@ export function PackageCard({ pkg }) {
           </p>
 
           <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/80 pt-3 text-xs font-medium text-muted-foreground">
-            <span className="text-sm font-semibold tabular-nums text-forest">
+            <span className="text-sm font-semibold tabular-nums text-forest transition-transform duration-200 group-hover/card:scale-[1.03]">
               ৳{pricePerPerson.toLocaleString()}/person
             </span>
             <span className="inline-flex items-center gap-1 tabular-nums">
@@ -122,7 +128,7 @@ export function PackageCard({ pkg }) {
             })}
           >
             <span>See Full Menu</span>
-            <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
+            <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1.5 group-hover/card:translate-x-1" />
           </Link>
         </CardFooter>
       </Card>

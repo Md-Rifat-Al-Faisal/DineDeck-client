@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   Building2,
@@ -417,9 +417,16 @@ function PackageDetailsContent() {
 
             <div className="lg:col-span-5">
               <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, x: 32 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.45, ease: "easeOut" }}
+                initial={
+                  shouldReduceMotion
+                    ? false
+                    : { opacity: 0, x: 32, clipPath: "inset(0 0 0 100%)" }
+                }
+                animate={{ opacity: 1, x: 0, clipPath: "inset(0 0 0 0%)" }}
+                transition={{
+                  duration: shouldReduceMotion ? 0 : 0.75,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
                 className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-gold/30 bg-forest shadow-2xl"
               >
                 {pkg.image && !coverError ? (
@@ -488,12 +495,24 @@ function PackageDetailsContent() {
                           }}
                           className="space-y-2"
                         >
-                          <div className="flex items-center gap-3">
-                            <span className="h-px flex-1 bg-gold/40" aria-hidden="true" />
-                            <h3 className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">
-                              {group.category}
-                            </h3>
-                            <span className="h-px flex-1 bg-gold/40" aria-hidden="true" />
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-3">
+                              <span className="h-px flex-1 bg-gold/40" aria-hidden="true" />
+                              <h3 className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">
+                                {group.category}
+                              </h3>
+                              <span className="h-px flex-1 bg-gold/40" aria-hidden="true" />
+                            </div>
+                            <motion.div
+                              initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                              whileInView={{ scaleX: 1 }}
+                              viewport={{ once: true, amount: 0.5 }}
+                              transition={{
+                                duration: shouldReduceMotion ? 0 : 0.55,
+                                ease: [0.22, 1, 0.36, 1],
+                              }}
+                              className="h-px w-full origin-left bg-[#C6A36A]/50"
+                            />
                           </div>
                           <div className="divide-y divide-border/60">
                             {group.items.map((item, idx) => (
@@ -700,20 +719,27 @@ function PackageDetailsContent() {
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Estimated total
                       </p>
-                      <p className="mt-1 font-heading text-2xl font-semibold tabular-nums text-forest">
-                        <motion.span
-                          key={estimatedTotal}
-                          initial={
-                            shouldReduceMotion
-                              ? false
-                              : { scale: 0.94, opacity: 0.7 }
-                          }
-                          animate={{ scale: 1, opacity: 1 }}
-                          transition={{ duration: 0.18, ease: "easeOut" }}
-                          className="inline-block"
-                        >
-                          ৳{estimatedTotal.toLocaleString()}
-                        </motion.span>
+                      <p className="mt-1 overflow-hidden font-heading text-2xl font-semibold tabular-nums text-forest">
+                        <AnimatePresence mode="popLayout" initial={false}>
+                          <motion.span
+                            key={estimatedTotal}
+                            initial={
+                              shouldReduceMotion
+                                ? false
+                                : { y: 10, opacity: 0 }
+                            }
+                            animate={{ y: 0, opacity: 1 }}
+                            exit={
+                              shouldReduceMotion
+                                ? undefined
+                                : { y: -10, opacity: 0 }
+                            }
+                            transition={{ duration: 0.18, ease: "easeOut" }}
+                            className="inline-block"
+                          >
+                            ৳{estimatedTotal.toLocaleString()}
+                          </motion.span>
+                        </AnimatePresence>
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         Your final total is confirmed automatically based on
@@ -833,20 +859,27 @@ function PackageDetailsContent() {
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         Estimated total
                       </p>
-                      <p className="mt-1 font-heading text-2xl font-semibold tabular-nums text-forest">
-                        <motion.span
-                          key={estimatedTotal}
-                          initial={
-                            shouldReduceMotion
-                              ? false
-                              : { scale: 0.94, opacity: 0.7 }
-                          }
-                          animate={{ scale: 1, opacity: 1 }}
-                          transition={{ duration: 0.18, ease: "easeOut" }}
-                          className="inline-block"
-                        >
-                          ৳{estimatedTotal.toLocaleString()}
-                        </motion.span>
+                      <p className="mt-1 overflow-hidden font-heading text-2xl font-semibold tabular-nums text-forest">
+                        <AnimatePresence mode="popLayout" initial={false}>
+                          <motion.span
+                            key={estimatedTotal}
+                            initial={
+                              shouldReduceMotion
+                                ? false
+                                : { y: 10, opacity: 0 }
+                            }
+                            animate={{ y: 0, opacity: 1 }}
+                            exit={
+                              shouldReduceMotion
+                                ? undefined
+                                : { y: -10, opacity: 0 }
+                            }
+                            transition={{ duration: 0.18, ease: "easeOut" }}
+                            className="inline-block"
+                          >
+                            ৳{estimatedTotal.toLocaleString()}
+                          </motion.span>
+                        </AnimatePresence>
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         Your final total is confirmed automatically based on

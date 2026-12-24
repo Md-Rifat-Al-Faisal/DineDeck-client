@@ -1,9 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import {
   ArrowRight,
   Award,
@@ -38,6 +44,9 @@ import { cn } from "cn";
 
 const HERO_IMAGE =
   "https://images.unsplash.com/photo-1742281257707-0c7f7e5ca9c6?auto=format&fit=crop&w=1400&q=85";
+
+const MARQUEE_TEXT =
+  "FIXED PER-GUEST PRICING · ZERO UPFRONT PAYMENT · KACCHI & SHAHI WEDDINGS · CORPORATE EVENTS · VERIFIED DHAKA CATERERS";
 
 const WORKFLOW_STEPS = [
   {
@@ -114,12 +123,13 @@ function BentoCategoryCard({ category, index, isLarge, reduceMotion }) {
 
   return (
     <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.96 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, amount: 0.2 }}
       transition={{
-        duration: 0.45,
-        delay: reduceMotion ? 0 : Math.min(index * 0.06, 0.24),
+        duration: 0.48,
+        delay: reduceMotion ? 0 : Math.min(index * 0.07, 0.28),
+        ease: [0.22, 1, 0.36, 1],
       }}
       className={cn(
         isLarge ? "sm:col-span-1 lg:col-span-3" : "sm:col-span-1 lg:col-span-2"
@@ -152,7 +162,7 @@ function BentoCategoryCard({ category, index, isLarge, reduceMotion }) {
           <div className="flex items-center justify-between gap-3">
             <h3
               className={cn(
-                "font-heading font-semibold tracking-tight text-forest-foreground",
+                "font-heading font-semibold tracking-tight text-forest-foreground transition-transform duration-300 group-hover:translate-x-1",
                 isLarge ? "text-2xl sm:text-[1.65rem]" : "text-xl"
               )}
             >
@@ -174,6 +184,21 @@ function BentoCategoryCard({ category, index, isLarge, reduceMotion }) {
 export default function HomePage() {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
+  const heroRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const heroImageY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    reduceMotion ? [0, 0] : [0, 24]
+  );
+  const floatingCardY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    reduceMotion ? [0, 0] : [0, -28]
+  );
 
   const [categories, setCategories] = useState([]);
   const [featuredPackages, setFeaturedPackages] = useState([]);
@@ -263,7 +288,7 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col">
-      <section className={UI.hero.wrapper}>
+      <section ref={heroRef} className={UI.hero.wrapper}>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(198,163,106,0.14),transparent_52%)]"
@@ -281,17 +306,36 @@ export default function HomePage() {
                 Dhaka Event Catering
               </motion.p>
 
-              <motion.h1
-                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: reduceMotion ? 0 : 0.08 }}
-                className={UI.hero.title}
-              >
-                Great food for your big day,{" "}
-                <span className={UI.hero.highlight}>
-                  with zero upfront risk.
+              <h1 className={UI.hero.title}>
+                <span className="block overflow-hidden">
+                  <motion.span
+                    initial={reduceMotion ? false : { y: "105%" }}
+                    animate={{ y: "0%" }}
+                    transition={{
+                      duration: reduceMotion ? 0 : 0.7,
+                      delay: reduceMotion ? 0 : 0.05,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="block"
+                  >
+                    Great food for your big day,
+                  </motion.span>
                 </span>
-              </motion.h1>
+                <span className="block overflow-hidden">
+                  <motion.span
+                    initial={reduceMotion ? false : { y: "105%" }}
+                    animate={{ y: "0%" }}
+                    transition={{
+                      duration: reduceMotion ? 0 : 0.7,
+                      delay: reduceMotion ? 0 : 0.17,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className={cn("block", UI.hero.highlight)}
+                  >
+                    with zero upfront risk.
+                  </motion.span>
+                </span>
+              </h1>
 
               <motion.p
                 initial={reduceMotion ? false : { opacity: 0, y: 20 }}
@@ -404,16 +448,21 @@ export default function HomePage() {
               </div>
             </div>
 
-            <motion.div
-              initial={reduceMotion ? false : { opacity: 0, x: 72, scale: 1.04 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              transition={{
-                duration: 0.75,
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className="relative lg:col-span-5"
-            >
-              <div className={UI.hero.mediaFrame}>
+            <div className="relative lg:col-span-5">
+              <motion.div
+                initial={
+                  reduceMotion
+                    ? false
+                    : { opacity: 0, x: 48, clipPath: "inset(0 0 0 100%)" }
+                }
+                animate={{ opacity: 1, x: 0, clipPath: "inset(0 0 0 0%)" }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.85,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                style={{ y: heroImageY }}
+                className={UI.hero.mediaFrame}
+              >
                 <div className="aspect-[4/5] w-full sm:aspect-[4/3] lg:aspect-[4/5]">
                   <img
                     src={HERO_IMAGE}
@@ -429,21 +478,49 @@ export default function HomePage() {
                     Pay online only after your guests are served
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
               <motion.div
                 initial={reduceMotion ? false : { opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: reduceMotion ? 0 : 0.35 }}
+                style={{ y: floatingCardY }}
                 className="absolute top-4 left-4 z-10 flex items-center gap-2 rounded-full border border-gold/50 bg-forest/92 px-3.5 py-2 text-xs font-semibold text-forest-foreground shadow-lg backdrop-blur-md"
               >
                 <ShieldCheck className="size-4 text-gold" />
                 <span>৳0 paid upfront</span>
               </motion.div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
+
+      <div className="overflow-hidden border-y border-[#C6A36A]/25 bg-[#122E26] py-2.5">
+        <motion.div
+          animate={reduceMotion ? undefined : { x: ["0%", "-50%"] }}
+          transition={
+            reduceMotion
+              ? undefined
+              : { duration: 28, repeat: Infinity, ease: "linear" }
+          }
+          className={cn(
+            "flex w-max items-center text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C6A36A]",
+            reduceMotion && "mx-auto"
+          )}
+        >
+          <span className="shrink-0 whitespace-nowrap pr-6">
+            {MARQUEE_TEXT} ·
+          </span>
+          {!reduceMotion ? (
+            <span
+              aria-hidden="true"
+              className="shrink-0 whitespace-nowrap pr-6"
+            >
+              {MARQUEE_TEXT} ·
+            </span>
+          ) : null}
+        </motion.div>
+      </div>
 
       <section className={UI.section.default}>
         <div className={UI.section.header}>
@@ -462,6 +539,13 @@ export default function HomePage() {
             <ArrowRight className="size-4" />
           </Link>
         </div>
+        <motion.div
+          initial={reduceMotion ? false : { scaleX: 0 }}
+          whileInView={{ scaleX: 1 }}
+          viewport={{ once: true, amount: 0.5 }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          className="mb-8 h-px w-full origin-left bg-[#C6A36A]/40"
+        />
 
         {loading ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
@@ -524,6 +608,13 @@ export default function HomePage() {
               <ArrowRight className="size-4" />
             </Link>
           </div>
+          <motion.div
+            initial={reduceMotion ? false : { scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, amount: 0.5 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-8 h-px w-full origin-left bg-[#C6A36A]/40"
+          />
 
           {loading ? (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -599,6 +690,13 @@ export default function HomePage() {
             <p className={UI.section.subtitle}>
               Four easy steps from picking your menu to paying after your event.
             </p>
+            <motion.div
+              initial={reduceMotion ? false : { scaleX: 0 }}
+              whileInView={{ scaleX: 1 }}
+              viewport={{ once: true, amount: 0.5 }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-4 h-px w-full origin-left bg-[#C6A36A]/40"
+            />
           </div>
 
           <div className="space-y-6">
@@ -717,6 +815,13 @@ export default function HomePage() {
                 Built for Peace of Mind
               </p>
               <h2 className={UI.section.title}>Why Hosts Trust DineDeck</h2>
+              <motion.div
+                initial={reduceMotion ? false : { scaleX: 0 }}
+                whileInView={{ scaleX: 1 }}
+                viewport={{ once: true, amount: 0.5 }}
+                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                className="h-px w-24 origin-left bg-[#C6A36A]/60"
+              />
               <p className={UI.section.subtitle}>
                 No confusing quotes, no surprise price changes, and no pressure
                 to pay before your guests eat.
@@ -784,6 +889,13 @@ export default function HomePage() {
               Verified Events
             </Badge>
           </div>
+          <motion.div
+            initial={reduceMotion ? false : { scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, amount: 0.5 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-8 h-px w-full origin-left bg-[#C6A36A]/40"
+          />
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {testimonials.map((review, index) => (
