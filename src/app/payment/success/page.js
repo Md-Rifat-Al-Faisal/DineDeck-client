@@ -78,17 +78,17 @@ function PaymentSuccessContent() {
         `/api/payments/transaction/${encodeURIComponent(transactionId)}`,
         { auth: true }
       );
-      setVerification({
+      return {
         key,
         payment: res?.data || null,
         error: "",
-      });
+      };
     } catch (err) {
-      setVerification({
+      return {
         key,
         payment: null,
         error: err?.message || "Unable to verify transaction record.",
-      });
+      };
     }
   }, []);
 
@@ -96,27 +96,11 @@ function PaymentSuccessContent() {
     if (!targetKey || !tranId) return;
     let active = true;
 
-    (async () => {
-      try {
-        const res = await apiGet(
-          `/api/payments/transaction/${encodeURIComponent(tranId)}`,
-          { auth: true }
-        );
-        if (!active) return;
-        setVerification({
-          key: targetKey,
-          payment: res?.data || null,
-          error: "",
-        });
-      } catch (err) {
-        if (!active) return;
-        setVerification({
-          key: targetKey,
-          payment: null,
-          error: err?.message || "Unable to verify transaction record.",
-        });
+    verifyPayment(targetKey, tranId).then((result) => {
+      if (active) {
+        setVerification(result);
       }
-    })();
+    });
 
     return () => {
       active = false;

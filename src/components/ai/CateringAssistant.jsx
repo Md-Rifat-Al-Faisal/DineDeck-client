@@ -39,6 +39,7 @@ export function CateringAssistant() {
   const nextIdRef = useRef(0);
 
   const isDashboard = pathname?.startsWith("/dashboard");
+  const isPackageDetail = /^\/packages\/[^/]+$/.test(pathname || "");
 
   useEffect(() => {
     if (open && !isDashboard) {
@@ -201,7 +202,12 @@ export function CateringAssistant() {
   }
 
   return (
-    <div className={UI.assistant.root}>
+    <div
+      className={cn(
+        UI.assistant.root,
+        isPackageDetail && "bottom-24 sm:bottom-24 lg:bottom-5"
+      )}
+    >
       {open ? (
         <div
           role="dialog"

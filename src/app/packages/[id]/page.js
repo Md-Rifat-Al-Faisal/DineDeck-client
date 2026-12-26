@@ -162,14 +162,13 @@ function PackageDetailsContent() {
   const shouldReduceMotion = useReducedMotion();
 
   const id = typeof params?.id === "string" ? params.id : "";
+  const [pkg, setPkg] = useState(null);
   const {
     isCustomer,
     isSaved,
     toggling: togglingWishlist,
     handleToggle: handleWishlistToggle,
   } = useWishlistToggle(pkg?.id || id);
-
-  const [pkg, setPkg] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [ratingSummary, setRatingSummary] = useState({
     averageRating: 0,
@@ -319,6 +318,10 @@ function PackageDetailsContent() {
     }
     if (!eventDate) {
       toast.error("Please select an event date.");
+      return;
+    }
+    if (eventDate < minDate) {
+      toast.error("Please select a future event date (at least tomorrow).");
       return;
     }
     if (!location.trim()) {

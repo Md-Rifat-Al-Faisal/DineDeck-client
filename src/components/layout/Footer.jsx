@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UI } from "@/lib/ui-theme";
+import { cn } from "cn";
 
 const QUICK_LINKS = [
   { href: "/", label: "Home" },
@@ -49,7 +50,7 @@ export function Footer() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.45 }}
-        className={UI.nav.footerContainer}
+        className={cn(UI.nav.footerContainer, "pb-24 sm:pb-16")}
       >
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">
