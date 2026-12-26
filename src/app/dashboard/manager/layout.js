@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import {
   Building2,
   CalendarCheck,
+  CalendarDays,
   ClipboardList,
   CreditCard,
   LayoutDashboard,
@@ -34,6 +35,11 @@ const MANAGER_NAV_ITEMS = [
     label: "Active Events",
     href: "/dashboard/manager/events",
     icon: CalendarCheck,
+  },
+  {
+    label: "Event Calendar",
+    href: "/dashboard/manager/calendar",
+    icon: CalendarDays,
   },
   {
     label: "Revenue & Payments",

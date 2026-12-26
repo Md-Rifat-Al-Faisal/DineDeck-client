@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  FileText,
   Loader2,
   Mail,
   MapPin,
@@ -22,6 +23,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 import { apiGet, apiPatch, apiPost } from "@/lib/api-client";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -88,6 +90,576 @@ const PAYMENT_LABELS = {
   refunded: "Refunded",
 };
 
+const APPROVED_QUOTATION_STATUSES = [
+  "confirmed",
+  "preparation",
+  "in_progress",
+  "completed",
+];
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildBookingQuotationHtml(booking, currentUser) {
+  const shortRef = String(booking?.id || "").slice(-8).toUpperCase();
+  const fullRef = String(booking?.id || "");
+  const statusLabel = STATUS_LABELS[booking?.status] || booking?.status || "Approved";
+  const paymentLabel =
+    PAYMENT_LABELS[booking?.paymentStatus] ||
+    booking?.paymentStatus ||
+    "Unpaid";
+  const customerName =
+    booking?.customer?.name || currentUser?.name || "Valued Customer";
+  const customerEmail =
+    booking?.customer?.email || currentUser?.email || "—";
+  const customerPhone =
+    booking?.customer?.phone || currentUser?.phone || "—";
+
+  const catererBusiness =
+    booking?.manager?.businessName ||
+    booking?.manager?.name ||
+    "Verified Catering Partner";
+  const catererManager = booking?.manager?.name || "—";
+  const catererEmail = booking?.manager?.email || "—";
+  const catererPhone = booking?.manager?.phone || "—";
+
+  const packageName = booking?.packageNameSnapshot || "Catering Package";
+  const categoryName = booking?.categoryNameSnapshot || "Curated Catering";
+  const eventType = booking?.eventType || "Private Celebration";
+  const eventDateText = formatDate(booking?.eventDate);
+  const requestedAtText = formatDate(booking?.createdAt, true);
+  const issuedAtText = formatDate(new Date().toISOString(), true);
+  const locationText = booking?.location || "—";
+  const specialNotes = booking?.specialInstructions || "";
+
+  const guestCount = Number(booking?.guestCount || 0);
+  const pricePerPerson = Number(booking?.pricePerPersonSnapshot || 0);
+  const totalAmount = Number(
+    booking?.totalAmount ?? pricePerPerson * guestCount
+  );
+
+  const items = Array.isArray(booking?.menuItemsSnapshot)
+    ? booking.menuItemsSnapshot
+    : [];
+
+  const menuRows =
+    items.length > 0
+      ? items
+          .map(
+            (item, idx) => `
+              <tr>
+                <td class="num">${idx + 1}</td>
+                <td class="dish">${escapeHtml(item?.name || "Included Dish")}</td>
+                <td class="cat">${escapeHtml(item?.foodCategory || "Course")}</td>
+                <td class="desc">${escapeHtml(item?.description || "Chef-prepared included course")}</td>
+              </tr>`
+          )
+          .join("")
+      : `
+          <tr>
+            <td colspan="4" class="empty">Standard package courses locked at booking confirmation.</td>
+          </tr>`;
+
+  const transactionHtml =
+    booking?.payment?.transactionId
+      ? `<div class="meta-line"><strong>SSLCommerz Transaction ID:</strong> ${escapeHtml(booking.payment.transactionId)}</div>`
+      : "";
+
+  const specialInstructionsHtml = specialNotes
+    ? `
+      <div class="notes-box">
+        <div class="eyebrow">Special Instructions</div>
+        <p>${escapeHtml(specialNotes)}</p>
+      </div>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DineDeck Quotation #${escapeHtml(shortRef)}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 12mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #F8F5EF;
+      color: #252B27;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .toolbar {
+      max-width: 820px;
+      margin: 0 auto 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .toolbar button {
+      cursor: pointer;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid #C6A36A;
+      background: #183D32;
+      color: #F8F5EF;
+    }
+    .toolbar button.secondary {
+      background: #FFFFFF;
+      color: #183D32;
+    }
+    .sheet {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      border: 1px solid #DFD8CA;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 28px rgba(24, 61, 50, 0.08);
+    }
+    .header {
+      background: #183D32;
+      color: #F8F5EF;
+      padding: 28px 32px;
+      border-bottom: 3px solid #C6A36A;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+    }
+    .brand-eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #C6A36A;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .brand-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 28px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.01em;
+      color: #F8F5EF;
+    }
+    .brand-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: rgba(248, 245, 239, 0.82);
+    }
+    .ref-block {
+      text-align: right;
+    }
+    .ref-code {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #C6A36A;
+      margin: 0;
+    }
+    .ref-meta {
+      font-size: 11px;
+      color: rgba(248, 245, 239, 0.78);
+      margin-top: 4px;
+    }
+    .status-strip {
+      background: #F4EFE6;
+      border-bottom: 1px solid #E5DFD3;
+      padding: 12px 32px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+    }
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border: 1px solid #C6A36A;
+      background: #FFFFFF;
+      color: #183D32;
+    }
+    .pill.accent {
+      background: #183D32;
+      color: #F8F5EF;
+      border-color: #183D32;
+    }
+    .content {
+      padding: 26px 32px 30px;
+    }
+    .eyebrow {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #9E7B43;
+      margin-bottom: 6px;
+    }
+    .pkg-banner {
+      border: 1px solid #E5DFD3;
+      background: #FAF8F3;
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .pkg-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 21px;
+      font-weight: 700;
+      color: #183D32;
+      margin: 2px 0 0;
+    }
+    .pkg-total-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #5B645E;
+      text-align: right;
+    }
+    .pkg-total-val {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: #183D32;
+      text-align: right;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .info-card {
+      border: 1px solid #E5DFD3;
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #FFFFFF;
+    }
+    .info-card h4 {
+      margin: 0 0 6px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15px;
+      color: #183D32;
+    }
+    .meta-line {
+      font-size: 12.5px;
+      color: #3D4540;
+      margin-top: 3px;
+      word-break: break-word;
+    }
+    .event-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .event-stat {
+      border: 1px solid #E5DFD3;
+      background: #FAF8F3;
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+    .event-stat .val {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #183D32;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+    .notes-box {
+      border: 1px solid #E5DFD3;
+      background: #FAF8F3;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+    }
+    .notes-box p {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: #252B27;
+    }
+    .section-heading {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: #183D32;
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .section-heading span {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      color: #5B645E;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 22px;
+      font-size: 12.5px;
+    }
+    thead th {
+      background: #183D32;
+      color: #F8F5EF;
+      text-align: left;
+      padding: 9px 12px;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #EAE4D8;
+      vertical-align: top;
+    }
+    tbody tr:nth-child(even) td {
+      background: #FCFBF8;
+    }
+    td.num {
+      width: 38px;
+      color: #8C6D3F;
+      font-weight: 700;
+    }
+    td.dish {
+      width: 28%;
+      font-weight: 700;
+      color: #183D32;
+    }
+    td.cat {
+      width: 18%;
+      color: #5B645E;
+      font-weight: 600;
+    }
+    td.desc {
+      color: #464F49;
+    }
+    td.empty {
+      text-align: center;
+      color: #5B645E;
+      padding: 16px;
+    }
+    .pricing-box {
+      border: 1.5px solid #C6A36A;
+      background: #FAF6EC;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+    }
+    .price-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      padding: 5px 0;
+      color: #252B27;
+    }
+    .price-row.total {
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px solid #D6C4A3;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #183D32;
+    }
+    .policy-note {
+      border-left: 4px solid #B85C42;
+      background: #F4EFE6;
+      border-radius: 6px;
+      padding: 12px 16px;
+      font-size: 12px;
+      color: #252B27;
+    }
+    .policy-note strong {
+      color: #183D32;
+    }
+    .footer {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid #E5DFD3;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #5B645E;
+    }
+    @media print {
+      body {
+        background: #FFFFFF;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .sheet {
+        box-shadow: none;
+        border: 1px solid #D8D0C0;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar no-print">
+    <button type="button" class="secondary" onclick="window.close()">Close</button>
+    <button type="button" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+
+  <div class="sheet">
+    <header class="header">
+      <div>
+        <div class="brand-eyebrow">DineDeck Curated Event Dining</div>
+        <h1 class="brand-title">DineDeck</h1>
+        <p class="brand-sub">Approved Catering Quotation &amp; Immutable Booking Summary</p>
+      </div>
+      <div class="ref-block">
+        <p class="ref-code">Ref #${escapeHtml(shortRef)}</p>
+        <div class="ref-meta">Booking ID: ${escapeHtml(fullRef)}</div>
+        <div class="ref-meta">Issued: ${escapeHtml(issuedAtText)}</div>
+      </div>
+    </header>
+
+    <div class="status-strip">
+      <div class="pills">
+        <span class="pill accent">Status: ${escapeHtml(statusLabel)}</span>
+        <span class="pill">Payment: ${escapeHtml(paymentLabel)}</span>
+        <span class="pill">${escapeHtml(categoryName)}</span>
+      </div>
+      <div>Requested on ${escapeHtml(requestedAtText)}</div>
+    </div>
+
+    <div class="content">
+      <div class="pkg-banner">
+        <div>
+          <div class="eyebrow">Approved Catering Menu</div>
+          <h2 class="pkg-title">${escapeHtml(packageName)}</h2>
+        </div>
+        <div>
+          <div class="pkg-total-label">Locked Fixed Total</div>
+          <div class="pkg-total-val">&#2547;${escapeHtml(totalAmount.toLocaleString())}</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="info-card">
+          <div class="eyebrow">Customer Details</div>
+          <h4>${escapeHtml(customerName)}</h4>
+          <div class="meta-line"><strong>Email:</strong> ${escapeHtml(customerEmail)}</div>
+          <div class="meta-line"><strong>Phone:</strong> ${escapeHtml(customerPhone)}</div>
+        </div>
+        <div class="info-card">
+          <div class="eyebrow">Verified Caterer</div>
+          <h4>${escapeHtml(catererBusiness)}</h4>
+          <div class="meta-line"><strong>Manager:</strong> ${escapeHtml(catererManager)}</div>
+          <div class="meta-line"><strong>Email:</strong> ${escapeHtml(catererEmail)}</div>
+          <div class="meta-line"><strong>Phone:</strong> ${escapeHtml(catererPhone)}</div>
+        </div>
+      </div>
+
+      <div class="event-grid">
+        <div class="event-stat">
+          <div class="eyebrow">Event Type</div>
+          <div class="val">${escapeHtml(eventType)}</div>
+        </div>
+        <div class="event-stat">
+          <div class="eyebrow">Event Date</div>
+          <div class="val">${escapeHtml(eventDateText)}</div>
+        </div>
+        <div class="event-stat">
+          <div class="eyebrow">Guest Count</div>
+          <div class="val">${escapeHtml(guestCount.toLocaleString())} Guests</div>
+        </div>
+        <div class="event-stat">
+          <div class="eyebrow">Event Location</div>
+          <div class="val">${escapeHtml(locationText)}</div>
+        </div>
+      </div>
+
+      ${specialInstructionsHtml}
+
+      <h3 class="section-heading">
+        Immutable Menu Snapshot
+        <span>${items.length} ${items.length === 1 ? "Course" : "Courses"} Included</span>
+      </h3>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Dish / Course Item</th>
+            <th>Category</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${menuRows}
+        </tbody>
+      </table>
+
+      <div class="pricing-box">
+        <div class="eyebrow">Fixed Price Breakdown (Zero Negotiation)</div>
+        <div class="price-row">
+          <span>Locked Per-Person Rate</span>
+          <strong>&#2547;${escapeHtml(pricePerPerson.toLocaleString())} / guest</strong>
+        </div>
+        <div class="price-row">
+          <span>Confirmed Guest Count</span>
+          <strong>${escapeHtml(guestCount.toLocaleString())} guests</strong>
+        </div>
+        <div class="price-row total">
+          <span>Fixed Total (&#2547;${escapeHtml(pricePerPerson.toLocaleString())} &times; ${escapeHtml(guestCount.toLocaleString())})</span>
+          <span>&#2547;${escapeHtml(totalAmount.toLocaleString())}</span>
+        </div>
+        ${transactionHtml}
+      </div>
+
+      <div class="policy-note">
+        <strong>Pay-After-Completion &amp; Fixed-Price Policy:</strong>
+        DineDeck guarantees transparent, immutable per-guest pricing locked at booking with zero price negotiation and &#2547;0 upfront advance. Full settlement of <strong>&#2547;${escapeHtml(totalAmount.toLocaleString())}</strong> is completed securely via SSLCommerz only after your catering service has been delivered and marked completed.
+      </div>
+
+      <footer class="footer">
+        <span>DineDeck &mdash; Curated Catering &amp; Event Dining</span>
+        <span>Official Quotation #${escapeHtml(shortRef)}</span>
+      </footer>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
 function formatDate(value, withTime = false) {
   if (!value) return "—";
   const parsed = new Date(value);
@@ -126,6 +698,7 @@ function BookingDetailsSkeleton() {
 
 function BookingDetailsContent() {
   const params = useParams();
+  const { user } = useAuth();
   const id = typeof params?.id === "string" ? params.id : "";
 
   const [booking, setBooking] = useState(null);
@@ -236,6 +809,32 @@ function BookingDetailsContent() {
     }
   };
 
+  const handleDownloadQuotation = () => {
+    if (!booking) return;
+    const printWin = window.open("", "_blank");
+    if (!printWin) {
+      toast.error(
+        "Pop-up blocked. Please allow pop-ups to download your PDF quotation."
+      );
+      return;
+    }
+
+    const html = buildBookingQuotationHtml(booking, user);
+    printWin.document.open();
+    printWin.document.write(html);
+    printWin.document.close();
+    printWin.focus();
+
+    setTimeout(() => {
+      try {
+        printWin.focus();
+        printWin.print();
+      } catch (err) {
+        toast.error(err?.message || "Unable to trigger print dialog.");
+      }
+    }, 250);
+  };
+
   if (loading) {
     return <BookingDetailsSkeleton />;
   }
@@ -267,6 +866,9 @@ function BookingDetailsContent() {
   const isTerminalNegative =
     booking.status === "cancelled" || booking.status === "rejected";
   const canCancel = booking.status === "pending";
+  const canDownloadQuotation = APPROVED_QUOTATION_STATUSES.includes(
+    booking.status
+  );
   const canPay =
     booking.status === "completed" && booking.paymentStatus !== "paid";
   const isCompletedAndPaid =
@@ -374,6 +976,18 @@ function BookingDetailsContent() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
+          {canDownloadQuotation ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleDownloadQuotation}
+              className="border-gold/55 bg-gold-soft/45 text-forest hover:border-gold hover:bg-gold-soft"
+            >
+              <FileText className="size-3.5 text-forest" />
+              Download PDF Quotation
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"

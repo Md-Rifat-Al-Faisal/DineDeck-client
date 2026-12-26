@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -36,7 +36,7 @@ const SORT_OPTIONS = [
   { value: "price_desc", label: "Price: High to Low" },
 ];
 
-const PAGE_LIMIT = 9;
+const PAGE_LIMIT = 6;
 
 function PackagesCatalogSkeleton() {
   return (
@@ -62,6 +62,7 @@ function PackagesCatalogContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const shouldReduceMotion = useReducedMotion();
+  const catalogTopRef = useRef(null);
 
   const [categories, setCategories] = useState([]);
   const [searchInput, setSearchInput] = useState(
@@ -333,6 +334,11 @@ function PackagesCatalogContent() {
     setReloadKey((k) => k + 1);
   }, []);
 
+  const handlePageChange = useCallback((nextPage) => {
+    setPage(nextPage);
+    catalogTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
   const selectedSortLabel =
     SORT_OPTIONS.find((opt) => opt.value === sort)?.label || "Newest First";
 
@@ -534,7 +540,10 @@ function PackagesCatalogContent() {
           </CardContent>
         </Card>
 
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div
+          ref={catalogTopRef}
+          className="mb-6 flex flex-wrap items-center justify-between gap-3"
+        >
           <p className="text-sm text-muted-foreground">
             {loading ? (
               "Loading menus..."
@@ -648,34 +657,66 @@ function PackagesCatalogContent() {
             </motion.div>
 
             {totalPages > 1 ? (
-              <div className="mt-10 flex items-center justify-between gap-4 border-t border-border/80 pt-6">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  <ChevronLeft className="size-4" />
-                  Previous
-                </Button>
-
+              <nav
+                aria-label="Pagination"
+                className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border/80 pt-6"
+              >
                 <span className="text-sm font-medium tabular-nums text-muted-foreground">
                   Page <span className="text-foreground">{pagination.page}</span>{" "}
                   of <span className="text-foreground">{totalPages}</span>
                 </span>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  Next
-                  <ChevronRight className="size-4" />
-                </Button>
-              </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {page > 1 ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(Math.max(1, page - 1))}
+                    >
+                      <ChevronLeft className="size-4" />
+                      Previous
+                    </Button>
+                  ) : null}
+
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                    (pageNum) => {
+                      const isActive = pageNum === page;
+                      return (
+                        <Button
+                          key={pageNum}
+                          type="button"
+                          variant={isActive ? "default" : "outline"}
+                          size="sm"
+                          aria-current={isActive ? "page" : undefined}
+                          onClick={() => handlePageChange(pageNum)}
+                          className={
+                            isActive
+                              ? "min-w-9 bg-[#183D32] text-[#F9F6F0] hover:bg-[#183D32]/90"
+                              : "min-w-9"
+                          }
+                        >
+                          {pageNum}
+                        </Button>
+                      );
+                    }
+                  )}
+
+                  {page < totalPages ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        handlePageChange(Math.min(totalPages, page + 1))
+                      }
+                    >
+                      Next
+                      <ChevronRight className="size-4" />
+                    </Button>
+                  ) : null}
+                </div>
+              </nav>
             ) : null}
           </>
         )}

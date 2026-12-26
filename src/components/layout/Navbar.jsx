@@ -15,7 +15,6 @@ import {
   LogOut,
   Menu,
   User,
-  UtensilsCrossed,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getDashboardPath, useAuth } from "@/context/AuthContext";
@@ -48,6 +47,77 @@ const NAV_LINKS = [
   { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact" },
 ];
+
+function DineDeckLogoMark({ className = "size-6" }) {
+  return (
+    <svg
+      viewBox="0 0 40 40"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M20 4.5L21 6.8L23.3 7.8L21 8.8L20 11.1L19 8.8L16.7 7.8L19 6.8L20 4.5Z"
+        fill="#C6A36A"
+      />
+      <path
+        d="M13.5 9.5C13.8 8.2 14.8 7.3 15.3 6.2"
+        stroke="#C6A36A"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+      <path
+        d="M26.5 9.5C26.2 8.2 25.2 7.3 24.7 6.2"
+        stroke="#C6A36A"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9 26.5C9 17.4 13.8 12.2 20 12.2C26.2 12.2 31 17.4 31 26.5"
+        stroke="#C6A36A"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12.2 26.5C12.2 19.8 15.4 15.8 20 15.8C24.6 15.8 27.8 19.8 27.8 26.5"
+        stroke="#FAF7F2"
+        strokeOpacity="0.45"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M17.4 17.2V20.2M15.8 17.2V19.6C15.8 20.6 16.5 21.3 17.4 21.3C18.3 21.3 19 20.6 19 19.6V17.2M17.4 21.3V25.2"
+        stroke="#FAF7F2"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M21.2 24.8C21.2 21.6 22.8 18.8 25.4 17.6C25.2 20.8 23.6 23.6 21.2 24.8Z"
+        fill="#C6A36A"
+      />
+      <path
+        d="M6.5 27.5H33.5"
+        stroke="#C6A36A"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M10.5 31.2H29.5"
+        stroke="#FAF7F2"
+        strokeOpacity="0.85"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M14 27.5V31.2M26 27.5V31.2"
+        stroke="#C6A36A"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 function getInitials(name, email) {
   const source = (name || email || "U").trim();
@@ -148,10 +218,12 @@ export function Navbar() {
       ) : null}
       <div className={UI.nav.container}>
         <Link href="/" className={UI.nav.brand}>
-          <span className={UI.nav.brandIcon}>
-            <UtensilsCrossed className="size-4 text-gold" />
+          <span className="flex size-9 items-center justify-center rounded-xl border border-[#C6A36A]/45 bg-[#183D32] shadow-xs transition-transform duration-200 group-hover:scale-105">
+            <DineDeckLogoMark className="size-6" />
           </span>
-          <span className={UI.nav.brandText}>DineDeck</span>
+          <span className="font-heading text-xl font-bold tracking-tight text-forest">
+            DineDeck
+          </span>
         </Link>
 
         <nav aria-label="Primary navigation" className={UI.nav.links}>
@@ -276,9 +348,9 @@ export function Navbar() {
             </SheetTrigger>
             <SheetContent side="right" className="w-72 bg-background">
               <SheetHeader className="border-b border-border pb-4 text-left">
-                <SheetTitle className="flex items-center gap-2 font-heading text-lg text-forest">
-                  <span className="flex size-7 items-center justify-center rounded-md bg-forest text-gold">
-                    <UtensilsCrossed className="size-3.5" />
+                <SheetTitle className="flex items-center gap-2.5 font-heading text-xl font-bold tracking-tight text-forest">
+                  <span className="flex size-8 items-center justify-center rounded-lg border border-[#C6A36A]/45 bg-[#183D32]">
+                    <DineDeckLogoMark className="size-5" />
                   </span>
                   DineDeck
                 </SheetTitle>

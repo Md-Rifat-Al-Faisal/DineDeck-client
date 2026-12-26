@@ -215,10 +215,10 @@ export function CateringAssistant() {
               </div>
               <div>
                 <h2 className="font-heading text-sm font-semibold leading-tight text-forest-foreground">
-                  DineDeck Concierge
+                  DineDeck AI Assistant
                 </h2>
                 <p className="text-[11px] text-forest-foreground/75">
-                  Grounded in live catalog
+                  Your friendly catering guide • Ready to plan your menu
                 </p>
               </div>
             </div>
@@ -274,7 +274,7 @@ export function CateringAssistant() {
               <div className="flex h-full flex-col justify-between gap-4 py-2">
                 <div className={UI.assistant.welcomeCard}>
                   <p className="font-heading text-base font-semibold text-forest">
-                    Welcome to DineDeck Concierge
+                    Welcome to DineDeck AI Assistant
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     Ask about catering packages, guest budgets, menu pairings,
@@ -447,7 +447,8 @@ export function CateringAssistant() {
           className={UI.assistant.fab}
         >
           <Sparkles className="size-4 text-gold" />
-          <span>Concierge</span>
+          <span className="sm:hidden">Ask AI</span>
+          <span className="hidden sm:inline">Ask DineDeck AI</span>
         </Button>
       )}
     </div>

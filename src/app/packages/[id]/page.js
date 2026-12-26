@@ -9,6 +9,7 @@ import {
   Building2,
   Calendar,
   CheckCircle2,
+  Heart,
   Info,
   MapPin,
   Phone,
@@ -21,6 +22,8 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { apiGet, apiPost } from "@/lib/api-client";
+import { useWishlistToggle } from "@/lib/wishlist-store";
+import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -159,6 +162,12 @@ function PackageDetailsContent() {
   const shouldReduceMotion = useReducedMotion();
 
   const id = typeof params?.id === "string" ? params.id : "";
+  const {
+    isCustomer,
+    isSaved,
+    toggling: togglingWishlist,
+    handleToggle: handleWishlistToggle,
+  } = useWishlistToggle(pkg?.id || id);
 
   const [pkg, setPkg] = useState(null);
   const [reviews, setReviews] = useState([]);
@@ -357,7 +366,7 @@ function PackageDetailsContent() {
     <div className="pb-24 lg:pb-12">
       <section className="relative overflow-hidden border-b border-gold/25 bg-forest text-forest-foreground">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-          <div className="mb-6">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <Link
               href="/packages"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-forest-foreground/80 transition-colors hover:text-gold"
@@ -365,6 +374,34 @@ function PackageDetailsContent() {
               <ArrowLeft className="size-4" />
               Back to all menus
             </Link>
+
+            {isCustomer ? (
+              <button
+                type="button"
+                onClick={handleWishlistToggle}
+                disabled={togglingWishlist}
+                aria-pressed={isSaved}
+                aria-label={
+                  isSaved ? "Remove from saved menus" : "Save menu to wishlist"
+                }
+                className={cn(
+                  "inline-flex h-9 items-center gap-2 rounded-full border px-4 text-xs font-semibold transition-all duration-200 focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-60",
+                  isSaved
+                    ? "border-gold bg-gold/20 text-forest-foreground shadow-xs hover:bg-gold/25"
+                    : "border-gold/35 bg-forest-foreground/10 text-forest-foreground/90 hover:border-gold hover:bg-forest-foreground/15"
+                )}
+              >
+                <Heart
+                  className={cn(
+                    "size-4 transition-transform duration-200",
+                    isSaved
+                      ? "scale-105 fill-terracotta text-terracotta"
+                      : "text-gold"
+                  )}
+                />
+                <span>{isSaved ? "Saved Menu" : "Save Menu"}</span>
+              </button>
+            ) : null}
           </div>
 
           <div className="grid items-center gap-8 lg:grid-cols-12">

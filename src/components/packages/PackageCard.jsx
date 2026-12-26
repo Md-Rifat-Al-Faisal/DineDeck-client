@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Building2,
+  Heart,
   Star,
   Users,
   UtensilsCrossed,
@@ -14,10 +15,19 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { UI } from "@/lib/ui-theme";
+import { useWishlistToggle } from "@/lib/wishlist-store";
+import { cn } from "cn";
 
-export function PackageCard({ pkg }) {
+export function PackageCard({ pkg, initialSaved = false, onWishlistToggle }) {
   const [failedSrc, setFailedSrc] = useState("");
   const reduceMotion = useReducedMotion();
+  const { isCustomer, isSaved, toggling, handleToggle } = useWishlistToggle(
+    pkg?.id,
+    {
+      initialSaved,
+      onToggle: onWishlistToggle,
+    }
+  );
 
   const categoryName = pkg?.category?.name;
   const businessName =
@@ -36,7 +46,7 @@ export function PackageCard({ pkg }) {
       transition={{ type: "spring", stiffness: 320, damping: 24 }}
       className="h-full"
     >
-      <Card className={`${UI.card.hover} group/card h-full`}>
+      <Card className={`${UI.card.hover} group/card h-full transition-all duration-300 hover:border-[#C6A36A] hover:shadow-[0_14px_34px_-10px_rgba(198,163,106,0.32)]`}>
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
           {imageSrc ? (
             <img
@@ -87,6 +97,33 @@ export function PackageCard({ pkg }) {
               ) : null}
             </div>
           </div>
+
+          {isCustomer && pkg?.id ? (
+            <button
+              type="button"
+              onClick={handleToggle}
+              disabled={toggling}
+              aria-pressed={isSaved}
+              aria-label={
+                isSaved ? "Remove from saved menus" : "Save menu to wishlist"
+              }
+              className={cn(
+                "group/wish absolute right-3 bottom-3 z-10 flex size-9 items-center justify-center rounded-full border shadow-sm backdrop-blur-sm transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+                isSaved
+                  ? "border-gold bg-background/95 text-terracotta ring-1 ring-gold/45 hover:bg-background"
+                  : "border-border/75 bg-background/90 text-forest hover:border-gold hover:bg-background hover:text-terracotta"
+              )}
+            >
+              <Heart
+                className={cn(
+                  "size-4 transition-transform duration-200 group-hover/wish:scale-110",
+                  isSaved
+                    ? "fill-terracotta text-terracotta"
+                    : "text-forest group-hover/wish:text-terracotta"
+                )}
+              />
+            </button>
+          ) : null}
         </div>
 
         <CardContent className="flex flex-1 flex-col gap-3 pt-4">
@@ -128,7 +165,7 @@ export function PackageCard({ pkg }) {
             })}
           >
             <span>See Full Menu</span>
-            <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1.5 group-hover/card:translate-x-1" />
+            <ArrowRight className="size-4 opacity-75 transition-all duration-300 group-hover:translate-x-1.5 group-hover:opacity-100 group-hover/card:translate-x-1 group-hover/card:opacity-100" />
           </Link>
         </CardFooter>
       </Card>

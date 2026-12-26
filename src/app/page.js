@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import {
   AnimatePresence,
   motion,
+  useMotionTemplate,
+  useMotionValue,
   useReducedMotion,
   useScroll,
   useTransform,
@@ -15,6 +17,7 @@ import {
   Award,
   CalendarCheck,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   CreditCard,
   FileText,
@@ -22,6 +25,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Sparkles,
   Star,
   UtensilsCrossed,
 } from "lucide-react";
@@ -46,13 +50,13 @@ const HERO_IMAGE =
   "https://images.unsplash.com/photo-1742281257707-0c7f7e5ca9c6?auto=format&fit=crop&w=1400&q=85";
 
 const MARQUEE_TEXT =
-  "FIXED PER-GUEST PRICING · ZERO UPFRONT PAYMENT · KACCHI & SHAHI WEDDINGS · CORPORATE EVENTS · VERIFIED DHAKA CATERERS";
+  "ZERO UPFRONT PAYMENT • KACCHI & SHAHI WEDDINGS • FIXED PER-GUEST PRICING • CORPORATE LUNCHES • VERIFIED DHAKA CATERERS • PAY AFTER SERVICE VIA SSLCOMMERZ";
 
 const WORKFLOW_STEPS = [
   {
     step: "01",
     shortLabel: "Book",
-    title: "Pick a Menu & Book",
+    title: "Pick a Set Menu",
     description:
       "Choose a set menu with clear per-guest pricing, pick your date, and lock in your dishes.",
     detail:
@@ -62,7 +66,7 @@ const WORKFLOW_STEPS = [
   {
     step: "02",
     shortLabel: "Confirm & Cook",
-    title: "Caterer Confirms & Cooks",
+    title: "Confirmed & Prepared",
     description:
       "Your caterer accepts the booking and prepares fresh food for your guest count.",
     detail:
@@ -72,7 +76,7 @@ const WORKFLOW_STEPS = [
   {
     step: "03",
     shortLabel: "Served",
-    title: "Your Event Is Served",
+    title: "Event Served",
     description:
       "The catering team delivers and serves your meal on time for all your guests.",
     detail:
@@ -82,12 +86,40 @@ const WORKFLOW_STEPS = [
   {
     step: "04",
     shortLabel: "Pay Online",
-    title: "Pay After It's Done",
+    title: "Pay via SSLCommerz",
     description:
       "Pay securely online through SSLCommerz only after your event is finished.",
     detail:
       "Zero advance payment needed—you settle the bill once your event is marked completed.",
     icon: CreditCard,
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    question: "How does fixed per-person pricing work?",
+    answer:
+      "Every menu lists a clear per-guest rate in Taka. Your total is simply the per-person price multiplied by your guest count, with no hidden service surcharges or last-minute rate changes.",
+  },
+  {
+    question: "Do I really pay only after the event via SSLCommerz?",
+    answer:
+      "Yes. You pay ৳0 upfront when submitting or confirming a booking. Once your event is served and marked completed, you can settle the full amount securely online through SSLCommerz.",
+  },
+  {
+    question: "What are the minimum guest counts for packages?",
+    answer:
+      "Each set menu displays its minimum guest requirement right on the package card—typically starting from 20 to 50 guests depending on the caterer and dish selection.",
+  },
+  {
+    question: "Can I cancel a pending booking request?",
+    answer:
+      "Yes. While your booking is still pending caterer confirmation, you can cancel it directly from your customer dashboard without any cancellation fee.",
+  },
+  {
+    question: "How do I know the host reviews are genuine?",
+    answer:
+      "Only hosts who have completed an event and settled payment through DineDeck are eligible to submit a rating and review for that booking.",
   },
 ];
 
@@ -117,6 +149,120 @@ const TRUST_HIGHLIGHTS = [
     icon: CheckCircle2,
   },
 ];
+
+function HeroSpotlightCta({ reduceMotion }) {
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const [hovered, setHovered] = useState(false);
+
+  const spotlightBg = useMotionTemplate`radial-gradient(130px circle at ${mouseX}px ${mouseY}px, rgba(198, 163, 106, 0.42), transparent 75%)`;
+
+  const handleMouseMove = (e) => {
+    if (reduceMotion) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set(e.clientX - rect.left);
+    mouseY.set(e.clientY - rect.top);
+  };
+
+  return (
+    <div className="relative inline-flex overflow-hidden rounded-xl p-[1.5px] shadow-lg">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-[-120%] bg-[conic-gradient(from_0deg,transparent_0deg,transparent_220deg,#C6A36A_300deg,#F8F5EF_330deg,#C6A36A_360deg)]",
+          !reduceMotion && "animate-spin-border"
+        )}
+      />
+      <Link
+        href="/packages"
+        onMouseMove={handleMouseMove}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        className={buttonVariants({
+          variant: "terracotta",
+          size: "lg",
+          className: cn(
+            UI.button.heroCta,
+            "relative z-10 overflow-hidden rounded-[10.5px]"
+          ),
+        })}
+      >
+        {!reduceMotion ? (
+          <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 transition-opacity duration-200"
+            style={{ background: spotlightBg, opacity: hovered ? 1 : 0 }}
+          />
+        ) : null}
+        <span className="relative z-10 inline-flex items-center gap-2">
+          <span>Browse Menus</span>
+          <ArrowRight className="size-4" />
+        </span>
+      </Link>
+    </div>
+  );
+}
+
+const STICKY_TOP_CLASSES = [
+  "lg:top-24",
+  "lg:top-28",
+  "lg:top-32",
+  "lg:top-36",
+];
+
+function StickyStepCard({ item, index, reduceMotion }) {
+  const cardRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: cardRef,
+    offset: ["start end", "end start"],
+  });
+  const scale = useTransform(
+    scrollYProgress,
+    [0, 0.5, 1],
+    reduceMotion ? [1, 1, 1] : [1, 1, 0.96]
+  );
+  const Icon = item.icon;
+
+  return (
+    <div
+      ref={cardRef}
+      className={cn(
+        "lg:sticky",
+        STICKY_TOP_CLASSES[index] || "lg:top-24"
+      )}
+    >
+      <motion.div
+        style={{ scale }}
+        className="rounded-2xl border border-border/80 bg-card p-6 shadow-[0_12px_36px_-12px_rgba(24,61,50,0.16)] sm:p-8"
+      >
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full border border-gold/60 bg-forest text-gold shadow-xs">
+              <Icon className="size-5" />
+            </span>
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">
+                Step {item.step} &middot; {item.shortLabel}
+              </p>
+              <h3 className="font-heading text-xl font-semibold text-foreground sm:text-2xl">
+                {item.title}
+              </h3>
+              <p className="max-w-2xl text-sm leading-relaxed text-foreground/85 sm:text-base">
+                {item.description}
+              </p>
+              <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                {item.detail}
+              </p>
+            </div>
+          </div>
+          <span className="font-heading text-3xl font-semibold tabular-nums text-gold/80 sm:text-4xl">
+            {item.step}
+          </span>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
 
 function BentoCategoryCard({ category, index, isLarge, reduceMotion }) {
   const [imgError, setImgError] = useState(false);
@@ -156,9 +302,10 @@ function BentoCategoryCard({ category, index, isLarge, reduceMotion }) {
           className="absolute inset-0 bg-gradient-to-t from-forest/95 via-forest/45 to-forest/10 transition-opacity duration-300 group-hover:from-forest/90"
         />
         <div className="relative z-10 space-y-1.5 p-6 text-forest-foreground">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">
+          <span className="inline-flex items-center gap-1 bg-[#183D32]/80 text-[#C6A36A] border border-[#C6A36A]/30 font-semibold px-2.5 py-0.5 rounded-full text-[10px] tracking-widest uppercase shadow-sm backdrop-blur-[4px] mb-2">
+            <Sparkles className="size-2.5 shrink-0" aria-hidden="true" />
             Occasion
-          </p>
+          </span>
           <div className="flex items-center justify-between gap-3">
             <h3
               className={cn(
@@ -205,7 +352,7 @@ export default function HomePage() {
   const [testimonials, setTestimonials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [activeStep, setActiveStep] = useState(0);
+  const [openFaq, setOpenFaq] = useState(0);
 
   const [finderCategory, setFinderCategory] = useState("all");
   const [finderSearch, setFinderSearch] = useState("");
@@ -283,8 +430,6 @@ export default function HomePage() {
       : categories.find((c) => c.slug === finderCategory)?.name || finderCategory;
 
   const displayedCategories = categories.slice(0, 5);
-  const currentStep = WORKFLOW_STEPS[activeStep] || WORKFLOW_STEPS[0];
-  const CurrentStepIcon = currentStep.icon;
 
   return (
     <div className="flex flex-col">
@@ -353,17 +498,7 @@ export default function HomePage() {
                 transition={{ duration: 0.5, delay: reduceMotion ? 0 : 0.24 }}
                 className="flex flex-wrap items-center gap-3 pt-1"
               >
-                <Link
-                  href="/packages"
-                  className={buttonVariants({
-                    variant: "terracotta",
-                    size: "lg",
-                    className: UI.button.heroCta,
-                  })}
-                >
-                  <span>Browse Menus</span>
-                  <ArrowRight className="size-4" />
-                </Link>
+                <HeroSpotlightCta reduceMotion={reduceMotion} />
                 <Link
                   href="/contact?type=partner"
                   className={buttonVariants({
@@ -490,36 +625,68 @@ export default function HomePage() {
                 <ShieldCheck className="size-4 text-gold" />
                 <span>৳0 paid upfront</span>
               </motion.div>
+
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-3 right-3 z-20 flex size-24 select-none items-center justify-center rounded-full border border-gold/50 bg-forest/95 shadow-xl backdrop-blur-md sm:-top-5 sm:-right-5 sm:size-28"
+              >
+                <svg
+                  viewBox="0 0 120 120"
+                  className={cn(
+                    "size-full p-1",
+                    !reduceMotion && "animate-spin-slow"
+                  )}
+                >
+                  <defs>
+                    <path
+                      id="culinary-stamp-circle"
+                      d="M 60, 60 m -42, 0 a 42,42 0 1,1 84,0 a 42,42 0 1,1 -84,0"
+                    />
+                  </defs>
+                  <text
+                    fill="#C6A36A"
+                    fontSize="9.2"
+                    fontWeight="600"
+                    letterSpacing="2.3"
+                  >
+                    <textPath href="#culinary-stamp-circle" startOffset="0%">
+                      PAY AFTER EVENT • DHAKA CATERING •
+                    </textPath>
+                  </text>
+                </svg>
+                <UtensilsCrossed className="absolute size-5 text-gold" />
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <div className="overflow-hidden border-y border-[#C6A36A]/25 bg-[#122E26] py-2.5">
-        <motion.div
-          animate={reduceMotion ? undefined : { x: ["0%", "-50%"] }}
-          transition={
-            reduceMotion
-              ? undefined
-              : { duration: 28, repeat: Infinity, ease: "linear" }
-          }
-          className={cn(
-            "flex w-max items-center text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C6A36A]",
-            reduceMotion && "mx-auto"
-          )}
-        >
-          <span className="shrink-0 whitespace-nowrap pr-6">
-            {MARQUEE_TEXT} ·
-          </span>
-          {!reduceMotion ? (
-            <span
-              aria-hidden="true"
-              className="shrink-0 whitespace-nowrap pr-6"
-            >
-              {MARQUEE_TEXT} ·
+      <div className="flex h-11 items-center border-y border-[#C6A36A]/25 bg-[#122E26]">
+        <div className="marquee-mask w-full overflow-hidden">
+          <div
+            style={!reduceMotion ? { animationDuration: "28s" } : undefined}
+            className={cn(
+              "flex w-max items-center text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C6A36A]",
+              !reduceMotion ? "animate-marquee-left" : "mx-auto"
+            )}
+          >
+            <span className="inline-flex shrink-0 items-center gap-4 whitespace-nowrap pr-4">
+              <span>{MARQUEE_TEXT}</span>
+              <span aria-hidden="true" className="text-[#C6A36A]/70">
+                ✦
+              </span>
             </span>
-          ) : null}
-        </motion.div>
+            {!reduceMotion ? (
+              <span
+                aria-hidden="true"
+                className="inline-flex shrink-0 items-center gap-4 whitespace-nowrap pr-4"
+              >
+                <span>{MARQUEE_TEXT}</span>
+                <span className="text-[#C6A36A]/70">✦</span>
+              </span>
+            ) : null}
+          </div>
+        </div>
       </div>
 
       <section className={UI.section.default}>
@@ -699,109 +866,15 @@ export default function HomePage() {
             />
           </div>
 
-          <div className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {WORKFLOW_STEPS.map((item, index) => {
-                const Icon = item.icon;
-                const isSelected = activeStep === index;
-                return (
-                  <button
-                    key={item.step}
-                    type="button"
-                    onClick={() => setActiveStep(index)}
-                    onMouseEnter={() => setActiveStep(index)}
-                    className={cn(
-                      "relative flex flex-col gap-3 rounded-2xl border p-5 text-left transition-colors",
-                      isSelected
-                        ? "border-gold/70 text-foreground"
-                        : "border-border/80 bg-card/60 text-muted-foreground hover:border-gold/40 hover:text-foreground"
-                    )}
-                  >
-                    {isSelected ? (
-                      <motion.div
-                        layoutId="how-it-works-pill"
-                        transition={
-                          reduceMotion
-                            ? { duration: 0 }
-                            : { type: "spring", stiffness: 360, damping: 30 }
-                        }
-                        aria-hidden="true"
-                        className="absolute inset-0 -z-10 rounded-2xl bg-gold-soft/45 shadow-xs"
-                      />
-                    ) : null}
-
-                    <div className="flex items-center justify-between gap-3">
-                      <span
-                        className={cn(
-                          "flex size-11 shrink-0 items-center justify-center rounded-full border transition-colors",
-                          isSelected
-                            ? "border-gold bg-forest text-gold"
-                            : "border-border bg-background text-forest"
-                        )}
-                      >
-                        <Icon className="size-5" />
-                      </span>
-                      <span className="font-heading text-xl font-semibold tabular-nums text-gold">
-                        {item.step}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
-                        {item.shortLabel}
-                      </p>
-                      <h3 className="font-heading text-base font-semibold text-foreground">
-                        {item.title}
-                      </h3>
-                      <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                        {item.description}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="overflow-hidden rounded-2xl border border-gold/35 bg-forest p-6 text-forest-foreground shadow-sm sm:p-8">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentStep.step}
-                  initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
-                  transition={{ duration: 0.25 }}
-                  className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center"
-                >
-                  <div className="flex items-start gap-4">
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-gold/40 bg-forest-foreground/10 text-gold">
-                      <CurrentStepIcon className="size-5" />
-                    </span>
-                    <div className="space-y-1">
-                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
-                        Step {currentStep.step} &middot; {currentStep.shortLabel}
-                      </p>
-                      <h3 className="font-heading text-xl font-semibold text-forest-foreground">
-                        {currentStep.title}
-                      </h3>
-                      <p className="max-w-2xl text-sm leading-relaxed text-forest-foreground/80">
-                        {currentStep.detail}
-                      </p>
-                    </div>
-                  </div>
-                  <Link
-                    href="/packages"
-                    className={buttonVariants({
-                      variant: "terracotta",
-                      size: "default",
-                      className: "shrink-0",
-                    })}
-                  >
-                    <span>Browse Menus</span>
-                    <ArrowRight className="size-4" />
-                  </Link>
-                </motion.div>
-              </AnimatePresence>
-            </div>
+          <div className="space-y-5 lg:space-y-6">
+            {WORKFLOW_STEPS.map((item, index) => (
+              <StickyStepCard
+                key={item.step}
+                item={item}
+                index={index}
+                reduceMotion={reduceMotion}
+              />
+            ))}
           </div>
         </div>
       </section>
@@ -959,6 +1032,81 @@ export default function HomePage() {
           </div>
         </section>
       ) : null}
+
+      <section className={UI.section.mutedBand}>
+        <div className={UI.section.default}>
+          <div className="mx-auto max-w-3xl">
+            <div className={UI.section.intro}>
+              <p className={UI.section.eyebrow}>
+                <span className="h-px w-6 bg-gold" aria-hidden="true" />
+                Good to Know
+              </p>
+              <h2 className={UI.section.title}>Common Questions</h2>
+              <p className={UI.section.subtitle}>
+                Clear answers on pricing, guest counts, and paying after your event.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {FAQ_ITEMS.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div
+                    key={item.question}
+                    className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs transition-colors"
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                      className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
+                    >
+                      <span className="font-heading text-base font-semibold text-foreground sm:text-lg">
+                        {item.question}
+                      </span>
+                      <span
+                        className={cn(
+                          "flex size-9 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
+                          isOpen
+                            ? "border-[#183D32] bg-[#183D32] text-[#F8F5EF]"
+                            : "border-[#183D32]/30 bg-transparent text-[#183D32]"
+                        )}
+                      >
+                        <motion.span
+                          animate={{ rotate: isOpen ? 180 : 0 }}
+                          transition={{ duration: reduceMotion ? 0 : 0.25 }}
+                          className="flex items-center justify-center"
+                        >
+                          <ChevronDown className="size-4" />
+                        </motion.span>
+                      </span>
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {isOpen ? (
+                        <motion.div
+                          key="faq-content"
+                          initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+                          transition={{
+                            duration: reduceMotion ? 0 : 0.28,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="overflow-hidden"
+                        >
+                          <p className="px-6 pb-5 text-sm leading-relaxed text-muted-foreground">
+                            {item.answer}
+                          </p>
+                        </motion.div>
+                      ) : null}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section className={UI.section.default}>
         <motion.div

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -26,7 +26,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { UI } from "@/lib/ui-theme";
 
-const PAGE_LIMIT = 9;
+const PAGE_LIMIT = 6;
 
 function PackagesSkeleton() {
   return (
@@ -47,6 +47,7 @@ function PackagesSkeleton() {
 }
 
 export default function CustomerExplorePackagesPage() {
+  const catalogTopRef = useRef(null);
   const [categories, setCategories] = useState([]);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -184,9 +185,14 @@ export default function CustomerExplorePackagesPage() {
     setReloadKey((k) => k + 1);
   };
 
+  const handlePageChange = (nextPage) => {
+    setPage(nextPage);
+    catalogTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <div className={UI.page.dashboard}>
-      <div className={UI.section.dashboardHeader}>
+      <div ref={catalogTopRef} className={UI.section.dashboardHeader}>
         <div className="flex flex-col gap-1">
           <h2 className={UI.section.dashboardTitle}>
             Explore Catering Packages
@@ -294,34 +300,65 @@ export default function CustomerExplorePackagesPage() {
           </div>
 
           {totalPages > 1 ? (
-            <div className="flex items-center justify-between border-t border-border/80 pt-4">
+            <nav
+              aria-label="Pagination"
+              className="flex flex-wrap items-center justify-between gap-4 border-t border-border/80 pt-4"
+            >
               <p className="text-xs font-medium tabular-nums text-muted-foreground">
                 Page <span className="text-foreground">{page}</span> of{" "}
                 <span className="text-foreground">{totalPages}</span>
               </p>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  <ChevronLeft className="size-4" />
-                  Previous
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  Next
-                  <ChevronRight className="size-4" />
-                </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {page > 1 ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handlePageChange(Math.max(1, page - 1))}
+                  >
+                    <ChevronLeft className="size-4" />
+                    Previous
+                  </Button>
+                ) : null}
+
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                  (pageNum) => {
+                    const isActive = pageNum === page;
+                    return (
+                      <Button
+                        key={pageNum}
+                        type="button"
+                        variant={isActive ? "default" : "outline"}
+                        size="sm"
+                        aria-current={isActive ? "page" : undefined}
+                        onClick={() => handlePageChange(pageNum)}
+                        className={
+                          isActive
+                            ? "min-w-9 bg-[#183D32] text-[#F9F6F0] hover:bg-[#183D32]/90"
+                            : "min-w-9"
+                        }
+                      >
+                        {pageNum}
+                      </Button>
+                    );
+                  }
+                )}
+
+                {page < totalPages ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      handlePageChange(Math.min(totalPages, page + 1))
+                    }
+                  >
+                    Next
+                    <ChevronRight className="size-4" />
+                  </Button>
+                ) : null}
               </div>
-            </div>
+            </nav>
           ) : null}
         </>
       )}

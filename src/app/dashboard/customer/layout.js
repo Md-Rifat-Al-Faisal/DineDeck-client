@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import {
   CalendarDays,
   CreditCard,
+  Heart,
   LayoutDashboard,
   User,
   UtensilsCrossed,
@@ -22,6 +23,11 @@ const CUSTOMER_NAV_ITEMS = [
     label: "Explore Packages",
     href: "/dashboard/customer/packages",
     icon: UtensilsCrossed,
+  },
+  {
+    label: "Saved Menus",
+    href: "/dashboard/customer/wishlist",
+    icon: Heart,
   },
   {
     label: "My Bookings",
