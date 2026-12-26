@@ -279,15 +279,24 @@ export default function AdminPackagesPage() {
     e.preventDefault();
     if (!editTarget || !editForm) return;
 
-    const pricePerPerson = Number(editForm.pricePerPerson);
+    const rawPrice = String(editForm.pricePerPerson ?? "").trim();
+    const pricePerPerson = Number(rawPrice);
     const minGuests = Number(editForm.minGuests);
 
     if (!editForm.name.trim() || !editForm.description.trim()) {
       toast.error("Package name and description are required.");
       return;
     }
-    if (!Number.isFinite(pricePerPerson) || pricePerPerson <= 0) {
-      toast.error("Price per person must be greater than 0.");
+    if (
+      !rawPrice ||
+      !/^\d+(\.\d{1,2})?$/.test(rawPrice) ||
+      !Number.isFinite(pricePerPerson) ||
+      pricePerPerson < 0.01 ||
+      pricePerPerson > 1000000
+    ) {
+      toast.error(
+        "Price per person must be between ৳0.01 and ৳1,000,000 (up to 2 decimal places)."
+      );
       return;
     }
     if (!Number.isInteger(minGuests) || minGuests < 1) {
@@ -295,8 +304,22 @@ export default function AdminPackagesPage() {
       return;
     }
     for (let i = 0; i < editForm.menuItems.length; i++) {
-      if (!editForm.menuItems[i].name.trim()) {
+      const dishName = editForm.menuItems[i].name.trim();
+      const dishDesc = editForm.menuItems[i].description.trim();
+      if (!dishName) {
         toast.error(`Dish #${i + 1} requires a name.`);
+        return;
+      }
+      if (!dishDesc) {
+        toast.error(
+          `Dish #${i + 1} requires a description (1–500 characters).`
+        );
+        return;
+      }
+      if (dishDesc.length > 500) {
+        toast.error(
+          `Dish #${i + 1} description must be 500 characters or fewer.`
+        );
         return;
       }
     }
@@ -705,8 +728,9 @@ export default function AdminPackagesPage() {
                   <Input
                     id="admin-pkg-price"
                     type="number"
-                    min="1"
-                    step="1"
+                    min="0.01"
+                    max="1000000"
+                    step="0.01"
                     value={editForm.pricePerPerson}
                     onChange={(e) =>
                       updateEditField("pricePerPerson", e.target.value)
@@ -853,7 +877,9 @@ export default function AdminPackagesPage() {
                               e.target.value
                             )
                           }
-                          placeholder="Short description"
+                          placeholder="Short description (required)"
+                          maxLength={500}
+                          required
                           disabled={savingEdit}
                         />
                         <Input

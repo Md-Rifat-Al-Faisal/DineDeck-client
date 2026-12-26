@@ -258,9 +258,18 @@ export default function ManagerPackagesPage() {
       return;
     }
 
-    const pricePerPerson = Number(form.pricePerPerson);
-    if (!Number.isFinite(pricePerPerson) || pricePerPerson <= 0) {
-      toast.error("Price per person must be greater than 0.");
+    const rawPrice = String(form.pricePerPerson ?? "").trim();
+    const pricePerPerson = Number(rawPrice);
+    if (
+      !rawPrice ||
+      !/^\d+(\.\d{1,2})?$/.test(rawPrice) ||
+      !Number.isFinite(pricePerPerson) ||
+      pricePerPerson < 0.01 ||
+      pricePerPerson > 1000000
+    ) {
+      toast.error(
+        "Price per person must be between ৳0.01 and ৳1,000,000 (up to 2 decimal places)."
+      );
       return;
     }
 
@@ -276,8 +285,22 @@ export default function ManagerPackagesPage() {
     }
 
     for (let i = 0; i < form.menuItems.length; i++) {
-      if (!form.menuItems[i].name.trim()) {
-        toast.error(`Menu item #${i + 1} requires a dish name.`);
+      const dishName = form.menuItems[i].name.trim();
+      const dishDesc = form.menuItems[i].description.trim();
+      if (!dishName) {
+        toast.error(`Dish #${i + 1} requires a dish name.`);
+        return;
+      }
+      if (!dishDesc) {
+        toast.error(
+          `Dish #${i + 1} requires a description (1–500 characters).`
+        );
+        return;
+      }
+      if (dishDesc.length > 500) {
+        toast.error(
+          `Dish #${i + 1} description must be 500 characters or fewer.`
+        );
         return;
       }
     }
@@ -552,13 +575,14 @@ export default function ManagerPackagesPage() {
                 <Input
                   id="pkg-price"
                   type="number"
-                  min="1"
-                  step="1"
+                  min="0.01"
+                  max="1000000"
+                  step="0.01"
                   value={form.pricePerPerson}
                   onChange={(e) =>
                     updateField("pricePerPerson", e.target.value)
                   }
-                  placeholder="850"
+                  placeholder="850.00"
                   required
                   disabled={saving}
                 />
@@ -707,9 +731,7 @@ export default function ManagerPackagesPage() {
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="space-y-1.5">
-                        <Label htmlFor={`dish-desc-${idx}`}>
-                          Description (Optional)
-                        </Label>
+                        <Label htmlFor={`dish-desc-${idx}`}>Description</Label>
                         <Input
                           id={`dish-desc-${idx}`}
                           value={item.description}
@@ -717,6 +739,8 @@ export default function ManagerPackagesPage() {
                             updateMenuItem(idx, "description", e.target.value)
                           }
                           placeholder="Aromatic basmati rice with tender mutton"
+                          maxLength={500}
+                          required
                           disabled={saving}
                         />
                       </div>

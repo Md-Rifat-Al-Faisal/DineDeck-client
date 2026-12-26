@@ -1,6 +1,12 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -13,6 +19,7 @@ import {
   Info,
   MapPin,
   Phone,
+  RefreshCw,
   ShieldCheck,
   Star,
   User,
@@ -57,13 +64,48 @@ const EVENT_TYPES = [
   "Family Event",
 ];
 
+const MAX_GUESTS = 50000;
+
+const subscribeNoop = () => () => {};
+
+function useHasMounted() {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  );
+}
+
 function getTomorrowDateString() {
-  const date = new Date();
-  date.setDate(date.getDate() + 1);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  const dhakaToday = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const [year, month, day] = dhakaToday.split("-").map(Number);
+  const tomorrowUtc = new Date(Date.UTC(year, month - 1, day + 1));
+  return tomorrowUtc.toISOString().slice(0, 10);
+}
+
+function parseStrictGuestCount(value) {
+  const trimmed = String(value ?? "").trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed)) {
+    return null;
+  }
+  return parsed;
+}
+
+function formatBdtFromPaisa(paisa) {
+  const hasFraction = paisa % 100 !== 0;
+  return (paisa / 100).toLocaleString("en-US", {
+    minimumFractionDigits: hasFraction ? 2 : 0,
+    maximumFractionDigits: 2,
+  });
 }
 
 function formatReviewDate(value) {
@@ -159,7 +201,9 @@ function PackageDetailsContent() {
   const params = useParams();
   const router = useRouter();
   const { user } = useAuth();
-  const shouldReduceMotion = useReducedMotion();
+  const mounted = useHasMounted();
+  const prefersReducedMotion = useReducedMotion();
+  const shouldReduceMotion = mounted ? Boolean(prefersReducedMotion) : false;
 
   const id = typeof params?.id === "string" ? params.id : "";
   const [pkg, setPkg] = useState(null);
@@ -170,6 +214,8 @@ function PackageDetailsContent() {
     handleToggle: handleWishlistToggle,
   } = useWishlistToggle(pkg?.id || id);
   const [reviews, setReviews] = useState([]);
+  const [reviewsError, setReviewsError] = useState(false);
+  const [retryingReviews, setRetryingReviews] = useState(false);
   const [ratingSummary, setRatingSummary] = useState({
     averageRating: 0,
     reviewCount: 0,
@@ -190,7 +236,7 @@ function PackageDetailsContent() {
       : `bk-${Date.now()}-${Math.random().toString(36).slice(2)}`
   );
 
-  const minDate = useMemo(() => getTomorrowDateString(), []);
+  const minDate = getTomorrowDateString();
 
   useEffect(() => {
     if (!id) return;
@@ -198,28 +244,48 @@ function PackageDetailsContent() {
 
     async function loadPackageAndReviews() {
       try {
-        const [pkgRes, reviewsRes] = await Promise.all([
+        const [pkgResult, reviewsResult] = await Promise.allSettled([
           apiGet(`/api/packages/${id}`),
           apiGet(`/api/reviews/package/${id}`),
         ]);
 
         if (!active) return;
 
-        const pkgData = pkgRes?.data || null;
+        if (pkgResult.status === "rejected" || !pkgResult.value?.data) {
+          const err = pkgResult.status === "rejected" ? pkgResult.reason : null;
+          setError(err?.message || "Catering package not found.");
+          return;
+        }
+
+        const pkgData = pkgResult.value.data;
         setPkg(pkgData);
-        setReviews(Array.isArray(reviewsRes?.data) ? reviewsRes.data : []);
-        setRatingSummary(
-          reviewsRes?.ratingSummary ||
-            pkgData?.ratingSummary || {
-              averageRating: 0,
-              reviewCount: 0,
-            }
-        );
 
         if (pkgData?.minGuests) {
           setGuestCount(String(pkgData.minGuests));
         }
         setError("");
+
+        if (reviewsResult.status === "fulfilled") {
+          const reviewsRes = reviewsResult.value;
+          setReviews(Array.isArray(reviewsRes?.data) ? reviewsRes.data : []);
+          setRatingSummary(
+            reviewsRes?.ratingSummary ||
+              pkgData?.ratingSummary || {
+                averageRating: 0,
+                reviewCount: 0,
+              }
+          );
+          setReviewsError(false);
+        } else {
+          setReviews([]);
+          setRatingSummary(
+            pkgData?.ratingSummary || {
+              averageRating: 0,
+              reviewCount: 0,
+            }
+          );
+          setReviewsError(true);
+        }
       } catch (err) {
         if (!active) return;
         setError(err?.message || "Catering package not found.");
@@ -289,18 +355,23 @@ function PackageDetailsContent() {
   }
 
   const pricePerPerson = Number(pkg.pricePerPerson || 0);
-  const minGuests = Number(pkg.minGuests || 1);
-  const maxSliderGuests = Math.max(minGuests * 4, 500);
-  const parsedGuestCount = Number.parseInt(guestCount, 10);
+  const minGuests = Math.min(
+    Math.max(1, Math.trunc(Number(pkg.minGuests || 1))),
+    MAX_GUESTS
+  );
+  const maxSliderGuests = Math.min(MAX_GUESTS, Math.max(minGuests * 4, 500));
+  const parsedGuestCount = parseStrictGuestCount(guestCount);
   const effectiveGuestCount =
-    Number.isFinite(parsedGuestCount) && parsedGuestCount >= 1
-      ? parsedGuestCount
+    parsedGuestCount !== null
+      ? Math.min(Math.max(parsedGuestCount, minGuests), MAX_GUESTS)
       : minGuests;
   const sliderGuestValue = Math.min(
     Math.max(effectiveGuestCount, minGuests),
     maxSliderGuests
   );
-  const estimatedTotal = pricePerPerson * effectiveGuestCount;
+  const unitPricePaisa = Math.round(pricePerPerson * 100);
+  const estimatedTotalPaisa = unitPricePaisa * effectiveGuestCount;
+  const estimatedTotalFormatted = formatBdtFromPaisa(estimatedTotalPaisa);
 
   const avgRating = Number(
     ratingSummary?.averageRating ?? pkg?.ratingSummary?.averageRating ?? 0
@@ -308,6 +379,28 @@ function PackageDetailsContent() {
   const reviewCount = Number(
     ratingSummary?.reviewCount ?? pkg?.ratingSummary?.reviewCount ?? 0
   );
+
+  async function handleRetryReviews() {
+    if (!id || retryingReviews) return;
+    setRetryingReviews(true);
+    try {
+      const reviewsRes = await apiGet(`/api/reviews/package/${id}`);
+      setReviews(Array.isArray(reviewsRes?.data) ? reviewsRes.data : []);
+      setRatingSummary(
+        reviewsRes?.ratingSummary ||
+          pkg?.ratingSummary || {
+            averageRating: 0,
+            reviewCount: 0,
+          }
+      );
+      setReviewsError(false);
+    } catch {
+      setReviewsError(true);
+      toast.error("Unable to load customer reviews right now.");
+    } finally {
+      setRetryingReviews(false);
+    }
+  }
 
   async function handleBookingSubmit(e) {
     e.preventDefault();
@@ -320,7 +413,8 @@ function PackageDetailsContent() {
       toast.error("Please select an event date.");
       return;
     }
-    if (eventDate < minDate) {
+    const freshMinDate = getTomorrowDateString();
+    if (eventDate < freshMinDate) {
       toast.error("Please select a future event date (at least tomorrow).");
       return;
     }
@@ -328,8 +422,15 @@ function PackageDetailsContent() {
       toast.error("Please enter the event location.");
       return;
     }
-    if (!Number.isInteger(parsedGuestCount) || parsedGuestCount < minGuests) {
-      toast.error(`Minimum guest count for this package is ${minGuests}.`);
+    const strictGuests = parseStrictGuestCount(guestCount);
+    if (
+      strictGuests === null ||
+      strictGuests < minGuests ||
+      strictGuests > MAX_GUESTS
+    ) {
+      toast.error(
+        `Guest count must be a whole number between ${minGuests.toLocaleString()} and ${MAX_GUESTS.toLocaleString()}.`
+      );
       return;
     }
 
@@ -342,7 +443,7 @@ function PackageDetailsContent() {
           eventType: eventType.trim(),
           eventDate,
           location: location.trim(),
-          guestCount: parsedGuestCount,
+          guestCount: strictGuests,
           specialInstructions: specialInstructions.trim(),
           idempotencyKey,
         },
@@ -502,7 +603,7 @@ function PackageDetailsContent() {
             <section className="space-y-5">
               <Card className="border-gold/35 bg-card shadow-sm">
                 <CardHeader className="border-b border-gold/30 pb-5 text-center">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-gold">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-gold-text">
                     Menu Details
                   </p>
                   <CardTitle className="font-heading text-2xl font-semibold text-forest sm:text-3xl">
@@ -538,7 +639,7 @@ function PackageDetailsContent() {
                           <div className="space-y-1.5">
                             <div className="flex items-center gap-3">
                               <span className="h-px flex-1 bg-gold/40" aria-hidden="true" />
-                              <h3 className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">
+                              <h3 className="text-xs font-semibold uppercase tracking-[0.22em] text-gold-text">
                                 {group.category}
                               </h3>
                               <span className="h-px flex-1 bg-gold/40" aria-hidden="true" />
@@ -653,7 +754,36 @@ function PackageDetailsContent() {
                 ) : null}
               </div>
 
-              {reviews.length === 0 ? (
+              {reviewsError ? (
+                <Card className="border-border/85 bg-card p-5 shadow-2xs">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-medium text-foreground">
+                        Reviews unavailable
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Customer reviews could not be loaded right now. You can
+                        still reserve this menu below.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={retryingReviews}
+                      onClick={handleRetryReviews}
+                    >
+                      <RefreshCw
+                        className={cn(
+                          "size-3.5",
+                          retryingReviews && "animate-spin"
+                        )}
+                      />
+                      Retry
+                    </Button>
+                  </div>
+                </Card>
+              ) : reviews.length === 0 ? (
                 <Card className={UI.card.empty}>
                   <p className="text-sm text-muted-foreground">
                     No reviews yet for this menu.
@@ -749,7 +879,10 @@ function PackageDetailsContent() {
                       <Input
                         id="guest-calc-count"
                         type="number"
+                        inputMode="numeric"
                         min={minGuests}
+                        max={MAX_GUESTS}
+                        step={1}
                         value={guestCount}
                         onChange={(e) => setGuestCount(e.target.value)}
                       />
@@ -762,7 +895,7 @@ function PackageDetailsContent() {
                       <p className="mt-1 overflow-hidden font-heading text-2xl font-semibold tabular-nums text-forest">
                         <AnimatePresence mode="popLayout" initial={false}>
                           <motion.span
-                            key={estimatedTotal}
+                            key={estimatedTotalPaisa}
                             initial={
                               shouldReduceMotion
                                 ? false
@@ -777,7 +910,7 @@ function PackageDetailsContent() {
                             transition={{ duration: 0.18, ease: "easeOut" }}
                             className="inline-block"
                           >
-                            ৳{estimatedTotal.toLocaleString()}
+                            ৳{estimatedTotalFormatted}
                           </motion.span>
                         </AnimatePresence>
                       </p>
@@ -875,7 +1008,10 @@ function PackageDetailsContent() {
                       <Input
                         id="booking-guests"
                         type="number"
+                        inputMode="numeric"
                         min={minGuests}
+                        max={MAX_GUESTS}
+                        step={1}
                         value={guestCount}
                         onChange={(e) => setGuestCount(e.target.value)}
                         required
@@ -902,7 +1038,7 @@ function PackageDetailsContent() {
                       <p className="mt-1 overflow-hidden font-heading text-2xl font-semibold tabular-nums text-forest">
                         <AnimatePresence mode="popLayout" initial={false}>
                           <motion.span
-                            key={estimatedTotal}
+                            key={estimatedTotalPaisa}
                             initial={
                               shouldReduceMotion
                                 ? false
@@ -917,7 +1053,7 @@ function PackageDetailsContent() {
                             transition={{ duration: 0.18, ease: "easeOut" }}
                             className="inline-block"
                           >
-                            ৳{estimatedTotal.toLocaleString()}
+                            ৳{estimatedTotalFormatted}
                           </motion.span>
                         </AnimatePresence>
                       </p>

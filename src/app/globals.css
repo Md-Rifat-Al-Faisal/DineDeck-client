@@ -18,6 +18,7 @@
   --color-terracotta-hover: var(--terracotta-hover);
   --color-terracotta-foreground: var(--terracotta-foreground);
   --color-gold: var(--gold);
+  --color-gold-text: var(--gold-text);
   --color-gold-soft: var(--gold-soft);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -93,6 +94,7 @@
   --terracotta-hover: #9E4B33;
   --terracotta-foreground: #F8F5EF;
   --gold: #C6A36A;
+  --gold-text: #805D2D;
   --gold-soft: rgba(198, 163, 106, 0.16);
   --destructive: #B43B2F;
   --border: #E5DFD3;
@@ -107,7 +109,7 @@
   --chart-7: #6F7871;
   --status-success: #185A43;
   --status-success-soft: rgba(24, 90, 67, 0.11);
-  --status-warning: #8C5E1A;
+  --status-warning: #805D2D;
   --status-warning-soft: rgba(198, 163, 106, 0.22);
   --status-info: #1F5B68;
   --status-info-soft: rgba(31, 91, 104, 0.11);
@@ -150,6 +152,7 @@
   --terracotta-hover: #B85C42;
   --terracotta-foreground: #F8F5EF;
   --gold: #D3B27C;
+  --gold-text: #D3B27C;
   --gold-soft: rgba(198, 163, 106, 0.18);
   --destructive: #E05A4D;
   --border: #2C3731;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -158,10 +158,22 @@ function UserAvatar({ user, sizeClass = "size-8 text-xs" }) {
   );
 }
 
+const subscribeNoop = () => () => {};
+
+function useHasMounted() {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  );
+}
+
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const reduceMotion = useReducedMotion();
+  const mounted = useHasMounted();
+  const prefersReducedMotion = useReducedMotion();
+  const reduceMotion = mounted ? Boolean(prefersReducedMotion) : false;
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 200,
@@ -209,11 +221,11 @@ export function Navbar() {
         scrolled ? UI.nav.shellScrolled : UI.nav.shellTop
       )}
     >
-      {!reduceMotion ? (
+      {mounted && !reduceMotion ? (
         <motion.div
           aria-hidden="true"
           style={{ scaleX }}
-          className="pointer-events-none absolute inset-x-0 top-0 z-50 h-[2px] origin-left bg-gold"
+          className="pointer-events-none absolute inset-x-0 top-0 z-50 h-[2px] origin-left bg-gold motion-reduce:hidden"
         />
       ) : null}
       <div className={UI.nav.container}>
@@ -249,7 +261,7 @@ export function Navbar() {
                         : { type: "spring", stiffness: 380, damping: 30 }
                     }
                     aria-hidden="true"
-                    className="absolute inset-x-3.5 -bottom-[13px] h-0.5 rounded-full bg-gold"
+                    className="absolute inset-x-2.5 -bottom-[13px] h-0.5 rounded-full bg-gold lg:inset-x-3.5"
                   />
                 ) : null}
               </Link>
@@ -257,9 +269,9 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-2.5 md:flex">
+        <div className="hidden shrink-0 items-center gap-2 md:flex lg:gap-2.5">
           {loading ? (
-            <Skeleton className="h-9 w-32 rounded-full" />
+            <Skeleton className="h-9 w-28 rounded-full lg:w-32" />
           ) : isAuthenticated && user ? (
             <>
               <NotificationBell />
@@ -270,13 +282,16 @@ export function Navbar() {
                   }
                 >
                   <UserAvatar user={user} sizeClass="size-7 text-xs" />
-                  <span className="max-w-28 truncate text-sm font-medium text-foreground">
+                  <span className="max-w-20 truncate text-sm font-medium text-foreground lg:max-w-28">
                     {user.name || user.email}
                   </span>
-                  <Badge variant="secondary" className="capitalize">
+                  <Badge
+                    variant="secondary"
+                    className="hidden capitalize lg:inline-flex"
+                  >
                     {user.role}
                   </Badge>
-                  <ChevronDown className="size-3.5 text-muted-foreground" />
+                  <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuGroup>

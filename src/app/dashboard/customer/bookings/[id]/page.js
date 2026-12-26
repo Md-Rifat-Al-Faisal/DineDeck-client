@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeft,
   Building2,
   CalendarDays,
@@ -16,6 +17,7 @@ import {
   MapPin,
   Phone,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   Star,
   Users,
@@ -83,8 +85,8 @@ const STATUS_LABELS = {
 };
 
 const PAYMENT_LABELS = {
-  unpaid: "Unpaid",
-  pending: "Pending",
+  unpaid: "Awaiting Payment",
+  pending: "Pending Verification",
   paid: "Paid",
   failed: "Failed",
   refunded: "Refunded",
@@ -320,7 +322,7 @@ function buildBookingQuotationHtml(booking, currentUser) {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.16em;
-      color: #9E7B43;
+      color: #805D2D;
       margin-bottom: 6px;
     }
     .pkg-banner {
@@ -451,7 +453,7 @@ function buildBookingQuotationHtml(booking, currentUser) {
     }
     td.num {
       width: 38px;
-      color: #8C6D3F;
+      color: #805D2D;
       font-weight: 700;
     }
     td.dish {
@@ -703,6 +705,8 @@ function BookingDetailsContent() {
 
   const [booking, setBooking] = useState(null);
   const [existingReview, setExistingReview] = useState(null);
+  const [reviewsError, setReviewsError] = useState(false);
+  const [retryingReviews, setRetryingReviews] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -720,17 +724,30 @@ function BookingDetailsContent() {
 
   const fetchDetails = useCallback(async () => {
     if (!id) return null;
-    const [bookingRes, reviewsRes] = await Promise.all([
+    const [bookingResult, reviewsResult] = await Promise.allSettled([
       apiGet(`/api/bookings/${id}`, { auth: true }),
       apiGet("/api/reviews/mine", { auth: true }),
     ]);
 
-    const bookingData = bookingRes?.data || null;
-    const myReviews = Array.isArray(reviewsRes?.data) ? reviewsRes.data : [];
-    const matchedReview =
-      myReviews.find((r) => String(r.bookingId) === String(id)) || null;
+    if (bookingResult.status === "rejected") {
+      throw bookingResult.reason;
+    }
 
-    return { bookingData, matchedReview };
+    const bookingData = bookingResult.value?.data || null;
+    if (!bookingData) {
+      throw new Error("Unable to load booking details.");
+    }
+
+    if (reviewsResult.status === "fulfilled") {
+      const myReviews = Array.isArray(reviewsResult.value?.data)
+        ? reviewsResult.value.data
+        : [];
+      const matchedReview =
+        myReviews.find((r) => String(r.bookingId) === String(id)) || null;
+      return { bookingData, matchedReview, reviewsFailed: false };
+    }
+
+    return { bookingData, matchedReview: null, reviewsFailed: true };
   }, [id]);
 
   useEffect(() => {
@@ -742,7 +759,13 @@ function BookingDetailsContent() {
         const result = await fetchDetails();
         if (!active || !result) return;
         setBooking(result.bookingData);
-        setExistingReview(result.matchedReview);
+        if (result.reviewsFailed) {
+          setExistingReview(null);
+          setReviewsError(true);
+        } else {
+          setExistingReview(result.matchedReview);
+          setReviewsError(false);
+        }
         setError("");
       } catch (err) {
         if (!active) return;
@@ -768,6 +791,7 @@ function BookingDetailsContent() {
     const isFinished =
       booking.status === "cancelled" ||
       booking.status === "rejected" ||
+      booking.paymentStatus === "refunded" ||
       (booking.status === "completed" && booking.paymentStatus === "paid");
 
     if (isFinished) return;
@@ -783,7 +807,12 @@ function BookingDetailsContent() {
         .then((result) => {
           if (result?.bookingData) {
             setBooking(result.bookingData);
-            setExistingReview(result.matchedReview);
+            if (result.reviewsFailed) {
+              setReviewsError(true);
+            } else {
+              setExistingReview(result.matchedReview);
+              setReviewsError(false);
+            }
           }
         })
         .catch(() => {});
@@ -799,13 +828,36 @@ function BookingDetailsContent() {
       const result = await fetchDetails();
       if (result?.bookingData) {
         setBooking(result.bookingData);
-        setExistingReview(result.matchedReview);
+        if (result.reviewsFailed) {
+          setReviewsError(true);
+        } else {
+          setExistingReview(result.matchedReview);
+          setReviewsError(false);
+        }
         toast.success("Booking progress refreshed.");
       }
     } catch (err) {
       toast.error(err?.message || "Could not refresh booking status.");
     } finally {
       setRefreshingStatus(false);
+    }
+  };
+
+  const handleRetryReviews = async () => {
+    if (!id || retryingReviews) return;
+    setRetryingReviews(true);
+    try {
+      const reviewsRes = await apiGet("/api/reviews/mine", { auth: true });
+      const myReviews = Array.isArray(reviewsRes?.data) ? reviewsRes.data : [];
+      const matchedReview =
+        myReviews.find((r) => String(r.bookingId) === String(id)) || null;
+      setExistingReview(matchedReview);
+      setReviewsError(false);
+    } catch {
+      setReviewsError(true);
+      toast.error("Unable to load review status right now.");
+    } finally {
+      setRetryingReviews(false);
     }
   };
 
@@ -865,14 +917,21 @@ function BookingDetailsContent() {
   const stageIndex = PROGRESS_STAGES.findIndex((s) => s.key === booking.status);
   const isTerminalNegative =
     booking.status === "cancelled" || booking.status === "rejected";
+  const paymentStatus = booking.paymentStatus || "unpaid";
+  const isRefunded = paymentStatus === "refunded";
+  const isPaid = paymentStatus === "paid";
+  const isPaymentPending = paymentStatus === "pending";
+  const isPaymentFailed = paymentStatus === "failed";
   const canCancel = booking.status === "pending";
   const canDownloadQuotation = APPROVED_QUOTATION_STATUSES.includes(
     booking.status
   );
   const canPay =
-    booking.status === "completed" && booking.paymentStatus !== "paid";
-  const isCompletedAndPaid =
-    booking.status === "completed" && booking.paymentStatus === "paid";
+    booking.status === "completed" &&
+    !isPaid &&
+    !isRefunded &&
+    !isPaymentPending;
+  const isCompletedAndPaid = booking.status === "completed" && isPaid;
 
   const progressPercent =
     !isTerminalNegative && stageIndex >= 0
@@ -900,7 +959,12 @@ function BookingDetailsContent() {
       const refreshed = await fetchDetails();
       if (refreshed) {
         setBooking(refreshed.bookingData);
-        setExistingReview(refreshed.matchedReview);
+        if (refreshed.reviewsFailed) {
+          setReviewsError(true);
+        } else {
+          setExistingReview(refreshed.matchedReview);
+          setReviewsError(false);
+        }
       }
     } catch (err) {
       toast.error(err?.message || "Failed to cancel booking request.");
@@ -930,6 +994,10 @@ function BookingDetailsContent() {
 
   const handleSubmitReview = async (e) => {
     e.preventDefault();
+    if (!isCompletedAndPaid || reviewsError) {
+      toast.error("Reviews are only available once payment is verified.");
+      return;
+    }
     const trimmedComment = comment.trim();
     if (trimmedComment.length < 3) {
       toast.error("Please write a comment of at least 3 characters.");
@@ -1013,7 +1081,18 @@ function BookingDetailsContent() {
           ) : null}
 
           {isCompletedAndPaid ? (
-            existingReview ? (
+            reviewsError ? (
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                disabled
+                title="Review status unavailable"
+              >
+                <Star className="size-4 text-gold" />
+                Leave Verified Review
+              </Button>
+            ) : existingReview ? (
               <Badge
                 variant="outline"
                 className={`h-7 gap-1.5 px-3 ${UI.badge.paid}`}
@@ -1036,20 +1115,123 @@ function BookingDetailsContent() {
         </div>
       </div>
 
-      {canPay ? (
-        <Card className={UI.card.highlighted}>
+      {isRefunded ? (
+        <Card className="border-status-warning/40 bg-status-warning-soft/55 shadow-2xs">
           <CardContent className="flex flex-col justify-between gap-4 pt-1 sm:flex-row sm:items-center">
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-forest">
-                <ShieldCheck className="size-5 text-gold" />
+              <div className="flex flex-wrap items-center gap-2">
+                <RotateCcw className="size-5 text-status-warning" />
                 <p className="font-heading text-lg font-semibold text-foreground">
-                  Event Completed — Ready for Settlement
+                  Payment Refunded — Settlement Closed
                 </p>
+                <Badge
+                  variant="outline"
+                  className={getStatusBadgeClass("refunded")}
+                >
+                  Refunded
+                </Badge>
               </div>
               <p className="text-sm text-muted-foreground">
-                Your catering service has been marked completed. Complete secure
-                SSLCommerz checkout to settle your invoice and unlock verified
-                reviews.
+                This booking&apos;s payment of ৳
+                {Number(
+                  booking.payment?.amount ?? booking.totalAmount ?? 0
+                ).toLocaleString()}{" "}
+                has been refunded. No further payment action is required.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : booking.status === "completed" && isPaymentPending ? (
+        <Card className="border-status-warning/40 bg-status-warning-soft/45 shadow-2xs">
+          <CardContent className="flex flex-col justify-between gap-4 pt-1 sm:flex-row sm:items-center">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Clock className="size-5 text-status-warning" />
+                <p className="font-heading text-lg font-semibold text-foreground">
+                  Payment Verification Pending
+                </p>
+                <Badge
+                  variant="outline"
+                  className={getStatusBadgeClass("pending")}
+                >
+                  Pending Verification
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Your SSLCommerz transaction is awaiting gateway confirmation.
+                Refresh status to check verification or reopen checkout if you
+                closed the payment window early.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={refreshingStatus}
+                onClick={handleManualRefresh}
+              >
+                <RefreshCw
+                  className={cn("size-3.5", refreshingStatus && "animate-spin")}
+                />
+                Check Verification
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                onClick={handlePayNow}
+                disabled={paying}
+              >
+                {paying ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    Redirecting...
+                  </>
+                ) : (
+                  <>
+                    <CreditCard className="size-4" />
+                    Resume Checkout
+                  </>
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : canPay ? (
+        <Card
+          className={
+            isPaymentFailed
+              ? "border-status-danger/40 bg-status-danger-soft/40 shadow-2xs"
+              : UI.card.highlighted
+          }
+        >
+          <CardContent className="flex flex-col justify-between gap-4 pt-1 sm:flex-row sm:items-center">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2 text-forest">
+                {isPaymentFailed ? (
+                  <AlertTriangle className="size-5 text-status-danger" />
+                ) : (
+                  <ShieldCheck className="size-5 text-gold" />
+                )}
+                <p className="font-heading text-lg font-semibold text-foreground">
+                  {isPaymentFailed
+                    ? "Previous Payment Failed — Retry Settlement"
+                    : "Event Completed — Ready for Settlement"}
+                </p>
+                {isPaymentFailed ? (
+                  <Badge
+                    variant="outline"
+                    className={getStatusBadgeClass("failed")}
+                  >
+                    Failed
+                  </Badge>
+                ) : null}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {isPaymentFailed
+                  ? "Your last SSLCommerz payment attempt did not complete. No charges were finalized—retry secure checkout below to settle your invoice."
+                  : "Your catering service has been marked completed. Complete secure SSLCommerz checkout to settle your invoice and unlock verified reviews."}
               </p>
             </div>
             <Button
@@ -1093,13 +1275,9 @@ function BookingDetailsContent() {
               </Badge>
               <Badge
                 variant="outline"
-                className={getStatusBadgeClass(
-                  booking.paymentStatus,
-                  "unpaid"
-                )}
+                className={getStatusBadgeClass(paymentStatus, "unpaid")}
               >
-                Payment:{" "}
-                {PAYMENT_LABELS[booking.paymentStatus] || booking.paymentStatus}
+                Payment: {PAYMENT_LABELS[paymentStatus] || paymentStatus}
               </Badge>
             </div>
             <p className="font-mono text-xs text-muted-foreground">
@@ -1224,7 +1402,15 @@ function BookingDetailsContent() {
                         ) : null}
                       </div>
                       <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-                        {stage.caption}
+                        {stage.key === "completed" && reached
+                          ? isPaid
+                            ? "Settled via SSLCommerz"
+                            : isRefunded
+                              ? "Payment refunded"
+                              : isPaymentPending
+                                ? "Payment verification pending"
+                                : stage.caption
+                          : stage.caption}
                       </p>
                     </div>
                   </div>
@@ -1468,7 +1654,40 @@ function BookingDetailsContent() {
             </Card>
           ) : null}
 
-          {existingReview ? (
+          {reviewsError ? (
+            <Card className={UI.card.default}>
+              <CardHeader className="pb-2">
+                <CardTitle className="font-heading text-lg">
+                  Verified Review
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-medium text-foreground">
+                    Reviews unavailable
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Review submission stays disabled until status is verified.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={retryingReviews}
+                  onClick={handleRetryReviews}
+                >
+                  <RefreshCw
+                    className={cn(
+                      "size-3.5",
+                      retryingReviews && "animate-spin"
+                    )}
+                  />
+                  Retry
+                </Button>
+              </CardContent>
+            </Card>
+          ) : existingReview ? (
             <Card className={UI.card.default}>
               <CardHeader>
                 <CardTitle className="font-heading text-lg">
@@ -1492,6 +1711,29 @@ function BookingDetailsContent() {
                 <p className="break-words text-sm leading-relaxed text-muted-foreground">
                   {existingReview.comment}
                 </p>
+              </CardContent>
+            </Card>
+          ) : isCompletedAndPaid ? (
+            <Card className={UI.card.default}>
+              <CardHeader className="pb-2">
+                <CardTitle className="font-heading text-lg">
+                  Verified Review
+                </CardTitle>
+                <CardDescription>
+                  Your event is completed and settled—share your experience.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => setReviewOpen(true)}
+                >
+                  <Star className="size-4 text-gold" />
+                  Leave Verified Review
+                </Button>
               </CardContent>
             </Card>
           ) : null}
@@ -1546,7 +1788,14 @@ function BookingDetailsContent() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
+      <Dialog
+        open={reviewOpen && isCompletedAndPaid && !reviewsError}
+        onOpenChange={(open) => {
+          if (!open || (isCompletedAndPaid && !reviewsError)) {
+            setReviewOpen(open);
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-heading text-xl text-forest">

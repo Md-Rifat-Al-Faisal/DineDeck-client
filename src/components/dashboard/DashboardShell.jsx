@@ -1,6 +1,11 @@
 "use client";
 
-import { createElement, isValidElement, useState } from "react";
+import {
+  createElement,
+  isValidElement,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
@@ -68,10 +73,22 @@ function SidebarUserAvatar({ user }) {
   );
 }
 
+const subscribeNoop = () => () => {};
+
+function useHasMounted() {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  );
+}
+
 export function DashboardShell({ title, roleLabel, navItems = [], children }) {
   const pathname = usePathname();
   const router = useRouter();
-  const reduceMotion = useReducedMotion();
+  const mounted = useHasMounted();
+  const prefersReducedMotion = useReducedMotion();
+  const reduceMotion = mounted ? Boolean(prefersReducedMotion) : false;
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -321,10 +338,10 @@ export function DashboardShell({ title, roleLabel, navItems = [], children }) {
         <div className={UI.sidebar.contentWrap}>
           <motion.div
             key={pathname}
-            initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+            initial={mounted && !reduceMotion ? { opacity: 0, y: 6 } : false}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className={UI.sidebar.contentInner}
+            transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+            className={cn("w-full max-w-none", UI.sidebar.contentInner)}
           >
             {children}
           </motion.div>

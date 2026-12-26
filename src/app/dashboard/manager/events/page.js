@@ -35,6 +35,14 @@ const STAGE_LABELS = {
   completed: "Completed",
 };
 
+const PAYMENT_STATUS_LABELS = {
+  paid: "Paid",
+  refunded: "Refunded",
+  pending: "Pending",
+  failed: "Failed",
+  unpaid: "Awaiting Payment",
+};
+
 const NEXT_STAGE_MAP = {
   confirmed: {
     nextStatus: "preparation",
@@ -163,7 +171,13 @@ export default function ManagerEventsPage() {
           {events.map((ev) => {
             const transition = NEXT_STAGE_MAP[ev.status] || null;
             const isUpdating = updatingId === ev.id;
-            const isPaid = ev.paymentStatus === "paid";
+            const paymentKey = ev.paymentStatus || "unpaid";
+            const paymentLabel =
+              PAYMENT_STATUS_LABELS[paymentKey] || "Awaiting Payment";
+            const isPaid = paymentKey === "paid";
+            const isRefunded = paymentKey === "refunded";
+            const isPaymentPending = paymentKey === "pending";
+            const isPaymentFailed = paymentKey === "failed";
             const stageIdx = PIPELINE_STAGES.findIndex(
               (s) => s.key === ev.status
             );
@@ -185,12 +199,9 @@ export default function ManagerEventsPage() {
                         </Badge>
                         <Badge
                           variant="outline"
-                          className={getStatusBadgeClass(
-                            ev.paymentStatus || "unpaid",
-                            "unpaid"
-                          )}
+                          className={getStatusBadgeClass(paymentKey, "unpaid")}
                         >
-                          {isPaid ? "Paid" : "Unpaid"}
+                          {paymentLabel}
                         </Badge>
                       </div>
 
@@ -256,14 +267,23 @@ export default function ManagerEventsPage() {
                           <Badge
                             variant="outline"
                             className={
-                              isPaid
-                                ? UI.badge.paid
+                              isPaid ||
+                              isRefunded ||
+                              isPaymentPending ||
+                              isPaymentFailed
+                                ? getStatusBadgeClass(paymentKey, "unpaid")
                                 : "border-gold/45 bg-gold-soft text-forest"
                             }
                           >
                             {isPaid
                               ? "Completed & Settled"
-                              : "Awaiting Customer Payment"}
+                              : isRefunded
+                                ? "Completed · Refunded"
+                                : isPaymentPending
+                                  ? "Payment Verification Pending"
+                                  : isPaymentFailed
+                                    ? "Payment Failed · Awaiting Retry"
+                                    : "Awaiting Customer Payment"}
                           </Badge>
                         )}
                       </div>

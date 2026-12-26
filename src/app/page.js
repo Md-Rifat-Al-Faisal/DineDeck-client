@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -16,11 +22,9 @@ import {
   ArrowRight,
   Award,
   CalendarCheck,
-  CheckCircle2,
   ChevronDown,
   ClipboardCheck,
   CreditCard,
-  FileText,
   Quote,
   RefreshCw,
   Search,
@@ -125,32 +129,48 @@ const FAQ_ITEMS = [
 
 const TRUST_HIGHLIGHTS = [
   {
-    title: "Clear Per-Guest Prices",
+    title: "Verified Catering Partners",
     description:
-      "Your total bill is calculated from fixed per-person rates with zero hidden fees.",
-    icon: ShieldCheck,
-  },
-  {
-    title: "Locked-In Menu",
-    description:
-      "The dishes and prices you book stay locked so nothing gets swapped at the last minute.",
-    icon: FileText,
-  },
-  {
-    title: "Checked Kitchens",
-    description:
-      "Every caterer is reviewed by our team before their menus appear on DineDeck.",
+      "Every caterer is vetted and approved by our team before listing on DineDeck, backed by verified reviews from real completed events.",
     icon: Award,
   },
   {
-    title: "Real Host Reviews",
+    title: "Flexible Catering Packages",
     description:
-      "Only hosts who have completed and paid for their event can leave a review.",
-    icon: CheckCircle2,
+      "Choose from curated fixed-menu packages for weddings, corporate lunches, birthdays, and family gatherings, scaled flexibly to your guest count.",
+    icon: UtensilsCrossed,
+  },
+  {
+    title: "Transparent Pricing",
+    description:
+      "Clear fixed per-guest rates are locked in an immutable menu snapshot at booking—with zero hidden service fees or last-minute price changes.",
+    icon: ShieldCheck,
+  },
+  {
+    title: "Easy Booking Management",
+    description:
+      "Reserve in minutes, follow live 4-stage kitchen updates from confirmation to service, and download official PDF quotations from your dashboard.",
+    icon: CalendarCheck,
+  },
+  {
+    title: "Secure Online Payments",
+    description:
+      "Book with ৳0 upfront and settle your invoice securely online via SSLCommerz only after your catering service is completed.",
+    icon: CreditCard,
   },
 ];
 
-function HeroSpotlightCta({ reduceMotion }) {
+const subscribeNoop = () => () => {};
+
+function useHasMounted() {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  );
+}
+
+function HeroSpotlightCta({ mounted, reduceMotion }) {
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
   const [hovered, setHovered] = useState(false);
@@ -158,7 +178,7 @@ function HeroSpotlightCta({ reduceMotion }) {
   const spotlightBg = useMotionTemplate`radial-gradient(130px circle at ${mouseX}px ${mouseY}px, rgba(198, 163, 106, 0.42), transparent 75%)`;
 
   const handleMouseMove = (e) => {
-    if (reduceMotion) return;
+    if (!mounted || reduceMotion) return;
     const rect = e.currentTarget.getBoundingClientRect();
     mouseX.set(e.clientX - rect.left);
     mouseY.set(e.clientY - rect.top);
@@ -168,10 +188,7 @@ function HeroSpotlightCta({ reduceMotion }) {
     <div className="relative inline-flex overflow-hidden rounded-xl p-[1.5px] shadow-lg">
       <span
         aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute inset-[-120%] bg-[conic-gradient(from_0deg,transparent_0deg,transparent_220deg,#C6A36A_300deg,#F8F5EF_330deg,#C6A36A_360deg)]",
-          !reduceMotion && "animate-spin-border"
-        )}
+        className="pointer-events-none absolute inset-[-120%] bg-[conic-gradient(from_0deg,transparent_0deg,transparent_220deg,#C6A36A_300deg,#F8F5EF_330deg,#C6A36A_360deg)] animate-spin-border motion-reduce:animate-none"
       />
       <Link
         href="/packages"
@@ -187,10 +204,10 @@ function HeroSpotlightCta({ reduceMotion }) {
           ),
         })}
       >
-        {!reduceMotion ? (
+        {mounted && !reduceMotion ? (
           <motion.span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 transition-opacity duration-200"
+            className="pointer-events-none absolute inset-0 transition-opacity duration-200 motion-reduce:hidden"
             style={{ background: spotlightBg, opacity: hovered ? 1 : 0 }}
           />
         ) : null}
@@ -210,7 +227,7 @@ const STICKY_TOP_CLASSES = [
   "lg:top-36",
 ];
 
-function StickyStepCard({ item, index, reduceMotion }) {
+function StickyStepCard({ item, index, mounted, reduceMotion }) {
   const cardRef = useRef(null);
   const { scrollYProgress } = useScroll({
     target: cardRef,
@@ -232,7 +249,7 @@ function StickyStepCard({ item, index, reduceMotion }) {
       )}
     >
       <motion.div
-        style={{ scale }}
+        style={mounted && !reduceMotion ? { scale } : undefined}
         className="rounded-2xl border border-border/80 bg-card p-6 shadow-[0_12px_36px_-12px_rgba(24,61,50,0.16)] sm:p-8"
       >
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
@@ -241,7 +258,7 @@ function StickyStepCard({ item, index, reduceMotion }) {
               <Icon className="size-5" />
             </span>
             <div className="space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-text">
                 Step {item.step} &middot; {item.shortLabel}
               </p>
               <h3 className="font-heading text-xl font-semibold text-foreground sm:text-2xl">
@@ -255,7 +272,7 @@ function StickyStepCard({ item, index, reduceMotion }) {
               </p>
             </div>
           </div>
-          <span className="font-heading text-3xl font-semibold tabular-nums text-gold/80 sm:text-4xl">
+          <span className="font-heading text-3xl font-semibold tabular-nums text-gold-text sm:text-4xl">
             {item.step}
           </span>
         </div>
@@ -330,7 +347,9 @@ function BentoCategoryCard({ category, index, isLarge, reduceMotion }) {
 
 export default function HomePage() {
   const router = useRouter();
-  const reduceMotion = useReducedMotion();
+  const mounted = useHasMounted();
+  const prefersReducedMotion = useReducedMotion();
+  const reduceMotion = mounted ? Boolean(prefersReducedMotion) : false;
   const heroRef = useRef(null);
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -498,7 +517,10 @@ export default function HomePage() {
                 transition={{ duration: 0.5, delay: reduceMotion ? 0 : 0.24 }}
                 className="flex flex-wrap items-center gap-3 pt-1"
               >
-                <HeroSpotlightCta reduceMotion={reduceMotion} />
+                <HeroSpotlightCta
+                  mounted={mounted}
+                  reduceMotion={reduceMotion}
+                />
                 <Link
                   href="/contact?type=partner"
                   className={buttonVariants({
@@ -595,7 +617,9 @@ export default function HomePage() {
                   duration: reduceMotion ? 0 : 0.85,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                style={{ y: heroImageY }}
+                style={
+                  mounted && !reduceMotion ? { y: heroImageY } : undefined
+                }
                 className={UI.hero.mediaFrame}
               >
                 <div className="aspect-[4/5] w-full sm:aspect-[4/3] lg:aspect-[4/5]">
@@ -619,7 +643,9 @@ export default function HomePage() {
                 initial={reduceMotion ? false : { opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: reduceMotion ? 0 : 0.35 }}
-                style={{ y: floatingCardY }}
+                style={
+                  mounted && !reduceMotion ? { y: floatingCardY } : undefined
+                }
                 className="absolute top-4 left-4 z-10 flex items-center gap-2 rounded-full border border-gold/50 bg-forest/92 px-3.5 py-2 text-xs font-semibold text-forest-foreground shadow-lg backdrop-blur-md"
               >
                 <ShieldCheck className="size-4 text-gold" />
@@ -632,10 +658,7 @@ export default function HomePage() {
               >
                 <svg
                   viewBox="0 0 120 120"
-                  className={cn(
-                    "size-full p-1",
-                    !reduceMotion && "animate-spin-slow"
-                  )}
+                  className="size-full p-1 animate-spin-slow motion-reduce:animate-none"
                 >
                   <defs>
                     <path
@@ -663,28 +686,20 @@ export default function HomePage() {
 
       <div className="flex h-11 items-center border-y border-[#C6A36A]/25 bg-[#122E26]">
         <div className="marquee-mask w-full overflow-hidden">
-          <div
-            style={!reduceMotion ? { animationDuration: "28s" } : undefined}
-            className={cn(
-              "flex w-max items-center text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C6A36A]",
-              !reduceMotion ? "animate-marquee-left" : "mx-auto"
-            )}
-          >
+          <div className="flex w-max items-center text-[11px] font-semibold uppercase tracking-[0.22em] text-[#C6A36A] [animation-duration:28s] animate-marquee-left motion-reduce:mx-auto motion-reduce:animate-none">
             <span className="inline-flex shrink-0 items-center gap-4 whitespace-nowrap pr-4">
               <span>{MARQUEE_TEXT}</span>
               <span aria-hidden="true" className="text-[#C6A36A]/70">
                 ✦
               </span>
             </span>
-            {!reduceMotion ? (
-              <span
-                aria-hidden="true"
-                className="inline-flex shrink-0 items-center gap-4 whitespace-nowrap pr-4"
-              >
-                <span>{MARQUEE_TEXT}</span>
-                <span className="text-[#C6A36A]/70">✦</span>
-              </span>
-            ) : null}
+            <span
+              aria-hidden="true"
+              className="inline-flex shrink-0 items-center gap-4 whitespace-nowrap pr-4 motion-reduce:hidden"
+            >
+              <span>{MARQUEE_TEXT}</span>
+              <span className="text-[#C6A36A]/70">✦</span>
+            </span>
           </div>
         </div>
       </div>
@@ -872,6 +887,7 @@ export default function HomePage() {
                 key={item.step}
                 item={item}
                 index={index}
+                mounted={mounted}
                 reduceMotion={reduceMotion}
               />
             ))}
@@ -913,6 +929,9 @@ export default function HomePage() {
             <div className="grid gap-5 sm:grid-cols-2 lg:col-span-8">
               {TRUST_HIGHLIGHTS.map((item, index) => {
                 const Icon = item.icon;
+                const isWide =
+                  TRUST_HIGHLIGHTS.length % 2 === 1 &&
+                  index === TRUST_HIGHLIGHTS.length - 1;
                 return (
                   <motion.div
                     key={item.title}
@@ -923,6 +942,7 @@ export default function HomePage() {
                       duration: 0.4,
                       delay: reduceMotion ? 0 : index * 0.06,
                     }}
+                    className={cn(isWide && "sm:col-span-2")}
                   >
                     <Card className="h-full border-border/80 bg-card shadow-xs">
                       <CardContent className="space-y-3 pt-5">
