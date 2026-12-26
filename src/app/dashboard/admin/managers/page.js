@@ -690,6 +690,7 @@ export default function AdminManagersPage() {
                               {pkgLabel}
                             </p>
                             <p className="tabular-nums text-muted-foreground">
+                              {b.customer?.name ? `${b.customer.name} · ` : ""}
                               {formatDate(b.eventDate)} · {b.guestCount || 0}{" "}
                               guests · ৳{Number(totalVal).toLocaleString()}
                             </p>
